@@ -26,7 +26,7 @@ export default function AdminDashboard() {
       <div className="max-w-container-max mx-auto">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-xl gap-md">
           <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }}>
-            <h1 className="font-display text-[40px] text-on-surface leading-tight">Admin Dashboard</h1>
+            <h1 className="font-display text-[28px] md:text-[40px] text-on-surface leading-tight">Admin Dashboard</h1>
             <p className="text-secondary font-body-lg">Welcome back, {user?.name}. Platform overview across all organizers.</p>
           </motion.div>
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }} className="flex gap-sm flex-wrap">
@@ -43,7 +43,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Top Stats - Glassmorphism style */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-lg mb-xl">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-lg mb-xl">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0 }} className="relative rounded-3xl overflow-hidden bg-surface border border-outline-variant shadow-sm hover:shadow-lg transition-all card-hover group">
             <div className="absolute -right-4 -top-4 w-24 h-24 bg-primary/10 rounded-full blur-xl group-hover:bg-primary/20 transition-colors"></div>
             <div className="relative p-lg flex flex-col">

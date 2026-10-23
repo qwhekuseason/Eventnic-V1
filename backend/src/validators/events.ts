@@ -18,6 +18,8 @@ export const createEventSchema = z.object({
       votingEndDate: z.string().optional(),
       ticketTiers: z.array(z.any()),
       votingCategories: z.array(z.any()),
+      feeBearer: z.enum(['customer', 'organizer']).optional(),
+      coAdmins: z.array(z.any()).optional(),
     }),
     status: z.string(),
     organizerEmail: z.string().email(),
@@ -48,8 +50,9 @@ export const castVoteSchema = z.object({
 export const broadcastSchema = z.object({
   body: z.object({
     eventId: z.string().min(1),
-    subject: z.string().min(1),
+    subject: z.string().optional(),
     message: z.string().min(1),
     targetAudience: z.string(),
+    channel: z.enum(['email', 'sms', 'whatsapp', 'all']).optional(),
   }),
 });

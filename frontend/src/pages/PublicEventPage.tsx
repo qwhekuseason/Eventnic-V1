@@ -1,7 +1,8 @@
-// Removed unused useState, useEffect
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useEvents } from '../contexts/EventsContext';
 import { GoogleMap, useLoadScript, Marker } from '@react-google-maps/api';
+import { createGoogleCalendarUrl, downloadICSFile } from '../utils/calendar';
 
 export default function PublicEventPage() {
   const { slug } = useParams();
@@ -13,6 +14,7 @@ export default function PublicEventPage() {
   const { isLoaded } = useLoadScript({
     googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "",
   });
+  const [showCalendarMenu, setShowCalendarMenu] = useState(false);
 
   if (!event) {
     return (
@@ -40,9 +42,60 @@ export default function PublicEventPage() {
         </div>
         <div className="relative z-10 max-w-container-max mx-auto px-margin w-full">
           <div className="max-w-2xl text-white">
-            <div className="inline-flex items-center gap-xs px-sm py-xs bg-primary/20 backdrop-blur-md rounded-full border border-primary/30 mb-md">
-              <span className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: '"FILL" 1' }}>calendar_today</span>
-              <span className="font-label-md text-label-md">{event.date || 'Date TBA'}{event.time ? ` · ${event.time}` : ''}</span>
+            <div className="flex flex-wrap items-center gap-sm mb-md">
+              <div className="inline-flex items-center gap-xs px-sm py-xs bg-primary/20 backdrop-blur-md rounded-full border border-primary/30">
+                <span className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: '"FILL" 1' }}>calendar_today</span>
+                <span className="font-label-md text-label-md">{event.date || 'Date TBA'}{event.time ? ` · ${event.time}` : ''}</span>
+              </div>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowCalendarMenu(!showCalendarMenu)}
+                  className="inline-flex items-center gap-xs px-sm py-xs bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-full border border-white/20 text-xs font-bold transition-colors cursor-pointer text-white"
+                >
+                  <span className="material-symbols-outlined text-[16px]">calendar_add_on</span>
+                  Add to Calendar
+                  <span className="material-symbols-outlined text-[14px]">expand_more</span>
+                </button>
+                {showCalendarMenu && (
+                  <div className="absolute left-0 mt-2 w-56 bg-surface text-on-surface rounded-xl shadow-2xl border border-outline-variant p-2 z-50">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        window.open(createGoogleCalendarUrl({
+                          title: event.title,
+                          date: event.date,
+                          time: event.time,
+                          location: event.location,
+                          description: event.description,
+                        }), '_blank');
+                        setShowCalendarMenu(false);
+                      }}
+                      className="w-full text-left px-md py-sm rounded-lg hover:bg-surface-container flex items-center gap-sm text-sm font-medium transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-primary text-[18px]">event</span>
+                      Google Calendar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        downloadICSFile({
+                          title: event.title,
+                          date: event.date,
+                          time: event.time,
+                          location: event.location,
+                          description: event.description,
+                        });
+                        setShowCalendarMenu(false);
+                      }}
+                      className="w-full text-left px-md py-sm rounded-lg hover:bg-surface-container flex items-center gap-sm text-sm font-medium transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-tertiary text-[18px]">download</span>
+                      Apple / Outlook (.ics)
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
             <h1 className="font-display text-display mb-md">{event.title}</h1>
             {event.description && <p className="font-body-lg text-body-lg text-surface-variant mb-xl">{event.description}</p>}

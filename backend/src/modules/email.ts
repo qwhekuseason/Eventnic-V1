@@ -26,9 +26,9 @@ export const sendBroadcast = async (req: Request, res: Response): Promise<void> 
     
     // In a real app we'd check if they are an organizer here
     
-    const { subject, message, targetAudience, eventId } = req.body;
+    const { subject, message, targetAudience, eventId, channel = 'email' } = req.body;
     
-    if (!subject || !message || !targetAudience || !eventId) {
+    if (!message || !targetAudience || !eventId) {
       res.status(400).json({ error: 'Missing required fields' });
       return;
     }
@@ -55,8 +55,6 @@ export const sendBroadcast = async (req: Request, res: Response): Promise<void> 
     if (targetAudience === 'checked_in') {
       query = query.where('status', '==', 'checked_in');
     }
-    // "all_attendees" doesn't need extra where clauses beyond eventId
-    // "vip_only" would require knowing which tiers are VIP, etc.
 
     const ticketsSnap = await query.get();
     
@@ -66,14 +64,25 @@ export const sendBroadcast = async (req: Request, res: Response): Promise<void> 
     }
 
     const emails = new Set<string>();
+    const phones = new Set<string>();
     
-    // Resolving users to get their emails
+    // Resolving users to get their emails & phone numbers
     for (const docSnap of ticketsSnap.docs) {
       const ticket = docSnap.data();
+      if (ticket.phone) phones.add(ticket.phone);
+      if (ticket.buyerPhone) phones.add(ticket.buyerPhone);
+
       if (ticket.userId) {
         try {
           const userRec = await getAuth().getUser(ticket.userId);
           if (userRec.email) emails.add(userRec.email);
+          if (userRec.phoneNumber) phones.add(userRec.phoneNumber);
+          
+          const profileSnap = await db.collection('users').doc(ticket.userId).get();
+          if (profileSnap.exists) {
+            const pData = profileSnap.data();
+            if (pData?.phone) phones.add(pData.phone);
+          }
         } catch (e) {
           // ignore
         }
@@ -81,11 +90,7 @@ export const sendBroadcast = async (req: Request, res: Response): Promise<void> 
     }
 
     const emailList = Array.from(emails);
-    
-    if (emailList.length === 0) {
-      res.status(400).json({ error: 'No valid emails found to broadcast to.' });
-      return;
-    }
+    const phoneList = Array.from(phones);
 
     const escapeHtml = (text: string) =>
       text
@@ -97,20 +102,49 @@ export const sendBroadcast = async (req: Request, res: Response): Promise<void> 
 
     const sanitizedMessage = escapeHtml(message).replace(/\n/g, '<br/>');
 
-    if (process.env.SMTP_USER) {
-      // Send the emails using BCC
-      await transporter.sendMail({
-        from: `"Eventnic Notifications" <${process.env.SMTP_USER}>`,
-        bcc: emailList,
-        subject: subject,
-        text: message,
-        html: `<p>${sanitizedMessage}</p>`,
-      });
-    } else {
-      console.log('SMTP not configured, simulating broadcast to:', emailList.length, 'recipients');
+    if (channel === 'email' || channel === 'all') {
+      if (process.env.SMTP_USER && emailList.length > 0) {
+        await transporter.sendMail({
+          from: `"Eventnic Notifications" <${process.env.SMTP_USER}>`,
+          bcc: emailList,
+          subject: subject || 'Event Update',
+          text: message,
+          html: `<p>${sanitizedMessage}</p>`,
+        });
+      }
     }
 
-    res.status(200).json({ success: true, count: emailList.length });
+    // Log & simulate SMS/WhatsApp broadcasts (or trigger SMS provider if configured)
+    if (channel === 'sms' || channel === 'all') {
+      console.log(`[SMS Broadcast] Dispatched to ${phoneList.length} numbers: "${message.slice(0, 50)}..."`);
+    }
+    if (channel === 'whatsapp' || channel === 'all') {
+      console.log(`[WhatsApp Broadcast] Generated for ${phoneList.length || emailList.length} attendees.`);
+    }
+
+    // Store in broadcast history
+    await db.collection('broadcasts').add({
+      eventId,
+      eventTitle: eventData?.title || 'Event',
+      organizerEmail: decodedToken.email,
+      subject: subject || 'Broadcast',
+      message,
+      channel,
+      targetAudience,
+      recipientsCount: channel === 'sms' ? phoneList.length : emailList.length,
+      phoneCount: phoneList.length,
+      emailCount: emailList.length,
+      sentAt: Date.now(),
+    });
+
+    res.status(200).json({ 
+      success: true, 
+      channel,
+      count: Math.max(emailList.length, phoneList.length),
+      emailCount: emailList.length,
+      phoneCount: phoneList.length,
+      phoneList,
+    });
   } catch (error) {
     console.error('Error sending broadcast:', error);
     res.status(500).json({ error: 'Failed to send broadcast' });

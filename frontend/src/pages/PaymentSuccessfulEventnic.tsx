@@ -1,9 +1,11 @@
-// @ts-nocheck
+import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { createGoogleCalendarUrl, downloadICSFile } from '../utils/calendar';
 
 export default function PaymentSuccessfulEventnic() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [showCalendarMenu, setShowCalendarMenu] = useState(false);
   const state = location.state as {
     type?: 'ticket' | 'vote';
     orderNumber?: string;
@@ -21,7 +23,7 @@ export default function PaymentSuccessfulEventnic() {
   const title = state?.eventTitle || 'Your event';
   const summary = state?.type === 'vote'
     ? `${state.quantity || 1} vote${state.quantity === 1 ? '' : 's'} for ${state.nomineeName || 'the nominee'}`
-    : `${state.quantity || 1} ticket${state.quantity === 1 ? '' : 's'} for ${state.tierName || 'the selected tier'}`;
+    : `${state?.quantity || 1} ticket${state?.quantity === 1 ? '' : 's'} for ${state?.tierName || 'the selected tier'}`;
   const badges = state?.type === 'vote' ? 'Vote Recorded' : 'Paid';
 
   return (
@@ -99,10 +101,53 @@ export default function PaymentSuccessfulEventnic() {
                 <span className="material-symbols-outlined">download</span>
                 Download Ticket
               </button>
-              <button onClick={() => navigate('/dashboard')} className="w-full border border-white/30 text-white font-label-md text-label-md py-md rounded-lg hover:bg-white/10 transition-colors flex items-center justify-center gap-sm">
-                <span className="material-symbols-outlined">calendar_add_on</span>
-                Add to Calendar
-              </button>
+              <div className="relative w-full">
+                <button 
+                  type="button"
+                  onClick={() => setShowCalendarMenu(!showCalendarMenu)} 
+                  className="w-full border border-white/30 text-white font-label-md text-label-md py-md rounded-lg hover:bg-white/10 transition-colors flex items-center justify-center gap-sm"
+                >
+                  <span className="material-symbols-outlined">calendar_add_on</span>
+                  Add to Calendar
+                  <span className="material-symbols-outlined text-[18px]">expand_more</span>
+                </button>
+                {showCalendarMenu && (
+                  <div className="absolute left-0 right-0 bottom-full mb-2 bg-surface text-on-surface rounded-xl shadow-2xl border border-outline-variant p-2 z-50 text-left">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        window.open(createGoogleCalendarUrl({
+                          title,
+                          date: state?.eventDate,
+                          location: state?.eventLocation,
+                          description: `Your booking for ${title}. Order reference: ${state?.orderNumber || state?.reference || ''}`
+                        }), '_blank');
+                        setShowCalendarMenu(false);
+                      }}
+                      className="w-full text-left px-md py-sm rounded-lg hover:bg-surface-container flex items-center gap-sm text-sm font-medium transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-primary text-[20px]">event</span>
+                      Google Calendar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        downloadICSFile({
+                          title,
+                          date: state?.eventDate,
+                          location: state?.eventLocation,
+                          description: `Your booking for ${title}. Order reference: ${state?.orderNumber || state?.reference || ''}`
+                        });
+                        setShowCalendarMenu(false);
+                      }}
+                      className="w-full text-left px-md py-sm rounded-lg hover:bg-surface-container flex items-center gap-sm text-sm font-medium transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-tertiary text-[20px]">download</span>
+                      Apple / Outlook (.ics file)
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="bg-surface-container-low rounded-xl p-lg border border-outline-variant">

@@ -45,15 +45,19 @@ export default function CheckoutEventnic() {
     });
   }, [totalSlots]);
 
-  const [platformSettings, setPlatformSettings] = useState({ deductionFeePercent: 5, baseVotePrice: 0 });
+  const [platformSettings, setPlatformSettings] = useState({ deductionFeePercent: 2.5, votingFeePercent: 10, baseVotePrice: 0 });
   const [paystackLoaded, setPaystackLoaded] = useState(false);
   const [paystackError, setPaystackError] = useState('');
   const db = getFirestore(app);
 
+  const feePercent = isVote ? platformSettings.votingFeePercent : platformSettings.deductionFeePercent;
+  const isAbsorbed = !isVote && event?.feeBearer === 'organizer';
+  
   const unit = isVote ? (event ? event.votePrice : 0) : (tier ? Number(tier.price) : 0);
   const remaining = isVote ? Infinity : (tier ? Math.max(0, tier.quantity - tier.sold) : 0);
   const subtotal = unit * qty;
-  const serviceFee = Math.round(subtotal * (platformSettings.deductionFeePercent / 100) * 100) / 100;
+  const rawServiceFee = Math.round(subtotal * (feePercent / 100) * 100) / 100;
+  const serviceFee = isAbsorbed ? 0 : rawServiceFee;
   const total = subtotal + serviceFee;
 
   useEffect(() => {
@@ -356,7 +360,12 @@ export default function CheckoutEventnic() {
                   <div className="h-[1px] bg-outline-variant my-md"></div>
                   <div className="space-y-sm">
                     <div className="flex justify-between font-body-md text-body-md"><span className="text-on-surface-variant">Subtotal ({qty}x {money(unit)})</span><span>{money(subtotal)}</span></div>
-                    <div className="flex justify-between font-body-md text-body-md"><span className="text-on-surface-variant">Service Fee ({platformSettings.deductionFeePercent}%)</span><span>{money(serviceFee)}</span></div>
+                    <div className="flex justify-between font-body-md text-body-md">
+                      <span className="text-on-surface-variant">Service Fee ({feePercent}%)</span>
+                      <span className={isAbsorbed ? "text-emerald-600 font-bold" : ""}>
+                        {isAbsorbed ? 'GH₵ 0.00 (Covered by Organizer)' : money(serviceFee)}
+                      </span>
+                    </div>
                   </div>
                   <div className="h-[1px] bg-outline-variant my-md"></div>
                   <div className="flex justify-between items-center pt-base">

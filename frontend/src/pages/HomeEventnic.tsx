@@ -20,7 +20,7 @@ export default function HomeEventnic() {
   const publishedEvents = getPublishedEvents();
   const trendingEvents = publishedEvents.slice(0, 3); // Get top 3 live events
   
-  const taglines = ["online events.", "ticket sales.", "live voting.", "guest RSVPs."];
+  const taglines = ["events.", "ticket sales.", "live voting.", "guest RSVPs."];
   const [taglineIndex, setTaglineIndex] = useState(0);
   const [stats, setStats] = useState({ eventsHosted: null, votesCast: null, ticketsSold: null, globalReach: null });
   const [statsError, setStatsError] = useState<string | null>(null);
@@ -53,7 +53,7 @@ export default function HomeEventnic() {
   return (
     <main className="bg-background min-h-screen">
       {/* Hero Section */}
-      <section className="relative pt-[160px] pb-[120px] overflow-hidden hero-section">
+      <section className="relative pt-[120px] pb-[80px] md:pt-[160px] md:pb-[120px] overflow-hidden hero-section">
         {/* Clean Professional Background Elements */}
         <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0 pointer-events-none">
           {/* Subtle grid or clean gradient rather than messy blobs */}
@@ -67,37 +67,44 @@ export default function HomeEventnic() {
               Share Eventnic with other organizers and earn rewards! 🚀
             </Link>
             
-            <h1 className="font-display text-[56px] md:text-[80px] leading-[1.1] text-white tracking-tight mb-md">
-              Sell tickets. Run <br className="hidden md:block"/> 
-              <motion.span 
-                key={taglineIndex}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.5 }}
-                className="text-primary"
-              >
-                {taglines[taglineIndex]}
-              </motion.span>
+            <h1 className="font-display text-[36px] sm:text-[52px] md:text-[72px] leading-[1.1] text-white tracking-tight mb-md">
+              Make Your Event Matter.
+              <span className="block text-[26px] sm:text-[36px] md:text-[48px] mt-xs text-white/90">
+                Run{' '}
+                <span className="relative inline-block min-w-[6ch] text-left align-bottom">
+                  <motion.span
+                    key={taglineIndex}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -20 }}
+                    transition={{ duration: 0.5 }}
+                    className="inline-block text-primary"
+                  >
+                    {taglines[taglineIndex]}
+                  </motion.span>
+                </span>
+              </span>
             </h1>
-            <p className="font-body-lg text-[20px] text-white/80 max-w-2xl mx-auto mb-xl">
-              Sell tickets. Run live voting. Get paid — before your event even ends.
+            <p className="font-body-lg text-[16px] sm:text-[18px] md:text-[20px] text-white/80 max-w-2xl mx-auto mb-xl">
+              Ticketing, nominations, live voting and payouts — all in one place. Get paid before your event even ends.
             </p>
             
             {/* Search/Action Bar */}
-            <div className="bg-white/10 border border-white/20 max-w-2xl mx-auto rounded-full p-2 flex items-center shadow-2xl mb-xl backdrop-blur-md">
-              <span className="material-symbols-outlined text-white/70 ml-md mr-sm">search</span>
-              <input 
-                type="text" 
-                placeholder="Search live events near you..." 
-                className="flex-grow !bg-transparent border-none outline-none text-white placeholder-white/70 font-body-md"
-                onKeyDown={(e) => {
-                  if(e.key === 'Enter') navigate('/explore');
-                }}
-              />
+            <div className="bg-white/10 border border-white/20 max-w-2xl mx-auto rounded-2xl sm:rounded-full p-2 flex flex-col sm:flex-row items-stretch sm:items-center shadow-2xl mb-xl backdrop-blur-md gap-2 sm:gap-0">
+              <div className="flex items-center flex-1">
+                <span className="material-symbols-outlined text-white/70 ml-md mr-sm">search</span>
+                <input 
+                  type="text" 
+                  placeholder="Search live events near you..." 
+                  className="flex-grow !bg-transparent border-none outline-none text-white placeholder-white/70 font-body-md"
+                  onKeyDown={(e) => {
+                    if(e.key === 'Enter') navigate('/explore');
+                  }}
+                />
+              </div>
               <button 
                 onClick={() => navigate('/create-event/basic-info')}
-                className="bg-primary hover:bg-tertiary text-white px-xl py-sm rounded-full font-bold font-label-md shadow-lg hover:scale-105 active:scale-95 transition-all whitespace-nowrap"
+                className="bg-primary hover:bg-tertiary text-white px-xl py-sm rounded-full font-bold font-label-md shadow-lg hover:scale-105 active:scale-95 transition-all whitespace-nowrap w-full sm:w-auto text-center"
               >
                 Create Your Event — Free
               </button>
@@ -140,7 +147,7 @@ export default function HomeEventnic() {
       <section className="py-[120px] bg-surface border-b border-outline-variant relative z-20">
         <div className="max-w-container-max mx-auto px-margin">
           <div className="text-center mb-xxl">
-            <h2 className="font-display text-[40px] text-on-surface leading-tight mb-md">Everything you need. <br/> <span className="text-gradient-premium">Nothing you don't.</span></h2>
+            <h2 className="font-display text-[28px] sm:text-[36px] md:text-[40px] text-on-surface leading-tight mb-md">Everything you need. <br className="hidden sm:block"/> <span className="text-gradient-premium">Nothing you don't.</span></h2>
             <p className="text-secondary font-body-lg max-w-2xl mx-auto">
               Eventnic comes packed with advanced features built specifically for modern event organizers. Automate the tedious parts and focus on the experience.
             </p>
@@ -231,12 +238,12 @@ export default function HomeEventnic() {
       {/* Live Featured Events Grid */}
       <section className="py-[120px] relative z-20 bg-background">
         <div className="max-w-container-max mx-auto px-margin">
-          <div className="flex justify-between items-end mb-xl">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-xl gap-md">
             <div>
-              <h2 className="font-display text-[40px] text-on-surface leading-tight">Trending Live Events</h2>
+              <h2 className="font-display text-[28px] sm:text-[36px] md:text-[40px] text-on-surface leading-tight">Trending Live Events</h2>
               <p className="text-secondary font-body-lg mt-xs">Discover what's happening around you.</p>
             </div>
-            <Link to="/explore" className="hidden md:flex items-center gap-xs text-primary font-bold hover:gap-sm transition-all">
+            <Link to="/explore" className="flex items-center gap-xs text-primary font-bold hover:gap-sm transition-all shrink-0">
               View All <span className="material-symbols-outlined">arrow_forward</span>
             </Link>
           </div>
@@ -323,7 +330,7 @@ export default function HomeEventnic() {
           
           <div className="relative z-10 max-w-3xl mx-auto">
             <p className="text-tertiary font-label-md uppercase tracking-widest mb-md">Fast. Secure. Seamless.</p>
-            <h2 className="font-display text-[48px] text-white mb-lg leading-tight">Ready to pack the house?</h2>
+            <h2 className="font-display text-[32px] sm:text-[40px] md:text-[48px] text-white mb-lg leading-tight">Ready to pack the house?</h2>
             <p className="text-white/80 font-body-lg mb-xl">
               Don't leave your event's success to chance. Upgrade to the platform built to help you sell out, stand out, and get paid faster.
             </p>

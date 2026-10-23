@@ -5,6 +5,7 @@ import { useEvents, uid } from '../contexts/EventsContext';
 import LocationInput from '../components/LocationInput';
 import { GoogleMap, Marker } from '@react-google-maps/api';
 import { compressImage } from '../utils/imageCompressor';
+import { EVENT_TYPES } from '../utils/eventTypes';
 
 function Stepper() {
   const steps = ['Basic Info', 'Tickets', 'Schedule', 'Review'];
@@ -129,11 +130,7 @@ export default function CreateEventBasicInfoEventnic() {
                 type="text"
               />
               <datalist id="event-type-list">
-                <option value="Conference" />
-                <option value="Workshop" />
-                <option value="Concert" />
-                <option value="Networking" />
-                <option value="Exhibition" />
+                {EVENT_TYPES.map((t) => <option key={t.label} value={t.label} />)}
               </datalist>
             </div>
 

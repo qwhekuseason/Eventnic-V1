@@ -70,6 +70,8 @@ export interface EventRecord {
   rsvpEnabled: boolean;
   status: EventStatus;
   createdAt: number;
+  feeBearer?: 'customer' | 'organizer'; // whether customer or organizer absorbs platform fee
+  coAdmins?: { id: string; email: string; name?: string; role: string; addedAt: number }[];
 }
 
 /** In-progress event used by the multi-step create wizard. */
@@ -90,6 +92,8 @@ export interface DraftEvent {
   ticketTiers: TicketTier[];
   agenda: AgendaItem[];
   rsvpEnabled: boolean;
+  feeBearer?: 'customer' | 'organizer';
+  coAdmins?: { id: string; email: string; name?: string; role: string; addedAt: number }[];
 }
 
 const DRAFT_KEY = 'eventnic_draft_v2';
@@ -117,6 +121,8 @@ export const emptyDraft = (): DraftEvent => ({
   ticketTiers: [],
   agenda: [],
   rsvpEnabled: false,
+  feeBearer: 'customer',
+  coAdmins: [],
 });
 
 // ---- Pure aggregate helpers (work on a single event) ----
@@ -144,7 +150,10 @@ export interface PlatformTotals {
 }
 
 export interface OrganizerTotals {
-  revenue: number;
+  revenue: number; // Combined total revenue (tickets + votes)
+  ticketRevenue: number; // Portion from tickets
+  votingRevenue: number; // Portion from votes
+  totalVotes: number; // Total votes across all categories
   ticketsSold: number;
   activeEvents: number;
   totalEvents: number;
@@ -247,10 +256,12 @@ export function EventsProvider({ children }: { children: ReactNode }) {
   );
 
   const getEventsByOrganizer = useCallback(
-    (email: string) =>
-      events
-        .filter((e) => e.organizerEmail.toLowerCase() === email.toLowerCase())
-        .sort((a, b) => b.createdAt - a.createdAt),
+    (email: string) => {
+      const lower = email.toLowerCase();
+      return events
+        .filter((e) => e.organizerEmail.toLowerCase() === lower || (e.coAdmins && e.coAdmins.some((a) => a.email.toLowerCase() === lower)))
+        .sort((a, b) => b.createdAt - a.createdAt);
+    },
     [events],
   );
 
@@ -270,16 +281,23 @@ export function EventsProvider({ children }: { children: ReactNode }) {
       totalEvents: events.length,
       activeEvents: published.length,
       pending: events.filter((e) => e.status === 'pending').length,
-      revenue: published.reduce((n, e) => n + eventRevenue(e), 0),
+      revenue: published.reduce((n, e) => n + eventTotalRevenue(e), 0),
       ticketsSold: published.reduce((n, e) => n + eventSold(e), 0),
     };
   }, [events]);
 
   const organizerTotals = useCallback(
     (email: string): OrganizerTotals => {
-      const mine = events.filter((e) => e.organizerEmail.toLowerCase() === email.toLowerCase());
+      const lower = email.toLowerCase();
+      const mine = events.filter((e) => e.organizerEmail.toLowerCase() === lower || (e.coAdmins && e.coAdmins.some((a) => a.email.toLowerCase() === lower)));
+      const ticketRevenue = mine.reduce((n, e) => n + eventRevenue(e), 0);
+      const votingRevenue = mine.reduce((n, e) => n + eventVotingRevenue(e), 0);
+      const totalVotes = mine.reduce((n, e) => n + eventTotalVotes(e), 0);
       return {
-        revenue: mine.reduce((n, e) => n + eventRevenue(e), 0),
+        revenue: ticketRevenue + votingRevenue,
+        ticketRevenue,
+        votingRevenue,
+        totalVotes,
         ticketsSold: mine.reduce((n, e) => n + eventSold(e), 0),
         activeEvents: mine.filter((e) => e.status === 'published').length,
         totalEvents: mine.length,

@@ -13,7 +13,7 @@ export default function PublicNomineeVotingPage() {
   const category = event?.votingCategories?.find(c => c.id === categoryId);
   const nominee = category?.nominees.find(n => n.id === nomineeId);
 
-  const [platformSettings, setPlatformSettings] = useState({ deductionFeePercent: 5, baseVotePrice: 0 });
+  const [platformSettings, setPlatformSettings] = useState({ deductionFeePercent: 10, baseVotePrice: 0 });
   const db = getFirestore(app);
 
   const [qty, setQty] = useState(1);
@@ -42,7 +42,7 @@ export default function PublicNomineeVotingPage() {
         const docRef = await getDoc(doc(db, 'platformSettings', 'finance'));
         if (docRef.exists()) {
           setPlatformSettings({
-            deductionFeePercent: Number(docRef.data().deductionFeePercent) || 5,
+            deductionFeePercent: Number(docRef.data().voteFeePercent) || Number(docRef.data().deductionFeePercent) || 10,
             baseVotePrice: Number(docRef.data().baseVotePrice) || 0,
           });
         }
@@ -67,7 +67,9 @@ export default function PublicNomineeVotingPage() {
   
   const votePrice = event.votePrice || 0;
   const subtotal = votePrice * qty;
-  const serviceFee = Math.round(subtotal * (platformSettings.deductionFeePercent / 100) * 100) / 100;
+  const isAbsorbed = event.feeBearer === 'organizer';
+  const rawServiceFee = Math.round(subtotal * (platformSettings.deductionFeePercent / 100) * 100) / 100;
+  const serviceFee = isAbsorbed ? 0 : rawServiceFee;
   const total = subtotal + serviceFee;
 
   const processPayment = () => {
@@ -241,7 +243,9 @@ export default function PublicNomineeVotingPage() {
                           </div>
                           <div className="flex justify-between text-secondary text-sm">
                             <span>Processing Fee ({platformSettings.deductionFeePercent}%)</span>
-                            <span>GH₵ {serviceFee.toFixed(2)}</span>
+                            <span className={isAbsorbed ? "text-emerald-600 font-bold" : ""}>
+                              {isAbsorbed ? 'GH₵ 0.00 (Covered by Organizer)' : `GH₵ ${serviceFee.toFixed(2)}`}
+                            </span>
                           </div>
                         </div>
                         <div className="flex justify-between items-end border-t border-outline pt-md">

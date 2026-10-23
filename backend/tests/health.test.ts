@@ -4,7 +4,9 @@ import request from 'supertest';
 jest.mock('firebase-admin/app', () => ({
   initializeApp: jest.fn(),
   cert: jest.fn(),
-  applicationDefault: jest.fn()
+  applicationDefault: jest.fn(),
+  getApps: jest.fn(() => [{ name: '[DEFAULT]' }]),
+  getApp: jest.fn()
 }));
 jest.mock('firebase-admin/auth', () => ({
   getAuth: jest.fn()

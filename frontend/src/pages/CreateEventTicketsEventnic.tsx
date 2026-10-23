@@ -90,6 +90,65 @@ export default function CreateEventTicketsEventnic() {
           </button>
         </div>
 
+        {/* Platform Fee Responsibility Option */}
+        <div className="bg-surface border border-outline-variant rounded-2xl p-lg shadow-sm mt-xl">
+          <div className="flex items-start gap-md">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-1">
+              <span className="material-symbols-outlined">payments</span>
+            </div>
+            <div className="flex-1">
+              <h3 className="font-headline-sm font-bold text-on-surface mb-xs">Platform Service Fee (2.5%)</h3>
+              <p className="text-secondary font-body-sm mb-md">
+                Choose who covers the 2.5% ticketing platform fee.
+              </p>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-md">
+                <label className={`p-md rounded-xl border-2 cursor-pointer transition-all flex flex-col ${
+                  (draft.feeBearer || 'customer') === 'customer'
+                    ? 'border-primary bg-primary/5'
+                    : 'border-outline-variant bg-surface-container-lowest hover:border-primary/50'
+                }`}>
+                  <div className="flex items-center justify-between mb-xs">
+                    <span className="font-bold text-on-surface text-sm">Pass fee to attendee</span>
+                    <input 
+                      type="radio" 
+                      name="feeBearer" 
+                      value="customer" 
+                      checked={(draft.feeBearer || 'customer') === 'customer'} 
+                      onChange={() => updateDraft({ feeBearer: 'customer' })}
+                      className="text-primary"
+                    />
+                  </div>
+                  <span className="text-xs text-secondary">
+                    The 2.5% fee is added on top at checkout. You receive the full ticket price.
+                  </span>
+                </label>
+
+                <label className={`p-md rounded-xl border-2 cursor-pointer transition-all flex flex-col ${
+                  draft.feeBearer === 'organizer'
+                    ? 'border-primary bg-primary/5'
+                    : 'border-outline-variant bg-surface-container-lowest hover:border-primary/50'
+                }`}>
+                  <div className="flex items-center justify-between mb-xs">
+                    <span className="font-bold text-on-surface text-sm">I will absorb the fee</span>
+                    <input 
+                      type="radio" 
+                      name="feeBearer" 
+                      value="organizer" 
+                      checked={draft.feeBearer === 'organizer'} 
+                      onChange={() => updateDraft({ feeBearer: 'organizer' })}
+                      className="text-primary"
+                    />
+                  </div>
+                  <span className="text-xs text-secondary">
+                    Attendees pay exact ticket face value (no extra fee). The 2.5% fee is deducted from your payout.
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div className="flex justify-between items-center pt-xl border-t border-outline-variant mt-xl">
           <button onClick={handleBack} className="btn-outline">
             <span className="material-symbols-outlined text-[20px]">arrow_back</span> Back

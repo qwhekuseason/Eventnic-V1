@@ -4,8 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useEvents, eventSold } from '../contexts/EventsContext';
 
-const CATEGORIES = ['All', 'Conference', 'Workshop', 'Concert', 'Networking', 'Exhibition'];
-const ICONS = { 'conference': 'category', 'workshop': 'draw', 'concert': 'music_note', 'networking': 'groups', 'exhibition': 'storefront', 'all': 'apps' };
+import { eventTypeIcon } from '../utils/eventTypes';
+
+const FEATURED_CATEGORIES = ['Dinner', 'Wedding', 'Party', 'Concert', 'Conference', 'Awards Night', 'Workshop', 'Festival'];
 
 const priceLabel = (e) => {
   if (!e.ticketTiers.length) return 'Free';
@@ -22,6 +23,8 @@ export default function ExploreEventsEventnic() {
   const [category, setCategory] = useState('All');
 
   const all = getPublishedEvents();
+  const usedCategories = Array.from(new Set(all.map((e) => (e.category || '').trim()).filter(Boolean)));
+  const CATEGORIES = ['All', ...FEATURED_CATEGORIES, ...usedCategories.filter((c) => !FEATURED_CATEGORIES.some((f) => f.toLowerCase() === c.toLowerCase()))];
   const filtered = all.filter((e) => {
     const matchesCat = category === 'All' || (e.category || '').toLowerCase() === category.toLowerCase();
     const q = query.trim().toLowerCase();
@@ -67,7 +70,7 @@ export default function ExploreEventsEventnic() {
       {/* Filters + Grid */}
       <section className="py-xxl">
         <div className="max-w-container-max mx-auto px-margin">
-          <div className="flex flex-wrap gap-sm mb-xl justify-center md:justify-start">
+          <div className="flex gap-sm mb-xl overflow-x-auto pb-xs -mx-margin px-margin md:mx-0 md:px-0 md:flex-wrap scrollbar-none">
             {CATEGORIES.map((cat) => {
               const iconKey = cat.toLowerCase();
               const isSelected = category === cat;
@@ -75,14 +78,14 @@ export default function ExploreEventsEventnic() {
                 <button
                   key={cat}
                   onClick={() => setCategory(cat)}
-                  className={`flex items-center gap-xs px-lg py-sm rounded-full font-label-md transition-all shadow-sm ${
+                  className={`shrink-0 flex items-center gap-xs px-lg py-sm rounded-full font-label-md transition-all shadow-sm whitespace-nowrap ${
                     isSelected
                       ? 'bg-primary text-on-primary shadow-md scale-105'
                       : 'bg-surface-container-low text-secondary border border-outline-variant hover:bg-surface-container-high hover:text-on-surface hover:shadow'
                   }`}
                 >
                   <span className={`material-symbols-outlined text-[18px] ${isSelected ? 'text-white' : 'text-primary'}`}>
-                    {ICONS[iconKey] || 'category'}
+                    {eventTypeIcon(iconKey)}
                   </span>
                   {cat}
                 </button>
@@ -142,7 +145,7 @@ export default function ExploreEventsEventnic() {
                   </div>
                   <div className="p-lg flex flex-col flex-grow">
                     <div className="flex items-center gap-xs text-primary font-label-sm uppercase tracking-wider mb-sm">
-                      <span className="material-symbols-outlined text-[16px]">{ICONS[(event.category || '').toLowerCase()] || 'category'}</span> {event.category || 'Event'}
+                      <span className="material-symbols-outlined text-[16px]">{eventTypeIcon(event.category)}</span> {event.category || 'Event'}
                     </div>
                     <h3 className="font-headline-sm font-bold text-on-surface mb-xs group-hover:text-primary transition-colors line-clamp-2">{event.title}</h3>
                     <p className="text-secondary font-body-sm flex items-center gap-xs mt-auto">

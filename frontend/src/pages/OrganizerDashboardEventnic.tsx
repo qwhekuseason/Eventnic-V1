@@ -6,8 +6,10 @@ import { useEvents, eventSold, eventCapacity, eventSoldPct } from '../contexts/E
 import { useNominations } from '../contexts/NominationsContext';
 import { motion } from 'framer-motion';
 import EventDetailsModal from '../components/EventDetailsModal';
+import DailyRevenueTracker from '../components/DailyRevenueTracker';
+import OrganizerTeamManager from '../components/OrganizerTeamManager';
 
-const money = (n: number) => 'GH₵ ' + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (n: number) => 'GH₵ ' + (n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function StatusBadge({ event }) {
   if (event.status === 'pending') return <span className="px-sm py-xs rounded-full bg-amber-100 text-amber-600 dark:text-amber-400 font-label-sm text-label-sm border border-amber-500/30 flex items-center gap-1 w-fit"><span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Pending</span>;
@@ -58,7 +60,7 @@ export default function OrganizerDashboardEventnic() {
           <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-lg">
             <div>
-              <h1 className="font-display text-[40px] leading-tight mb-xs">Welcome back, {user?.name || 'Organizer'}!</h1>
+              <h1 className="font-display text-[28px] md:text-[40px] leading-tight mb-xs">Welcome back, {user?.name || 'Organizer'}!</h1>
               <p className="font-body-lg text-white/80 max-w-2xl">Manage your events, track real-time sales, and connect with your attendees all in one place.</p>
             </div>
             <div className="flex flex-wrap gap-sm">
@@ -70,8 +72,14 @@ export default function OrganizerDashboardEventnic() {
                 <span className="material-symbols-outlined text-[20px]">qr_code_scanner</span> Scanner
               </Link>
               <Link to="/organizer/broadcasts" className="flex items-center justify-center gap-xs bg-white/10 hover:bg-white/20 border border-white/20 text-white px-md h-[48px] rounded-xl font-bold transition-colors backdrop-blur-md">
-                <span className="material-symbols-outlined text-[20px]">mail</span> Broadcast
+                <span className="material-symbols-outlined text-[20px]">campaign</span> Broadcast
               </Link>
+              <a href="#revenue-tracker" className="flex items-center justify-center gap-xs bg-white/10 hover:bg-white/20 border border-white/20 text-white px-md h-[48px] rounded-xl font-bold transition-colors backdrop-blur-md">
+                <span className="material-symbols-outlined text-[20px]">trending_up</span> Revenue Tracker
+              </a>
+              <a href="#sub-admins" className="flex items-center justify-center gap-xs bg-white/10 hover:bg-white/20 border border-white/20 text-white px-md h-[48px] rounded-xl font-bold transition-colors backdrop-blur-md">
+                <span className="material-symbols-outlined text-[20px]">group_add</span> Sub-Admins
+              </a>
               <Link to="/organizer/transactions" className="flex items-center justify-center gap-xs bg-white/10 hover:bg-white/20 border border-white/20 text-white px-md h-[48px] rounded-xl font-bold transition-colors backdrop-blur-md">
                 <span className="material-symbols-outlined text-[20px]">receipt_long</span> Transactions
               </Link>
@@ -87,41 +95,81 @@ export default function OrganizerDashboardEventnic() {
       </div>
 
       <div className="max-w-container-max mx-auto px-margin">
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-lg mb-xxl">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }} className="bg-surface border border-outline-variant p-lg rounded-3xl shadow-sm hover:shadow-md transition-shadow card-hover group relative overflow-hidden">
-            <div className="absolute -right-4 -top-4 w-24 h-24 bg-tertiary/10 rounded-full blur-xl group-hover:bg-tertiary/20 transition-colors"></div>
-            <div className="flex items-center justify-between mb-md relative z-10">
-              <span className="text-secondary font-label-md uppercase tracking-wider">Total Revenue</span>
-              <div className="w-12 h-12 rounded-2xl bg-tertiary/10 flex items-center justify-center text-tertiary"><span className="material-symbols-outlined">payments</span></div>
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-lg mb-xxl">
+          {/* Total Revenue with Ticket vs Votes Breakdown */}
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }} className="bg-surface border border-outline-variant p-lg rounded-3xl shadow-sm hover:shadow-md transition-shadow card-hover group relative overflow-hidden flex flex-col justify-between">
+            <div className="absolute -right-4 -top-4 w-24 h-24 bg-tertiary/10 rounded-full blur-xl group-hover:bg-tertiary/20 transition-colors pointer-events-none"></div>
+            <div>
+              <div className="flex items-center justify-between mb-md relative z-10">
+                <span className="text-secondary font-label-md uppercase tracking-wider text-xs font-bold">Total Revenue</span>
+                <div className="w-12 h-12 rounded-2xl bg-tertiary/10 flex items-center justify-center text-tertiary"><span className="material-symbols-outlined">payments</span></div>
+              </div>
+              <span className="font-display text-[30px] xl:text-[34px] text-on-surface relative z-10 block leading-tight">{money(totals.revenue)}</span>
             </div>
-            <span className="font-display text-[40px] text-on-surface relative z-10">{money(totals.revenue)}</span>
-            <div className="flex items-center gap-xs mt-sm text-secondary font-body-sm relative z-10 bg-surface-container px-sm py-1 rounded-full w-fit">Across {totals.totalEvents} event{totals.totalEvents === 1 ? '' : 's'}</div>
+            <div className="mt-md pt-md border-t border-outline-variant/60 relative z-10 space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-secondary flex items-center gap-1 font-medium"><span className="material-symbols-outlined text-[14px] text-primary">confirmation_number</span> Tickets:</span>
+                <span className="font-bold text-on-surface">{money(totals.ticketRevenue)}</span>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-secondary flex items-center gap-1 font-medium"><span className="material-symbols-outlined text-[14px] text-purple-600">how_to_vote</span> Votes:</span>
+                <span className="font-bold text-purple-600">{money(totals.votingRevenue)}</span>
+              </div>
+            </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.2 }} className="bg-surface border border-outline-variant p-lg rounded-3xl shadow-sm hover:shadow-md transition-shadow card-hover group relative overflow-hidden">
-            <div className="absolute -right-4 -top-4 w-24 h-24 bg-primary/10 rounded-full blur-xl group-hover:bg-primary/20 transition-colors"></div>
-            <div className="flex items-center justify-between mb-md relative z-10">
-              <span className="text-secondary font-label-md uppercase tracking-wider">Tickets Sold</span>
-              <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary"><span className="material-symbols-outlined">confirmation_number</span></div>
+          {/* Total Votes */}
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.2 }} className="bg-surface border border-outline-variant p-lg rounded-3xl shadow-sm hover:shadow-md transition-shadow card-hover group relative overflow-hidden flex flex-col justify-between">
+            <div className="absolute -right-4 -top-4 w-24 h-24 bg-purple-500/10 rounded-full blur-xl group-hover:bg-purple-500/20 transition-colors pointer-events-none"></div>
+            <div>
+              <div className="flex items-center justify-between mb-md relative z-10">
+                <span className="text-secondary font-label-md uppercase tracking-wider text-xs font-bold">Total Votes</span>
+                <div className="w-12 h-12 rounded-2xl bg-purple-500/10 flex items-center justify-center text-purple-600"><span className="material-symbols-outlined">how_to_vote</span></div>
+              </div>
+              <span className="font-display text-[30px] xl:text-[34px] text-on-surface relative z-10 block leading-tight">{(totals.totalVotes || 0).toLocaleString()}</span>
             </div>
-            <span className="font-display text-[40px] text-on-surface relative z-10">{totals.ticketsSold.toLocaleString()}</span>
-            <div className="flex items-center gap-xs mt-sm text-secondary font-body-sm relative z-10 bg-surface-container px-sm py-1 rounded-full w-fit">Total across all tiers</div>
+            <div className="mt-md pt-md border-t border-outline-variant/60 relative z-10 flex items-center justify-between text-xs text-secondary">
+              <span>Paid &amp; public votes</span>
+              <span className="font-bold text-purple-600">{totals.votingRevenue > 0 ? money(totals.votingRevenue) : 'Free / 0.00'}</span>
+            </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.3 }} className="bg-surface border border-outline-variant p-lg rounded-3xl shadow-sm hover:shadow-md transition-shadow card-hover group relative overflow-hidden">
-            <div className="absolute -right-4 -top-4 w-24 h-24 bg-emerald-500/10 rounded-full blur-xl group-hover:bg-emerald-500/20 transition-colors"></div>
-            <div className="flex items-center justify-between mb-md relative z-10">
-              <span className="text-secondary font-label-md uppercase tracking-wider">Active Events</span>
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500"><span className="material-symbols-outlined">event_available</span></div>
+          {/* Tickets Sold */}
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.3 }} className="bg-surface border border-outline-variant p-lg rounded-3xl shadow-sm hover:shadow-md transition-shadow card-hover group relative overflow-hidden flex flex-col justify-between">
+            <div className="absolute -right-4 -top-4 w-24 h-24 bg-primary/10 rounded-full blur-xl group-hover:bg-primary/20 transition-colors pointer-events-none"></div>
+            <div>
+              <div className="flex items-center justify-between mb-md relative z-10">
+                <span className="text-secondary font-label-md uppercase tracking-wider text-xs font-bold">Tickets Sold</span>
+                <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary"><span className="material-symbols-outlined">confirmation_number</span></div>
+              </div>
+              <span className="font-display text-[30px] xl:text-[34px] text-on-surface relative z-10 block leading-tight">{(totals.ticketsSold || 0).toLocaleString()}</span>
             </div>
-            <span className="font-display text-[40px] text-on-surface relative z-10">{totals.activeEvents}</span>
-            <div className="flex items-center gap-xs mt-sm text-secondary font-body-sm relative z-10 bg-surface-container px-sm py-1 rounded-full w-fit">Published &amp; on sale</div>
+            <div className="mt-md pt-md border-t border-outline-variant/60 relative z-10 flex items-center justify-between text-xs text-secondary">
+              <span>Across all tiers</span>
+              <span className="font-bold text-primary">{money(totals.ticketRevenue)}</span>
+            </div>
+          </motion.div>
+
+          {/* Active Events */}
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.4 }} className="bg-surface border border-outline-variant p-lg rounded-3xl shadow-sm hover:shadow-md transition-shadow card-hover group relative overflow-hidden flex flex-col justify-between">
+            <div className="absolute -right-4 -top-4 w-24 h-24 bg-emerald-500/10 rounded-full blur-xl group-hover:bg-emerald-500/20 transition-colors pointer-events-none"></div>
+            <div>
+              <div className="flex items-center justify-between mb-md relative z-10">
+                <span className="text-secondary font-label-md uppercase tracking-wider text-xs font-bold">Active Events</span>
+                <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500"><span className="material-symbols-outlined">event_available</span></div>
+              </div>
+              <span className="font-display text-[30px] xl:text-[34px] text-on-surface relative z-10 block leading-tight">{totals.activeEvents}</span>
+            </div>
+            <div className="mt-md pt-md border-t border-outline-variant/60 relative z-10 flex items-center justify-between text-xs text-secondary">
+              <span>Published &amp; on sale</span>
+              <span className="font-bold text-emerald-600">{totals.totalEvents} total</span>
+            </div>
           </motion.div>
         </section>
 
         <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.4 }} className="bg-surface border border-outline-variant rounded-3xl shadow-sm overflow-hidden">
-          <div className="px-xl py-lg border-b border-outline-variant flex justify-between items-center">
-            <h2 className="font-display text-[28px] text-on-surface">Your Events</h2>
+          <div className="px-lg sm:px-xl py-lg border-b border-outline-variant flex justify-between items-center gap-sm">
+            <h2 className="font-display text-[22px] sm:text-[28px] text-on-surface">Your Events</h2>
             <button 
               onClick={() => navigate('/create-event/basic-info')} 
               disabled={isPending || isSuspended}
@@ -225,6 +273,16 @@ export default function OrganizerDashboardEventnic() {
             </div>
           )}
         </motion.section>
+
+        {/* Daily Revenue Tracker Section */}
+        <section id="revenue-tracker" className="mt-xxl scroll-mt-28">
+          <DailyRevenueTracker events={events} organizerEmail={email} />
+        </section>
+
+        {/* Sub-Admins Management Section */}
+        <section id="sub-admins" className="mt-xxl scroll-mt-28">
+          <OrganizerTeamManager />
+        </section>
       </div>
 
       <EventDetailsModal

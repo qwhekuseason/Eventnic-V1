@@ -3,11 +3,6 @@ import { Link } from 'react-router-dom';
 import Logo from '../components/Logo';
 import { motion } from 'framer-motion';
 
-const TEAM = [
-  { name: 'Sarah Chen', role: 'CEO & Co-Founder', img: '/images/stitch-9bf3cc8257fe8d98.png' },
-  { name: 'Marcus Johnson', role: 'CTO', img: '/images/stitch-14c25d263c930b45.png' },
-  { name: 'Priya Patel', role: 'VP of Product', img: '/images/stitch-d87c03b4f4503fee.png' },
-];
 
 const STATS = [
   { value: '50K+', label: 'Events Hosted' },
@@ -66,14 +61,24 @@ export default function AboutEventnic() {
           <motion.div initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
             <p className="text-primary font-label-md uppercase tracking-widest mb-md">Our Mission</p>
             <h2 className="font-display text-[40px] text-on-surface leading-tight mb-lg">
-              Empowering creators, connecting communities.
+              Fast. Secure. Trusted.
             </h2>
             <p className="text-secondary font-body-lg mb-lg">
-              We're on a mission to democratize event management. Whether you're hosting a 50-person workshop or a 50,000-person festival, Eventnic gives you the tools, insights, and support to deliver exceptional experiences.
+              To build a fast, secure, and trusted modern event management platform that simplifies the way people and organizations create, manage, promote, and participate in events—from nominations and ticketing to voting and event commerce.
             </p>
-            <p className="text-secondary font-body-lg">
-              Our platform handles everything from ticket sales and check-ins to real-time analytics and next-day payouts—so you can focus on what matters most: your event.
-            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-sm">
+              {[
+                { icon: 'stars', label: 'Nominations' },
+                { icon: 'local_activity', label: 'Ticketing' },
+                { icon: 'how_to_vote', label: 'Voting' },
+                { icon: 'storefront', label: 'Event Commerce' },
+              ].map((p) => (
+                <div key={p.label} className="flex flex-col items-center gap-xs p-md rounded-2xl bg-surface-container-low border border-outline-variant text-center">
+                  <span className="material-symbols-outlined text-primary">{p.icon}</span>
+                  <span className="font-label-sm text-on-surface">{p.label}</span>
+                </div>
+              ))}
+            </div>
           </motion.div>
           <motion.div
             initial={{ opacity: 0, x: 30 }}
@@ -95,39 +100,12 @@ export default function AboutEventnic() {
                   <span className="material-symbols-outlined text-white">rocket_launch</span>
                 </div>
                 <div>
-                  <p className="font-label-md text-on-surface font-bold">Founded in 2021</p>
-                  <p className="text-secondary font-body-sm">San Francisco, CA</p>
+                  <p className="font-label-md text-on-surface font-bold">Founded in 2026</p>
+                  <p className="text-secondary font-body-sm">Kumasi, Ghana</p>
                 </div>
               </div>
             </div>
           </motion.div>
-        </div>
-      </section>
-
-      {/* Team */}
-      <section className="py-[100px] bg-surface-container-low">
-        <div className="max-w-container-max mx-auto px-margin text-center">
-          <p className="text-primary font-label-md uppercase tracking-widest mb-md">Our Team</p>
-          <h2 className="font-display text-[40px] text-on-surface leading-tight mb-xxl">Meet the people behind Eventnic</h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-xl max-w-4xl mx-auto">
-            {TEAM.map((person, i) => (
-              <motion.div
-                key={person.name}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: i * 0.1 }}
-                className="bg-surface rounded-[24px] p-xl border border-outline-variant shadow-lg text-center"
-              >
-                <div className="w-24 h-24 rounded-full overflow-hidden mx-auto mb-lg border-4 border-primary-fixed">
-                  <img src={person.img} alt={person.name} className="w-full h-full object-cover" />
-                </div>
-                <h3 className="font-headline-sm font-bold text-on-surface mb-xs">{person.name}</h3>
-                <p className="text-secondary font-body-sm">{person.role}</p>
-              </motion.div>
-            ))}
-          </div>
         </div>
       </section>
 
