@@ -5,10 +5,46 @@ import { app } from '../../config/firebase';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import toast from 'react-hot-toast';
 
+// Simple sound synthesis for instant door feedback
+function playSound(type: 'success' | 'error' | 'warning') {
+  try {
+    const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    if (type === 'success') {
+      osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+      osc.frequency.setValueAtTime(880, ctx.currentTime + 0.1); // A5
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.3);
+    } else if (type === 'warning') {
+      osc.frequency.setValueAtTime(440, ctx.currentTime);
+      osc.frequency.setValueAtTime(349, ctx.currentTime + 0.15);
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.35);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.35);
+    } else {
+      osc.frequency.setValueAtTime(220, ctx.currentTime);
+      osc.frequency.setValueAtTime(160, ctx.currentTime + 0.15);
+      gain.gain.setValueAtTime(0.4, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.4);
+    }
+  } catch {
+    // audio not supported or blocked
+  }
+}
+
 export default function OrganizerCheckInScanner() {
   const db = getFirestore(app);
-  const [scanStatus, setScanStatus] = useState<'idle' | 'success' | 'error'>('idle');
-  const [lastScanned, setLastScanned] = useState<{name: string, ticketType: string} | null>(null);
+  const [scanStatus, setScanStatus] = useState<'idle' | 'success' | 'already_checked_in' | 'error'>('idle');
+  const [lastScanned, setLastScanned] = useState<{ name: string; ticketType: string; id: string; time?: string } | null>(null);
   const [lookupId, setLookupId] = useState('');
   const [isLookingUp, setIsLookingUp] = useState(false);
   const [recentCheckIns, setRecentCheckIns] = useState<any[]>([]);
@@ -42,10 +78,10 @@ export default function OrganizerCheckInScanner() {
 
           setTimeout(() => {
             isScanning = false;
-          }, 3000);
+          }, 2500);
         },
         () => {
-          // ignore continuous scan errors
+          // ignore continuous frame errors
         }
       );
 
@@ -57,161 +93,228 @@ export default function OrganizerCheckInScanner() {
     initScanner();
   }, []);
 
-  const handleScan = async (ticketId: string) => {
+  const handleScan = async (rawInput: string) => {
+    let ticketId = rawInput.trim();
+    // Parse JSON or URLs if QR code encoded structured metadata
+    try {
+      if (ticketId.startsWith('{')) {
+        const parsed = JSON.parse(ticketId);
+        ticketId = parsed.ticketId || parsed.id || ticketId;
+      } else if (ticketId.includes('/ticket/')) {
+        ticketId = ticketId.split('/ticket/')[1]?.split('?')[0] || ticketId;
+      }
+    } catch {
+      // not JSON
+    }
+
     setLookupId(ticketId);
     setIsLookingUp(true);
+
     try {
       const ticketRef = doc(db, 'tickets', ticketId);
       const ticketSnap = await getDoc(ticketRef);
-      
+
       if (!ticketSnap.exists()) {
         setScanStatus('error');
+        playSound('error');
+        toast.error('Ticket not found in database!');
       } else {
         const tData = ticketSnap.data();
-        if (tData.status === 'valid') {
-          await updateDoc(ticketRef, { status: 'checked_in' });
-          
-          // Optionally fetch user to get their name
-          let userName = 'Attendee';
-          if (tData.userId) {
-            const userSnap = await getDoc(doc(db, 'users', tData.userId));
-            if (userSnap.exists()) {
-              userName = userSnap.data().name || 'Attendee';
-            }
-          }
 
-          const scannedData = { name: userName, ticketType: tData.tierId || 'General Admission' };
+        // Check if already checked in
+        if (tData.status === 'checked_in') {
+          const checkedInTime = tData.checkedInAt ? new Date(tData.checkedInAt).toLocaleTimeString() : 'Earlier';
+          const info = {
+            id: ticketId,
+            name: tData.attendeeName || tData.customerName || 'Attendee',
+            ticketType: tData.tierName || 'Standard Entry',
+            time: checkedInTime,
+          };
+          setLastScanned(info);
+          setScanStatus('already_checked_in');
+          playSound('warning');
+          toast.error(`Already checked in at ${checkedInTime}`);
+        } else {
+          // Valid ticket -> Mark checked in
+          const now = Date.now();
+          await updateDoc(ticketRef, {
+            status: 'checked_in',
+            checkedInAt: now,
+          });
+
+          const userName = tData.attendeeName || tData.customerName || 'Attendee';
+          const tier = tData.tierName || tData.tierId || 'General Admission';
+          const scannedData = {
+            id: ticketId,
+            name: userName,
+            ticketType: tier,
+            time: new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          };
+
           setLastScanned(scannedData);
           setScanStatus('success');
-          
-          setRecentCheckIns(prev => [scannedData, ...prev].slice(0, 5));
-          toast.success('Ticket Checked In successfully!');
-        } else {
-          setScanStatus('error'); // already checked in or cancelled
-          toast.error(`Ticket status is ${tData.status}`);
+          playSound('success');
+
+          setRecentCheckIns((prev) => [scannedData, ...prev.filter((x) => x.id !== ticketId)].slice(0, 8));
+          toast.success(`Verified: ${userName}`);
         }
       }
     } catch (e) {
       console.error(e);
       setScanStatus('error');
+      playSound('error');
+      toast.error('Failed to verify ticket.');
     } finally {
       setIsLookingUp(false);
-      setTimeout(() => setScanStatus('idle'), 3000);
+      setTimeout(() => setScanStatus('idle'), 4000);
     }
   };
 
-  const handleManualLookup = () => {
+  const handleManualLookup = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     const trimmedId = lookupId.trim();
     if (trimmedId) handleScan(trimmedId);
   };
 
   return (
-    <div className="min-h-screen bg-surface-container-lowest pt-[100px] pb-xl px-margin">
+    <div className="min-h-screen bg-background pt-[100px] pb-xl px-margin">
       <div className="max-w-container-max mx-auto">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-xl gap-md">
           <div>
             <div className="flex items-center gap-sm mb-xs">
-              <Link to="/dashboard" className="text-secondary hover:text-primary transition-colors">
-                <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+              <Link to="/dashboard" className="text-secondary hover:text-primary transition-colors flex items-center gap-1 font-bold text-sm">
+                <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+                Dashboard
               </Link>
-              <h1 className="font-display text-[36px] text-on-surface leading-tight">Check-In Scanner</h1>
             </div>
-            <p className="text-secondary font-body-lg">Scan attendee QR codes for quick entry.</p>
+            <h1 className="font-display text-[32px] md:text-[40px] text-on-surface leading-tight">Check-In Scanner</h1>
+            <p className="text-secondary font-body-md mt-0.5">Scan attendee QR codes or enter Ticket IDs for entry verification.</p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-xl max-w-4xl mx-auto">
-          {/* Scanner Area */}
-          <div className="bg-surface rounded-3xl border border-outline-variant shadow-lg p-lg md:p-xl flex flex-col items-center justify-center relative overflow-hidden">
-            
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl max-w-5xl mx-auto">
+          {/* Scanner Video Area */}
+          <div className="lg:col-span-7 bg-surface rounded-3xl border border-outline-variant shadow-lg p-lg md:p-xl flex flex-col items-center justify-center relative overflow-hidden">
             <div className="w-full relative z-10" id="reader"></div>
 
             <div className="relative z-10 w-full mt-4 min-h-[120px]">
               {cameraPermission === 'pending' && (
-              <div className="text-center text-secondary bg-surface-container p-md rounded-xl mx-auto max-w-[320px]">
-                <p className="font-bold">Requesting camera permission...</p>
-              </div>
-            )}
+                <div className="text-center text-secondary bg-surface-container p-md rounded-2xl mx-auto max-w-[340px]">
+                  <span className="inline-block w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin mb-1"></span>
+                  <p className="font-bold text-sm">Requesting camera permission...</p>
+                </div>
+              )}
 
-            {cameraPermission === 'denied' && (
-              <div className="text-center text-secondary bg-error-container p-md rounded-xl mx-auto max-w-[320px] border border-error/30">
-                <p className="font-bold">Camera permission is required.</p>
-                <p className="text-sm mt-2">Please allow camera access in your browser and refresh this page.</p>
-              </div>
-            )}
+              {cameraPermission === 'denied' && (
+                <div className="text-center text-red-900 bg-red-100 dark:bg-red-900/20 p-md rounded-2xl mx-auto max-w-[340px] border border-red-500/30">
+                  <span className="material-symbols-outlined text-red-500 text-[28px] mb-1">videocam_off</span>
+                  <p className="font-bold text-sm">Camera Permission Denied</p>
+                  <p className="text-xs mt-1 opacity-90">Please enable camera access in your browser or use Manual Entry lookup.</p>
+                </div>
+              )}
 
-            {cameraPermission === 'granted' && scanStatus === 'idle' && (
-              <div className="text-center text-secondary bg-surface-container p-md rounded-xl mx-auto max-w-[320px]">
-                <p className="font-bold">Waiting for scan...</p>
-              </div>
-            )}
+              {cameraPermission === 'granted' && scanStatus === 'idle' && (
+                <div className="text-center text-secondary bg-surface-container p-md rounded-2xl mx-auto max-w-[340px] border border-outline-variant">
+                  <span className="material-symbols-outlined text-primary text-[28px] mb-0.5">qr_code_scanner</span>
+                  <p className="font-bold text-sm text-on-surface">Ready to Scan</p>
+                  <p className="text-xs text-secondary mt-0.5">Hold attendee pass or mobile QR code in front of lens</p>
+                </div>
+              )}
 
-            {cameraPermission === 'granted' && scanStatus === 'success' && (
-              <div className="text-center bg-emerald-500/10 text-green-800 p-md rounded-2xl border border-emerald-500/30 shadow-lg animate-in zoom-in">
-                <span className="material-symbols-outlined text-[48px] text-emerald-600 dark:text-emerald-400 block mb-xs">check_circle</span>
-                <h3 className="font-display text-xl font-bold mb-xs">Valid Ticket!</h3>
-                <p className="font-bold">{lastScanned?.name}</p>
-                <p className="text-sm opacity-80">{lastScanned?.ticketType}</p>
-              </div>
-            )}
+              {scanStatus === 'success' && (
+                <div className="text-center bg-emerald-500/10 text-emerald-900 dark:text-emerald-300 p-md rounded-2xl border border-emerald-500/30 shadow-lg animate-in zoom-in">
+                  <span className="material-symbols-outlined text-[48px] text-emerald-600 dark:text-emerald-400 block mb-xs">check_circle</span>
+                  <h3 className="font-display text-xl font-bold mb-xs">Valid Ticket!</h3>
+                  <p className="font-bold text-base">{lastScanned?.name}</p>
+                  <p className="text-xs opacity-90 mt-0.5">{lastScanned?.ticketType} · Pass verified</p>
+                </div>
+              )}
 
-            {cameraPermission === 'granted' && scanStatus === 'error' && (
-              <div className="text-center bg-error-container text-red-800 p-md rounded-2xl border border-error/30 shadow-lg animate-in zoom-in">
-                <span className="material-symbols-outlined text-[48px] text-error block mb-xs">cancel</span>
-                <h3 className="font-display text-xl font-bold mb-xs">Invalid Ticket</h3>
-                <p className="font-bold text-sm">This QR code is not recognized or has already been used.</p>
-              </div>
-            )}
+              {scanStatus === 'already_checked_in' && (
+                <div className="text-center bg-amber-500/10 text-amber-900 dark:text-amber-300 p-md rounded-2xl border border-amber-500/30 shadow-lg animate-in zoom-in">
+                  <span className="material-symbols-outlined text-[48px] text-amber-600 block mb-xs">warning</span>
+                  <h3 className="font-display text-xl font-bold mb-xs">Already Checked In!</h3>
+                  <p className="font-bold text-base">{lastScanned?.name}</p>
+                  <p className="text-xs opacity-90 mt-0.5">Prior check-in recorded at {lastScanned?.time}</p>
+                </div>
+              )}
+
+              {scanStatus === 'error' && (
+                <div className="text-center bg-red-100 dark:bg-red-900/20 text-red-900 dark:text-red-300 p-md rounded-2xl border border-red-500/30 shadow-lg animate-in zoom-in">
+                  <span className="material-symbols-outlined text-[48px] text-red-600 block mb-xs">cancel</span>
+                  <h3 className="font-display text-xl font-bold mb-xs">Invalid Ticket</h3>
+                  <p className="text-xs opacity-90">This pass is not recognized in the event registration list.</p>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Stats & Manual Entry */}
-          <div className="space-y-lg">
-            <div className="bg-primary text-white rounded-2xl p-lg shadow-sm flex items-center justify-between">
+          {/* Stats & Manual Entry Area */}
+          <div className="lg:col-span-5 space-y-md">
+            {/* Counter Card */}
+            <div className="bg-gradient-premium text-white rounded-3xl p-lg shadow-md flex items-center justify-between">
               <div>
-                <h3 className="font-bold text-primary-container mb-xs">Recent Scans</h3>
-                <div className="font-display text-[48px] leading-none">{recentCheckIns.length}</div>
+                <span className="text-xs uppercase tracking-wider font-bold opacity-80 block">Verified Entries</span>
+                <div className="font-display text-[44px] font-bold leading-tight">{recentCheckIns.length}</div>
+                <span className="text-xs opacity-80">This session</span>
               </div>
-              <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center">
+              <div className="w-16 h-16 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20">
                 <span className="material-symbols-outlined text-[32px]">how_to_reg</span>
               </div>
             </div>
 
-            <div className="bg-surface rounded-2xl border border-outline-variant shadow-sm p-lg">
-              <h3 className="font-bold text-on-surface mb-md">Manual Entry Lookup</h3>
-              <p className="text-sm text-secondary mb-md">If a scanner is not working, enter the ticket ID.</p>
-              
-              <div className="flex gap-sm">
-                <input 
-                  type="text" 
+            {/* Manual Entry Lookup Form */}
+            <div className="bg-surface rounded-3xl border border-outline-variant shadow-sm p-lg">
+              <h3 className="font-display text-lg text-on-surface mb-1 flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-primary text-[20px]">keyboard</span>
+                Manual Ticket Lookup
+              </h3>
+              <p className="text-xs text-secondary mb-md">If a mobile screen is cracked or won't scan, type the ID here.</p>
+
+              <form onSubmit={handleManualLookup} className="flex gap-sm">
+                <input
+                  type="text"
                   value={lookupId}
                   onChange={(e) => setLookupId(e.target.value)}
-                  placeholder="Ticket ID"
-                  className="flex-1 bg-surface-container-lowest border border-outline-variant rounded-xl p-md text-on-surface font-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  placeholder="e.g. TKT-ABC123"
+                  className="flex-1 bg-surface-container-lowest border border-outline-variant rounded-xl px-md py-2.5 text-on-surface font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 />
-                <button 
-                  onClick={handleManualLookup}
-                  disabled={isLookingUp}
-                  className="bg-surface-container-highest text-on-surface font-bold px-lg rounded-xl hover:bg-outline-variant transition-colors cursor-pointer"
+                <button
+                  type="submit"
+                  disabled={isLookingUp || !lookupId.trim()}
+                  className="bg-primary hover:bg-primary/90 text-white font-bold px-lg rounded-xl text-sm transition-all disabled:opacity-50 flex items-center gap-1"
                 >
-                  {isLookingUp ? '...' : 'Lookup'}
+                  {isLookingUp ? '...' : 'Verify'}
                 </button>
-              </div>
+              </form>
             </div>
 
-            <div className="bg-surface rounded-2xl border border-outline-variant shadow-sm p-lg">
-              <h3 className="font-bold text-on-surface mb-md">Recent Check-Ins</h3>
+            {/* Recent Check-Ins List */}
+            <div className="bg-surface rounded-3xl border border-outline-variant shadow-sm p-lg">
+              <h3 className="font-display text-lg text-on-surface mb-md flex items-center justify-between">
+                <span>Recent Check-Ins</span>
+                <span className="text-xs font-normal text-secondary">{recentCheckIns.length} scanned</span>
+              </h3>
+
               {recentCheckIns.length === 0 ? (
-                <p className="text-sm text-secondary">No check-ins yet.</p>
+                <div className="py-8 text-center text-secondary text-xs">
+                  <span className="material-symbols-outlined text-[28px] mb-1 block opacity-50">receipt</span>
+                  No scans recorded in this session yet.
+                </div>
               ) : (
-                <div className="space-y-sm">
+                <div className="space-y-sm max-h-[260px] overflow-y-auto pr-1">
                   {recentCheckIns.map((r, i) => (
-                    <div key={i} className="flex justify-between items-center py-sm border-b border-outline-variant last:border-0">
-                      <div>
-                        <div className="font-bold text-sm text-on-surface">{r.name}</div>
-                        <div className="text-secondary text-xs">{r.ticketType}</div>
+                    <div key={i} className="flex justify-between items-center p-sm bg-surface-container-lowest rounded-xl border border-outline-variant">
+                      <div className="flex items-center gap-sm">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <div>
+                          <div className="font-bold text-sm text-on-surface">{r.name}</div>
+                          <div className="text-secondary text-[11px] font-medium">{r.ticketType}</div>
+                        </div>
                       </div>
-                      <div className="text-xs text-secondary">Just now</div>
+                      <div className="text-right">
+                        <span className="text-[11px] text-secondary font-mono">{r.time}</span>
+                      </div>
                     </div>
                   ))}
                 </div>

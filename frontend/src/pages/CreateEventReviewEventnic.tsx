@@ -44,10 +44,11 @@ export default function CreateEventReviewEventnic() {
   const steps = ['Basic Info', 'Tickets', 'Schedule', 'Review'];
 
   return (
-    <main className="flex-grow pt-[120px]">
+    <main className="flex-grow pt-[120px] pb-xxl bg-background min-h-screen">
       <section className="max-w-4xl mx-auto px-margin">
         <div className="flex items-center justify-between mb-xxl relative">
           <div className="absolute top-1/2 left-0 w-full h-[2px] bg-outline-variant -translate-y-1/2 z-0"></div>
+          <div className="absolute top-1/2 left-0 w-full h-[2px] bg-primary -translate-y-1/2 z-0"></div>
           {steps.map((label, i) => (
             <div key={label} className="relative z-10 flex flex-col items-center gap-sm">
               <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${i === 3 ? 'bg-primary ring-4 ring-primary-fixed border-2 border-on-primary text-on-primary' : 'bg-primary text-on-primary'}`}>
@@ -147,6 +148,20 @@ export default function CreateEventReviewEventnic() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            )}
+            {draft.ticketTiers.length > 0 && (
+              <div className="mt-md pt-md border-t border-outline-variant/60 flex flex-wrap items-center justify-between gap-sm text-xs">
+                <span className="text-secondary font-medium">Platform Fee Responsibility:</span>
+                {draft.feeBearer === 'organizer' ? (
+                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
+                    <span className="material-symbols-outlined text-[14px]">shield</span> Absorbed by Organizer (Attendee pays exact face value)
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full font-bold bg-primary/10 text-primary border border-primary/20">
+                    <span className="material-symbols-outlined text-[14px]">payments</span> Passed to Attendee (2.5% service fee added at checkout)
+                  </span>
+                )}
               </div>
             )}
           </div>

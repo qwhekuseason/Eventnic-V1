@@ -164,12 +164,38 @@ export default function PublicNominationForm() {
 
               <div>
                 <label className="block font-label-sm text-on-surface-variant mb-xs">Profile Picture (Optional)</label>
-                <input 
-                  type="file" 
-                  accept="image/*"
-                  onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-                  className="w-full bg-surface border border-outline-variant rounded-xl px-md py-sm text-on-surface outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
-                />
+                {imageFile ? (
+                  <div className="flex items-center gap-md p-md bg-surface border border-outline-variant rounded-2xl">
+                    <img
+                      src={URL.createObjectURL(imageFile)}
+                      alt="Preview"
+                      className="w-16 h-16 rounded-xl object-cover border border-outline-variant"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold text-sm text-on-surface truncate">{imageFile.name}</p>
+                      <p className="text-xs text-secondary">{(imageFile.size / 1024).toFixed(1)} KB</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setImageFile(null)}
+                      className="p-2 text-secondary hover:text-error transition-colors rounded-lg hover:bg-surface-container"
+                    >
+                      <span className="material-symbols-outlined text-[20px]">delete</span>
+                    </button>
+                  </div>
+                ) : (
+                  <label className="border-2 border-dashed border-outline-variant hover:border-primary rounded-2xl p-lg flex flex-col items-center justify-center cursor-pointer transition-colors bg-surface-container-lowest text-center">
+                    <span className="material-symbols-outlined text-[32px] text-primary mb-1">add_a_photo</span>
+                    <span className="text-sm font-bold text-on-surface">Upload Nominee Photo</span>
+                    <span className="text-xs text-secondary mt-0.5">PNG, JPG, or WEBP up to 5MB</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+                      className="hidden"
+                    />
+                  </label>
+                )}
               </div>
               
               <div>
