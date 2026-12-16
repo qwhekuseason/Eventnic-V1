@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { Link } from 'react-router-dom';
 import { memo, useState } from 'react';
 import toast from 'react-hot-toast';
@@ -11,7 +10,7 @@ const Footer = memo(function Footer() {
   
   const [subscribing, setSubscribing] = useState(false);
 
-  const handleSubscribe = async (e) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     const value = email.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) {
@@ -25,7 +24,7 @@ const Footer = memo(function Footer() {
       setEmail('');
       toast.success('Thanks for subscribing!');
     } catch (err) {
-      if (err?.code === 'permission-denied') {
+      if ((err as { code?: string })?.code === 'permission-denied') {
         setEmail('');
         toast.success("You're already subscribed.");
       } else {

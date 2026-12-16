@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { useState, useEffect } from 'react';
 import { useEvents, uid } from '../contexts/EventsContext';
 import { useNominations } from '../contexts/NominationsContext';
@@ -9,6 +8,7 @@ import { getFirestore, collection, query, where, getDocs } from 'firebase/firest
 import { showCredentials } from '../utils/credentialsDialog';
 import toast from 'react-hot-toast';
 import { apiBaseUrl, securePassword } from '../config/api';
+import { confirmAction } from '../utils/confirmAction';
 
 type TabFilter = 'pending' | 'approved' | 'rejected' | 'all';
 
@@ -144,7 +144,7 @@ export default function EventNominationsTab({ eventId }: { eventId: string }) {
   };
 
   const handleResetPassword = async (nominee: any) => {
-    if (!confirm(`Are you sure you want to reset the password for ${nominee.name}?`)) return;
+    if (!(await confirmAction({ title: `Reset ${nominee.name}'s password?`, description: 'Their current password stops working right away. You will get a new one to share with them.', confirmLabel: 'Reset password', destructive: true }))) return;
     
     try {
       const newPassword = securePassword();

@@ -1,5 +1,4 @@
-// @ts-nocheck
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 
 const FAQ_ITEMS = [
@@ -23,7 +22,6 @@ const CATEGORIES = [
 ];
 
 export default function HelpCenterEventnic() {
-  const navigate = useNavigate();
 
   return (
     <main className="bg-background min-h-screen">

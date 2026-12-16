@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useEvents } from '../contexts/EventsContext';
@@ -27,7 +26,8 @@ export default function CheckoutEventnic() {
   const [buyerPhone, setBuyerPhone] = useState('');
   const [attendeeNames, setAttendeeNames] = useState<string[]>(['']);
 
-  const event = params.get('event') ? getEvent(params.get('event')) : null;
+  const eventParam = params.get('event');
+  const event = eventParam ? getEvent(eventParam) : null;
   const tier = !isVote && event ? event.ticketTiers.find((t) => t.id === params.get('tier')) : null;
   const category = isVote && event ? event.votingCategories?.find(c => c.id === categoryId) : null;
   const nominee = category ? category.nominees.find(n => n.id === nomineeId) : null;
@@ -281,11 +281,11 @@ export default function CheckoutEventnic() {
           {isVote ? (
             <section className="bg-surface rounded-2xl border border-outline-variant p-lg sm:p-xl flex items-center gap-md">
               <span className="w-14 h-14 rounded-full overflow-hidden bg-primary/10 text-primary flex items-center justify-center shrink-0 font-bold text-[20px]">
-                {nominee.imageUrl ? <img src={nominee.imageUrl} alt={nominee.name} className="w-full h-full object-cover" /> : nominee.name.charAt(0)}
+                {nominee!.imageUrl ? <img src={nominee!.imageUrl} alt={nominee!.name} className="w-full h-full object-cover" /> : nominee!.name.charAt(0)}
               </span>
               <div className="min-w-0">
                 <p className="text-[13px] text-on-surface-variant">You're voting for</p>
-                <p className="text-[18px] font-bold text-on-surface truncate">{nominee.name}</p>
+                <p className="text-[18px] font-bold text-on-surface truncate">{nominee!.name}</p>
                 <p className="text-[14px] text-on-surface-variant truncate">{category?.name}</p>
               </div>
             </section>
@@ -360,7 +360,7 @@ export default function CheckoutEventnic() {
             <div className="p-lg space-y-md">
               <div className="flex items-center justify-between gap-md">
                 <div className="min-w-0">
-                  <p className="font-semibold text-on-surface truncate">{isVote ? `Votes for ${nominee.name.split(' ')[0]}` : tier.name}</p>
+                  <p className="font-semibold text-on-surface truncate">{isVote ? `Votes for ${nominee!.name.split(' ')[0]}` : tier!.name}</p>
                   <p className="text-[13px] text-on-surface-variant">
                     {money(unit)} each{!isVote && remaining <= 20 ? ` · ${remaining} left` : ''}
                   </p>

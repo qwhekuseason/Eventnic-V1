@@ -1,6 +1,4 @@
-// @ts-nocheck
 import { Link } from 'react-router-dom';
-import Logo from '../components/Logo';
 import { motion } from 'framer-motion';
 
 

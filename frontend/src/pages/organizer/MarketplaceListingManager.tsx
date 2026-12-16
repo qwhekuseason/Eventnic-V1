@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import { useMarketplace } from '../../contexts/MarketplaceContext';
+import { confirmAction } from '../../utils/confirmAction';
 
 export default function MarketplaceListingManager() {
   const { user } = useAuth();
@@ -36,7 +37,7 @@ export default function MarketplaceListingManager() {
       });
       setIsAdding(false);
       setFormData({ ...formData, title: '', description: '', price: '', location: '' });
-    } catch (err) {
+    } catch {
       toast.error('Failed to add listing');
     }
   };
@@ -106,7 +107,12 @@ export default function MarketplaceListingManager() {
             <div key={listing.id} className="bg-surface border border-outline-variant rounded-2xl p-md flex flex-col shadow-sm">
               <div className="flex justify-between items-start mb-sm">
                 <span className="text-xs font-bold text-primary uppercase bg-primary/10 px-2 py-0.5 rounded-full">{listing.category}</span>
-                <button onClick={() => { if(window.confirm('Delete this listing?')) deleteListing(listing.id); }} className="text-error hover:text-on-error-container">
+                <button
+                  onClick={async () => {
+                    if (await confirmAction({ title: `Delete "${listing.title}"?`, description: 'The listing is removed from the marketplace. This cannot be undone.', confirmLabel: 'Delete listing', destructive: true })) deleteListing(listing.id);
+                  }}
+                  aria-label={`Delete ${listing.title}`}
+                  className="text-error hover:text-on-error-container">
                   <span className="material-symbols-outlined text-[20px]">delete</span>
                 </button>
               </div>

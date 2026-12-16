@@ -16,10 +16,15 @@ export default defineConfig({
     rollupOptions: {
       output: {
         // Split code into chunks for better caching
+        // Only React itself and the router are shared by every page. Match exact package folders:
+        // a loose `includes('react')` also swept in @react-google-maps, qrcode.react, Radix, etc.,
+        // making every visitor download libraries that only one or two pages use.
         manualChunks: (id) => {
-          if (id.includes('framer-motion')) return 'framer-motion';
-          if (id.includes('react')) return 'react-vendor';
-          if (id.includes('react-router-dom')) return 'router';
+          if (!id.includes('node_modules')) return undefined;
+          if (/[\\/]node_modules[\\/]framer-motion[\\/]/.test(id)) return 'framer-motion';
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'react-vendor';
+          if (/[\\/]node_modules[\\/](react-router|react-router-dom)[\\/]/.test(id)) return 'router';
+          return undefined;
         },
       },
     },

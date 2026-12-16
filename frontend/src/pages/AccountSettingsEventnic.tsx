@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getFirestore, doc, updateDoc } from 'firebase/firestore';
@@ -37,7 +36,7 @@ export default function AccountSettingsEventnic() {
     );
   }
 
-  const handleSave = async (event) => {
+  const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
     setSaving(true);
     setMessage('');

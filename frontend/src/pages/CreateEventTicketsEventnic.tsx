@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { useNavigate } from 'react-router-dom';
 import { useEvents, uid } from '../contexts/EventsContext';
 
@@ -28,9 +27,9 @@ export default function CreateEventTicketsEventnic() {
 
   const tiers = draft.ticketTiers;
   const addTier = () => updateDraft({ ticketTiers: [...tiers, { id: uid(), name: '', price: 0, quantity: 0, sold: 0, admitsCount: 1 }] });
-  const updateTier = (id, field, value) =>
+  const updateTier = (id: string, field: 'name' | 'price' | 'quantity' | 'admitsCount', value: string | number) =>
     updateDraft({ ticketTiers: tiers.map((t) => (t.id === id ? { ...t, [field]: field === 'name' ? value : Math.max(0, Number(value)) } : t)) });
-  const removeTier = (id) => updateDraft({ ticketTiers: tiers.filter((t) => t.id !== id) });
+  const removeTier = (id: string) => updateDraft({ ticketTiers: tiers.filter((t) => t.id !== id) });
 
   const handleBack = () => navigate('/create-event/basic-info');
   const handleContinue = () => navigate('/create-event/schedule');

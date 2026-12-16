@@ -1,6 +1,4 @@
-// @ts-nocheck
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { getFirestore, collection, addDoc } from 'firebase/firestore';
@@ -11,9 +9,10 @@ const emptyForm = { firstName: '', lastName: '', email: '', subject: '', message
 export default function ContactEventnic() {
   const [form, setForm] = useState(emptyForm);
   const [sending, setSending] = useState(false);
-  const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+  const set = (field: keyof typeof emptyForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    setForm((f) => ({ ...f, [field]: e.target.value }));
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.email.trim() || !form.message.trim()) {
       toast.error('Please add your email and a message.');

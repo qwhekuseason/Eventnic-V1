@@ -4,6 +4,7 @@ import { app } from '../config/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import { useEvents } from '../contexts/EventsContext';
+import { confirmAction } from '../utils/confirmAction';
 
 export interface SubAdmin {
   id: string;
@@ -137,9 +138,14 @@ export default function OrganizerTeamManager() {
   };
 
   const handleRemove = async (adminId: string) => {
-    if (!confirm('Are you sure you want to remove this sub-admin?')) return;
+    const adminToRemove = subAdmins.find(a => a.id === adminId);
+    if (!(await confirmAction({
+      title: `Remove ${adminToRemove?.name || adminToRemove?.email || 'this team member'}?`,
+      description: 'They lose access to your events immediately. You can add them again later.',
+      confirmLabel: 'Remove',
+      destructive: true,
+    }))) return;
     try {
-      const adminToRemove = subAdmins.find(a => a.id === adminId);
       const updated = subAdmins.filter(a => a.id !== adminId);
       const userRef = doc(db, 'users', user!.id);
       await updateDoc(userRef, { subAdmins: updated });
@@ -152,7 +158,10 @@ export default function OrganizerTeamManager() {
             const currentCoAdmins = ev.coAdmins || [];
             const filtered = currentCoAdmins.filter(a => a.email.toLowerCase() !== adminToRemove.email.toLowerCase());
             await updateDoc(evRef, { coAdmins: filtered });
-          } catch (e) {}
+          } catch (err) {
+            // The team list is already updated; a stale co-admin entry on one event is non-fatal.
+            console.warn('Could not remove sub-admin from event', ev.id, err);
+          }
         }
       }
 

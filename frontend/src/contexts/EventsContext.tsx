@@ -512,7 +512,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
         return false;
       }
     },
-    [votes],
+    [],
   );
 
   const recordPurchase = useCallback(async (eventId: string, tierId: string, qty: number, attendeeNames?: string[], payment?: PurchasePayment) => {

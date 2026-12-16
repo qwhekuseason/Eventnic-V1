@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { getFirestore, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { app } from '../../config/firebase';
@@ -50,32 +50,38 @@ export default function OrganizerCheckInScanner() {
   const [recentCheckIns, setRecentCheckIns] = useState<any[]>([]);
   const [cameraPermission, setCameraPermission] = useState<'pending' | 'granted' | 'denied'>('pending');
 
+  // The camera callback is registered once, so it calls the latest handleScan through a ref
+  // (otherwise it would keep using the first render's version).
+  const handleScanRef = useRef<(raw: string) => Promise<void>>(async () => {});
+
   useEffect(() => {
+    let cancelled = false;
+    let scanner: Html5QrcodeScanner | null = null;
+
     const initScanner = async () => {
       try {
-        await navigator.mediaDevices.getUserMedia({ video: true });
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        stream.getTracks().forEach((t) => t.stop()); // permission probe only; the scanner opens its own stream
+        if (cancelled) return;
         setCameraPermission('granted');
       } catch (error) {
         console.error('Camera permission denied or unavailable:', error);
-        setCameraPermission('denied');
+        if (!cancelled) setCameraPermission('denied');
         return;
       }
 
-      const scanner = new Html5QrcodeScanner(
+      scanner = new Html5QrcodeScanner(
         'reader',
         { fps: 10, qrbox: { width: 250, height: 250 }, rememberLastUsedCamera: true },
         false
       );
 
       let isScanning = false;
-
       scanner.render(
         async (decodedText) => {
           if (isScanning) return;
           isScanning = true;
-
-          await handleScan(decodedText);
-
+          await handleScanRef.current(decodedText);
           setTimeout(() => {
             isScanning = false;
           }, 2500);
@@ -84,13 +90,16 @@ export default function OrganizerCheckInScanner() {
           // ignore continuous frame errors
         }
       );
-
-      return () => {
-        scanner.clear().catch(console.error);
-      };
     };
 
     initScanner();
+
+    // Release the camera when leaving the page (the async function's own return value is
+    // never seen by React, which is why this cleanup lives here).
+    return () => {
+      cancelled = true;
+      scanner?.clear().catch(() => undefined);
+    };
   }, []);
 
   const handleScan = async (rawInput: string) => {
@@ -169,6 +178,10 @@ export default function OrganizerCheckInScanner() {
       setTimeout(() => setScanStatus('idle'), 4000);
     }
   };
+
+  useEffect(() => {
+    handleScanRef.current = handleScan;
+  });
 
   const handleManualLookup = (e?: React.FormEvent) => {
     if (e) e.preventDefault();

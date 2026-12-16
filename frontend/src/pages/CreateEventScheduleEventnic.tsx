@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -38,7 +37,7 @@ export default function CreateEventScheduleEventnic() {
     updateDraft({ agenda: [...agenda, { id: uid(), ...item }] });
     setItem({ title: '', start: '', end: '', description: '' });
   };
-  const removeItem = (id) => updateDraft({ agenda: agenda.filter((a) => a.id !== id) });
+  const removeItem = (id: string) => updateDraft({ agenda: agenda.filter((a) => a.id !== id) });
 
   const handleBack = () => navigate('/create-event/tickets');
   const handleContinue = () => navigate('/create-event/review');

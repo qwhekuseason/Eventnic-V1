@@ -1,17 +1,16 @@
-// @ts-nocheck
 import { useState } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useEvents, eventSold, eventCapacity, eventRevenue, eventSoldPct, eventTotalVotes, eventVotingRevenue, eventTotalRevenue } from '../contexts/EventsContext';
 import { useNominations } from '../contexts/NominationsContext';
 import toast from 'react-hot-toast';
 import EventNominationsTab from '../components/EventNominationsTab';
 
-const money = (n) => 'GH₵ ' + n.toLocaleString(undefined, { maximumFractionDigits: 0 });
+const money = (n: number) => 'GH₵ ' + n.toLocaleString(undefined, { maximumFractionDigits: 0 });
 
 export default function EventOverviewAnalyticsEventnic() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { getEvent, getPublishedEvents, getEventsByOrganizer, updateEvent } = useEvents();
+  const { getEvent, getPublishedEvents } = useEvents();
   const { nominations } = useNominations();
   const [activeTab, setActiveTab] = useState('Overview');
 
@@ -44,7 +43,7 @@ export default function EventOverviewAnalyticsEventnic() {
   const pendingNominations = eventNominations.filter(n => n.status === 'pending').length;
 
   const exportCsv = () => {
-    const rows = [['Tier', 'Price', 'Sold', 'Quantity', 'Revenue']];
+    const rows: (string | number)[][] = [['Tier', 'Price', 'Sold', 'Quantity', 'Revenue']];
     event.ticketTiers.forEach((t) => rows.push([t.name, t.price, t.sold, t.quantity, t.sold * t.price]));
     const csv = rows.map((r) => r.join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });

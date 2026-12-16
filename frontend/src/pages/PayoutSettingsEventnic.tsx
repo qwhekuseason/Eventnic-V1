@@ -30,7 +30,7 @@ export default function PayoutSettingsEventnic() {
   const { user, login } = useAuth();
   const [activeTab, setActiveTab] = useState<'methods' | 'withdraw' | 'history' | 'platform'>('methods');
   const [platformSettings, setPlatformSettings] = useState(defaultSettings);
-  const [settingsLoading, setSettingsLoading] = useState(true);
+  const [, setSettingsLoading] = useState(true);
   const [savingPlatform, setSavingPlatform] = useState(false);
   const [platformMessage, setPlatformMessage] = useState('');
   
@@ -47,7 +47,7 @@ export default function PayoutSettingsEventnic() {
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [withdrawMessage, setWithdrawMessage] = useState('');
   const [requests, setRequests] = useState([]);
-  const [requestsLoading, setRequestsLoading] = useState(true);
+  const [, setRequestsLoading] = useState(true);
   const [processingRequest, setProcessingRequest] = useState(false);
   const [adminRequests, setAdminRequests] = useState([]);
   const db = getFirestore(app);

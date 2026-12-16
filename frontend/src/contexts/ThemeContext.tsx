@@ -24,12 +24,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const root = window.document.documentElement;
     root.classList.remove('light', 'dark');
 
-    let isDarkMode = false;
-    if (theme === 'system') {
-      isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    } else {
-      isDarkMode = theme === 'dark';
-    }
+    const isDarkMode = theme === 'system'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : theme === 'dark';
 
     setIsDark(isDarkMode);
     if (isDarkMode) {
