@@ -2,7 +2,6 @@ import express, { Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import dotenv from 'dotenv';
 import './config/firebase';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -16,60 +15,57 @@ import { HttpError, requireCaller, assertCanManageEvent } from './modules/auth';
 import { validate } from './middleware/validate';
 import { createEventSchema, purchaseTicketSchema, castVoteSchema, broadcastSchema, createOrderSchema } from './validators/events';
 import { createOrder, completeOrder } from './modules/orders';
-import { config } from './config/index';
-
-dotenv.config();
+import { config, isAllowedOrigin } from './config/index';
+import { logger } from './lib/logger';
+import { requestLogger, problemDetails, notFound, errorHandler } from './middleware/http';
+import { healthRouter, markShuttingDown } from './modules/health';
 
 const app = express();
 
+// Render terminates TLS in front of us; trust exactly one proxy hop for client IPs (rate limits).
 app.set('trust proxy', 1);
+app.disable('x-powered-by');
 
-app.get('/', (req, res) => {
+app.use(requestLogger);
+app.use(problemDetails);
+app.use(helmet());
+
+// Browsers may only call the API from our own sites (and this project's Vercel previews).
+// Requests without an Origin (Paystack webhooks, USSD gateway, curl) are not affected by CORS.
+// A disallowed origin just gets no CORS headers — the browser blocks it — instead of a 500.
+app.use(
+  cors({
+    origin: (origin, callback) => callback(null, !origin || isAllowedOrigin(origin)),
+    credentials: false,
+    optionsSuccessStatus: 204,
+    maxAge: 600,
+  }),
+);
+
+// Body size limits. Only the routes that carry images (stored in Firestore, which caps documents
+// at 1 MB anyway) get 2 MB; everything else is small JSON. The raw bytes are kept so the
+// Paystack webhook signature can be verified.
+const keepRawBody = (req: Request, _res: Response, buf: Buffer) => { (req as Request & { rawBody?: Buffer }).rawBody = buf; };
+app.use(['/api/events/create', '/api/events/:id/structure', '/api/nominees/profile'], express.json({ limit: '2mb', verify: keepRawBody }));
+app.use(express.json({ limit: '200kb', verify: keepRawBody }));
+app.use(express.urlencoded({ limit: '50kb', extended: false })); // USSD gateway posts form data
+
+app.use(
+  '/api/',
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 100,
+    standardHeaders: 'draft-7', // RateLimit headers + Retry-After on 429
+    legacyHeaders: false,
+    message: { error: 'Too many requests. Please wait a few minutes and try again.' },
+  }),
+);
+
+app.get('/', (_req, res) => {
   res.send('Eventnic Backend API is running successfully!');
 });
 
-// Middleware
-app.use(helmet());
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin) {
-        callback(null, true);
-        return;
-      }
-      if (Array.isArray(config.corsOrigin) && config.corsOrigin.includes(origin)) {
-        callback(null, true);
-        return;
-      }
-      if (origin.endsWith('.vercel.app')) {
-        callback(null, true);
-        return;
-      }
-      callback(new Error('Not allowed by CORS'));
-    },
-    credentials: false,
-    optionsSuccessStatus: 200,
-  }),
-);
-app.use(express.json({
-  limit: '50mb',
-  // Keep the exact bytes so the Paystack webhook signature can be verified.
-  verify: (req, _res, buf) => { (req as any).rawBody = buf; },
-}));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
-
-// Rate limiting
-app.set('trust proxy', 1);
-const apiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per `window` (here, per 15 minutes)
-});
-app.use('/api/', apiLimiter);
-
-// Routes
-app.get('/api/health', (req: Request, res: Response) => {
-  res.json({ status: 'ok', message: 'Eventnic API is running' });
-});
+app.use(healthRouter);
 
 // Live stats
 app.get('/api/stats', getStats);
@@ -88,7 +84,7 @@ app.post('/api/events/vote', validate(castVoteSchema), castVote);
 app.post('/api/events/:id/structure', updateEventStructure);
 app.post('/api/nominees/profile', updateNomineeProfile);
 // Ticket lookup emails tickets out, so it gets a tighter limit than the rest of the API.
-const lookupLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10 });
+const lookupLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many lookups. Please wait a few minutes and try again.' } });
 app.post('/api/tickets/lookup', lookupLimiter, lookupTickets);
 app.post('/api/tickets/resend', lookupLimiter, resendTicket);
 app.post('/api/broadcasts/send', validate(broadcastSchema), sendBroadcast);
@@ -107,7 +103,7 @@ app.get('/api/verify-auth', async (req: Request, res: Response): Promise<void> =
     const decodedToken = await getAuth().verifyIdToken(token);
     res.json({ uid: decodedToken.uid });
   } catch (error) {
-    console.error('Error verifying auth token', error);
+    logger.error('Error verifying auth token', error);
     res.status(401).json({ error: 'Unauthorized' });
   }
 });
@@ -158,7 +154,7 @@ app.post('/api/nominees/create-account', async (req: Request, res: Response): Pr
       res.status(error.status).json({ error: error.message });
       return;
     }
-    console.error('Error creating nominee account:', error);
+    logger.error('Error creating nominee account:', error);
     res.status(500).json({ error: error?.code === 'auth/email-already-exists' ? 'Email already in use' : 'Failed to create account' });
   }
 });
@@ -199,17 +195,50 @@ app.post('/api/nominees/reset-password', async (req: Request, res: Response): Pr
       res.status(error.status).json({ error: error.message });
       return;
     }
-    console.error('Error resetting password:', error);
+    logger.error('Error resetting password:', error);
     res.status(500).json({ error: 'Failed to reset password' });
   }
 });
 
-const PORT = process.env.PORT || 5000;
+app.use(notFound);
+app.use(errorHandler);
+
+/** Starts the HTTP server and drains it cleanly on SIGTERM/SIGINT (Render sends SIGTERM on deploys). */
+export const start = () => {
+  const server = app.listen(config.port, () => logger.info('Server started', { port: config.port, env: config.env }));
+
+  let stopping = false;
+  const shutdown = (signal: string) => {
+    if (stopping) return;
+    stopping = true;
+    logger.info('Shutting down', { signal });
+    markShuttingDown(); // /health/ready now returns 503
+
+    // Hard deadline so a stuck request can't keep the old instance alive forever.
+    setTimeout(() => {
+      logger.error('Shutdown timed out; exiting', { timeout_ms: config.shutdownTimeoutMs });
+      process.exit(1);
+    }, config.shutdownTimeoutMs).unref();
+
+    server.close(async (err) => {
+      try {
+        await getFirestore().terminate();
+      } catch (closeErr) {
+        logger.warn('Error closing Firestore', closeErr as Error);
+      }
+      logger.info('Shutdown complete');
+      process.exit(err ? 1 : 0);
+    });
+    server.closeIdleConnections(); // stop keep-alive sockets; in-flight requests finish
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  return server;
+};
 
 if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
-  });
+  start();
 }
 
 export default app;

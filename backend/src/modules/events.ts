@@ -4,6 +4,7 @@ import { randomBytes } from 'crypto';
 import { HttpError, getOptionalCaller, requireCaller, getCallerRole, assertCanManageEvent } from './auth';
 import { verifyPaystackPayment, assertPaymentCovers } from './paystack';
 import { emailTickets } from './tickets';
+import { logger } from '../lib/logger';
 
 const uid = () => randomBytes(16).toString('hex');
 const slugify = (text: string) => text.toLowerCase().replace(/[\s\W-]+/g, '-').replace(/^-+|-+$/g, '');
@@ -59,7 +60,7 @@ export const createEvent = async (req: Request, res: Response): Promise<void> =>
       res.status(error.status).json({ error: error.message });
       return;
     }
-    console.error('Error creating event:', error);
+    logger.error('Error creating event:', error);
     res.status(500).json({ error: 'Failed to create event' });
   }
 };
@@ -72,8 +73,9 @@ export const sendError = (res: Response, error: any, fallback: string) => {
     res.status(error.status).json({ error: error.message });
     return;
   }
-  console.error(fallback, error);
-  res.status(500).json({ error: error?.message || fallback });
+  // Unexpected errors are logged in full but never echoed to the client.
+  logger.error(fallback, error);
+  res.status(500).json({ error: `${fallback}. Please try again.` });
 };
 
 /** End of a YYYY-MM-DD day in Ghana time (UTC+0, no DST), or null when unset/invalid. */
@@ -192,7 +194,7 @@ export const purchaseTicket = async (req: Request, res: Response): Promise<void>
     const recipient = (buyerEmail || caller?.email || '').toLowerCase();
     if (recipient) {
       const tickets = ticketIds.map((id) => ({ id, eventId, tierId, attendeeName: '', customerEmail: recipient }));
-      emailTickets(recipient, tickets).catch((err) => console.warn('Ticket confirmation email failed:', err?.message));
+      emailTickets(recipient, tickets).catch((err) => logger.warn('Ticket confirmation email failed:', err?.message));
     }
 
     res.status(200).json({ success: true, ticketIds });

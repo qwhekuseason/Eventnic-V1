@@ -2,15 +2,16 @@ import { initializeApp, cert, applicationDefault, getApps } from 'firebase-admin
 import dotenv from 'dotenv';
 import { existsSync } from 'fs';
 import * as path from 'path';
+import { logger } from '../lib/logger';
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const parseServiceAccountJson = (): unknown | null => {
   if (!process.env.FIREBASE_SERVICE_ACCOUNT_KEY_JSON) return null;
   try {
     return JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY_JSON);
   } catch (error) {
-    console.warn('Could not parse FIREBASE_SERVICE_ACCOUNT_KEY_JSON:', error);
+    logger.warn('Could not parse FIREBASE_SERVICE_ACCOUNT_KEY_JSON:', error);
     return null;
   }
 };
@@ -22,7 +23,7 @@ const parseServiceAccountBase64 = (): unknown | null => {
     const decoded = Buffer.from(base64Value, 'base64').toString('utf8');
     return JSON.parse(decoded);
   } catch (error) {
-    console.warn('Could not parse FIREBASE_SERVICE_ACCOUNT_KEY_BASE64:', error);
+    logger.warn('Could not parse FIREBASE_SERVICE_ACCOUNT_KEY_BASE64:', error);
     return null;
   }
 };
@@ -33,7 +34,7 @@ const parseServiceAccountString = (): unknown | null => {
   try {
     return JSON.parse(rawValue);
   } catch (error) {
-    console.warn('Could not parse FIREBASE_SERVICE_ACCOUNT_KEY:', error);
+    logger.warn('Could not parse FIREBASE_SERVICE_ACCOUNT_KEY:', error);
     return null;
   }
 };
@@ -45,12 +46,12 @@ const loadServiceAccountFromPath = (): unknown | null => {
   try {
     const resolvedPath = path.resolve(keyPath);
     if (!existsSync(resolvedPath)) {
-      console.warn(`FIREBASE_SERVICE_ACCOUNT_KEY_PATH does not exist: ${resolvedPath}`);
+      logger.warn(`FIREBASE_SERVICE_ACCOUNT_KEY_PATH does not exist: ${resolvedPath}`);
       return null;
     }
     return require(resolvedPath);
   } catch (error) {
-    console.warn('Could not load service account key from FIREBASE_SERVICE_ACCOUNT_KEY_PATH:', error);
+    logger.warn('Could not load service account key from FIREBASE_SERVICE_ACCOUNT_KEY_PATH:', error);
     return null;
   }
 };
@@ -86,10 +87,10 @@ const getFirebaseCredential = () => {
     const credPath = path.resolve(process.env.GOOGLE_APPLICATION_CREDENTIALS);
     if (existsSync(credPath)) {
       source = 'GOOGLE_APPLICATION_CREDENTIALS';
-      console.log('Using GOOGLE_APPLICATION_CREDENTIALS path for Firebase Admin initialization.');
+      logger.info('Using GOOGLE_APPLICATION_CREDENTIALS path for Firebase Admin initialization.');
       return { credential: applicationDefault(), source };
     }
-    console.warn(`GOOGLE_APPLICATION_CREDENTIALS path does not exist: ${credPath}`);
+    logger.warn(`GOOGLE_APPLICATION_CREDENTIALS path does not exist: ${credPath}`);
   }
 
   if (process.env.NODE_ENV === 'production') {
@@ -99,7 +100,7 @@ const getFirebaseCredential = () => {
   }
 
   source = 'applicationDefault';
-  console.warn('No explicit Firebase service account credentials found. Falling back to application default credentials.');
+  logger.warn('No explicit Firebase service account credentials found. Falling back to application default credentials.');
   return { credential: applicationDefault(), source };
 };
 
@@ -109,9 +110,9 @@ if (!getApps().length) {
     initializeApp({
       credential,
     });
-    console.log(`Firebase Admin initialized successfully using ${source}.`);
+    logger.info(`Firebase Admin initialized successfully using ${source}.`);
   } catch (error) {
-    console.error('Firebase Admin initialization error:', error);
+    logger.error('Firebase Admin initialization error:', error);
     throw error;
   }
 }

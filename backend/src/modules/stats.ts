@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { getFirestore } from 'firebase-admin/firestore';
+import { logger } from '../lib/logger';
 
 export const getStats = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -36,7 +37,7 @@ export const getStats = async (req: Request, res: Response): Promise<void> => {
       globalReach: locations.size,
     });
   } catch (error) {
-    console.error('Error fetching stats:', error);
+    logger.error('Error fetching stats:', error);
     res.status(500).json({
       error: 'Failed to fetch stats',
       details: error instanceof Error ? error.message : String(error),

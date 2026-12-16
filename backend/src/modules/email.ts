@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import nodemailer from 'nodemailer';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
+import { logger } from '../lib/logger';
 
 export const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp.gmail.com',
@@ -116,10 +117,10 @@ export const sendBroadcast = async (req: Request, res: Response): Promise<void> 
 
     // Log & simulate SMS/WhatsApp broadcasts (or trigger SMS provider if configured)
     if (channel === 'sms' || channel === 'all') {
-      console.log(`[SMS Broadcast] Dispatched to ${phoneList.length} numbers: "${message.slice(0, 50)}..."`);
+      logger.info(`[SMS Broadcast] Dispatched to ${phoneList.length} numbers: "${message.slice(0, 50)}..."`);
     }
     if (channel === 'whatsapp' || channel === 'all') {
-      console.log(`[WhatsApp Broadcast] Generated for ${phoneList.length || emailList.length} attendees.`);
+      logger.info(`[WhatsApp Broadcast] Generated for ${phoneList.length || emailList.length} attendees.`);
     }
 
     // Store in broadcast history
@@ -146,7 +147,7 @@ export const sendBroadcast = async (req: Request, res: Response): Promise<void> 
       phoneList,
     });
   } catch (error) {
-    console.error('Error sending broadcast:', error);
+    logger.error('Error sending broadcast:', error);
     res.status(500).json({ error: 'Failed to send broadcast' });
   }
 };

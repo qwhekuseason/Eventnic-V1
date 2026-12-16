@@ -5,11 +5,12 @@ import { HttpError } from './auth';
 import { applyVote } from './events';
 import { finalizeOrder, isOrderReference } from './orders';
 import { verifyPaystackPayment, assertPaymentCovers } from './paystack';
+import { logger } from '../lib/logger';
 
 export const paystackWebhook = async (req: Request, res: Response): Promise<void> => {
   const secret = process.env.PAYSTACK_SECRET_KEY;
   if (!secret) {
-    console.error('Paystack webhook received but PAYSTACK_SECRET_KEY is not set');
+    logger.error('Paystack webhook received but PAYSTACK_SECRET_KEY is not set');
     res.status(500).json({ error: 'Not configured' });
     return;
   }
@@ -32,10 +33,10 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
     } catch (err) {
       if (err instanceof HttpError && err.status !== 503 && err.status < 500) {
         // Permanent outcome (already issued elsewhere, flagged for refund, unknown order): acknowledge.
-        console.warn(`Webhook for order ${event.data.reference}: ${err.message}`);
+        logger.warn(`Webhook for order ${event.data.reference}: ${err.message}`);
       } else {
         // Transient: let Paystack retry the webhook later.
-        console.error(`Webhook for order ${event.data.reference} failed, asking Paystack to retry:`, err);
+        logger.error(`Webhook for order ${event.data.reference} failed, asking Paystack to retry:`, err);
         res.sendStatus(500);
         return;
       }
@@ -54,7 +55,7 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
       const pending = snap?.exists ? (snap.data() as any) : null;
 
       if (!pending) {
-        console.warn('USSD payment with no pending vote:', payment.reference);
+        logger.warn('USSD payment with no pending vote:', payment.reference);
       } else if (pending.status === 'pending_payment') {
         assertPaymentCovers(payment, pending.eventId, pending.amount);
         await applyVote({
@@ -74,7 +75,7 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
         // Already processed — Paystack retries webhooks, this is expected.
       } else {
         // e.g. voting closed between prompt and approval: needs a manual refund.
-        console.error('Failed to complete USSD vote from webhook:', err);
+        logger.error('Failed to complete USSD vote from webhook:', err);
       }
     }
   }

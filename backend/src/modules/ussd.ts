@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { getFirestore } from 'firebase-admin/firestore';
 import { applyVote, endOfDay } from './events';
 import { chargeMobileMoney, ghanaMomoProvider } from './paystack';
+import { logger } from '../lib/logger';
 
 const SITE = (process.env.APP_URL || 'https://eventnic-v1-nw.vercel.app').replace(/^https?:\/\//, '');
 
@@ -173,7 +174,7 @@ How many votes do you want to cast?`;
                   ? `END Your network needs an extra verification step. Please vote online at ${SITE}`
                   : `END Approve the GH₵${total.toFixed(2)} MoMo prompt on your phone to cast ${voteCount} vote(s) for ${matchedNominee.name}.`;
               } catch (chargeErr) {
-                console.error('USSD MoMo charge failed:', chargeErr);
+                logger.error('USSD MoMo charge failed:', chargeErr);
                 await db.collection('votes').doc(voteId).update({ status: 'payment_failed' });
                 response = `END We couldn't start the payment. Please try again or vote at ${SITE}`;
               }
@@ -190,7 +191,7 @@ How many votes do you want to cast?`;
     res.send(response);
 
   } catch (error) {
-    console.error('USSD Error:', error);
+    logger.error('USSD Error:', error);
     res.set('Content-Type', 'text/plain');
     res.send('END An error occurred. Please try again.');
   }

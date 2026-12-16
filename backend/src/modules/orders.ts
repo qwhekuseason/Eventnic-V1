@@ -13,6 +13,7 @@ import {
 } from './events';
 import { verifyPaystackPayment, VerifiedPayment } from './paystack';
 import { emailTickets } from './tickets';
+import { logger } from '../lib/logger';
 
 /**
  * Orders make payments reliable: the server prices the order and stores it as `pending` *before*
@@ -250,7 +251,7 @@ export const finalizeOrder = async (reference: string, payment?: VerifiedPayment
     if (order.total > 0 && error instanceof HttpError && (error.status === 409 || error.status === 400 || error.status === 404)
         && error.message !== 'This payment has already been used') {
       await orderRef.update({ status: 'needs_refund', refundReason: error.message });
-      console.error(`Order ${reference} paid but not issued (${error.message}); flagged for refund`);
+      logger.error(`Order ${reference} paid but not issued (${error.message}); flagged for refund`);
       throw new HttpError(409, `${error.message}. Your payment has been flagged for a refund — please contact support with reference ${reference}.`);
     }
     throw error;
@@ -259,7 +260,7 @@ export const finalizeOrder = async (reference: string, payment?: VerifiedPayment
   // Best effort, after the commit, and only by the caller that actually issued the tickets.
   if (issuedNow && result.type === 'ticket' && order.buyerEmail && result.ticketIds?.length) {
     const tickets = result.ticketIds.map((id) => ({ id, eventId: order.eventId, tierId: order.tierId, customerEmail: order.buyerEmail }));
-    emailTickets(order.buyerEmail, tickets).catch((err) => console.warn(`Ticket email for order ${reference} failed:`, err?.message));
+    emailTickets(order.buyerEmail, tickets).catch((err) => logger.warn(`Ticket email for order ${reference} failed:`, err?.message));
   }
   return result;
 };

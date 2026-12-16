@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { getFirestore } from 'firebase-admin/firestore';
 import { transporter } from './email';
+import { logger } from '../lib/logger';
 
 const APP_URL = process.env.APP_URL || 'https://eventnic-v1-nw.vercel.app';
 
@@ -108,7 +109,7 @@ export const lookupTickets = async (req: Request, res: Response): Promise<void> 
 
     res.json({ mode: 'email', sent: true });
   } catch (error: any) {
-    console.error('Ticket lookup failed:', error);
+    logger.error('Ticket lookup failed:', error);
     res.status(500).json({ error: 'We could not complete the lookup. Please try again.' });
   }
 };
@@ -127,7 +128,7 @@ export const resendTicket = async (req: Request, res: Response): Promise<void> =
     const [user, domain] = ticket.customerEmail.split('@');
     res.json({ sent: true, to: `${user.slice(0, 2)}***@${domain}` });
   } catch (error) {
-    console.error('Ticket resend failed:', error);
+    logger.error('Ticket resend failed:', error);
     res.status(500).json({ error: 'Could not resend the ticket' });
   }
 };
