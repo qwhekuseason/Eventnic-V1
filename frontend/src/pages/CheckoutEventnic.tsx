@@ -6,7 +6,7 @@ import { getFirestore, doc, getDoc } from 'firebase/firestore';
 import { app } from '../config/firebase';
 import { isEventPast, isVotingClosed } from '../utils/eventDates';
 import PageSkeleton from '../components/PageSkeleton';
-import { generateReference } from '../config/api';
+import { createOrder, completeOrder, getVoterId, OrderError, type CreatedOrder, type OrderRequest, type OrderResult } from '../utils/orders';
 import { EventCover } from '../components/EventCard';
 import { money, formatEventDate } from '../utils/eventFormat';
 
@@ -14,7 +14,7 @@ import { money, formatEventDate } from '../utils/eventFormat';
 export default function CheckoutEventnic() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { getEvent, recordPurchase, castVote, eventsLoaded } = useEvents();
+  const { getEvent, eventsLoaded } = useEvents();
   
   const type = params.get('type') || 'ticket';
   const isVote = type === 'vote';
@@ -55,7 +55,7 @@ export default function CheckoutEventnic() {
 
   const salesClosed = !!event && (isVote ? isVotingClosed(event) : isEventPast(event));
   const feePercent = isVote ? platformSettings.votingFeePercent : platformSettings.deductionFeePercent;
-  const isAbsorbed = !isVote && event?.feeBearer === 'organizer';
+  const isAbsorbed = event?.feeBearer === 'organizer';
   
   const unit = isVote ? (event ? event.votePrice : 0) : (tier ? Number(tier.price) : 0);
   const remaining = isVote ? Infinity : (tier ? Math.max(0, tier.quantity - tier.sold) : 0);
@@ -104,135 +104,97 @@ export default function CheckoutEventnic() {
     fetchSettings();
   }, []);
 
+  const [submitting, setSubmitting] = useState(false);
+
+  const orderRequest = (): OrderRequest =>
+    isVote
+      ? { type: 'vote', eventId: event!.id, categoryId: categoryId!, nomineeId: nomineeId!, qty, voterId: getVoterId(), buyerName, buyerEmail, buyerPhone }
+      : { type: 'ticket', eventId: event!.id, tierId: tier!.id, qty, attendeeNames, buyerName, buyerEmail, buyerPhone };
+
+  const goToSuccess = (reference: string, result: OrderResult | undefined, paidTotal: number) => {
+    navigate('/payment-success', {
+      state: isVote
+        ? {
+            eventId: event!.id, type: 'vote', eventTitle: event!.title, categoryName: category?.name, nomineeName: nominee?.name,
+            quantity: qty, total: paidTotal, reference, eventDate: event!.date, eventLocation: event!.location,
+          }
+        : {
+            eventId: event!.id, type: 'ticket', ticketIds: result?.ticketIds || [], orderNumber: reference.slice(-8).toUpperCase(),
+            eventTitle: event!.title, tierName: tier!.name, quantity: qty, total: paidTotal, reference, eventDate: event!.date, eventLocation: event!.location,
+          },
+    });
+  };
+
+  /** Free orders: the server issues them straight away. */
   const completePurchase = async () => {
-    if (isVote) {
-      if (event && categoryId && nomineeId) {
-        await castVote(event.id, categoryId, nomineeId, qty);
-        navigate('/payment-success', {
-          state: {
-            eventId: event.id,
-            type: 'vote',
-            eventTitle: event.title,
-            categoryName: category?.name,
-            nomineeName: nominee?.name,
-            quantity: qty,
-            total,
-            reference: `FREE-${Date.now()}`,
-            eventDate: event.date,
-            eventLocation: event.location,
-          },
-        });
-      }
-    } else {
-      if (event && tier) {
-        const ticketIds = await recordPurchase(event.id, tier.id, qty, attendeeNames, { buyerName, buyerEmail, buyerPhone });
-        navigate('/payment-success', {
-          state: {
-            eventId: event.id,
-            type: 'ticket',
-            ticketIds,
-            orderNumber: `TCK-${Date.now().toString().slice(-6)}`,
-            eventTitle: event.title,
-            tierName: tier.name,
-            quantity: qty,
-            total,
-            reference: `FREE-${Date.now()}`,
-            eventDate: event.date,
-            eventLocation: event.location,
-          },
-        });
-      }
+    if (!event || submitting) return;
+    setSubmitting(true);
+    setPaystackError('');
+    try {
+      const order = await createOrder(orderRequest());
+      goToSuccess(order.reference, order.result, 0);
+    } catch (err) {
+      setPaystackError(err instanceof OrderError ? err.message : 'Something went wrong. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
+  /** Paid orders: the server prices the order first, then Paystack charges exactly that amount. */
   const payWithPaystack = async () => {
     if (isVote && (!event || !nominee)) return;
     if (!isVote && (!event || !tier)) return;
     if (!window.PaystackPop) {
-      setPaystackError('Paystack is not available. Please try again later.');
+      setPaystackError('Payment is still loading. Please try again in a moment.');
       return;
     }
 
-    const email = buyerEmail || 'guest@eventnic.com';
-    const reference = generateReference('eventnic');
+    setSubmitting(true);
+    setPaystackError('');
+    let order: CreatedOrder;
+    try {
+      order = await createOrder(orderRequest());
+    } catch (err) {
+      setPaystackError(err instanceof OrderError ? err.message : 'Something went wrong. Please try again.');
+      setSubmitting(false);
+      return;
+    }
+    if (order.status === 'paid') {
+      goToSuccess(order.reference, order.result, 0);
+      return;
+    }
+
     const handler = window.PaystackPop.setup({
       key: import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || 'pk_test_xxxxx',
-      email,
-      amount: Math.round(total * 100),
+      email: order.email || buyerEmail,
+      amount: Math.round(order.total * 100),
       currency: 'GHS',
-      channels: ['card', 'bank', 'ussd', 'qr', 'mobile_money', 'bank_transfer'],
-      ref: reference,
-      metadata: {
-        event_id: event?.id,
-        event_title: event?.title,
-        type: isVote ? 'vote' : 'ticket',
-        ...(isVote
-          ? {
-              category_id: categoryId,
-              category_name: category?.name,
-              nominee_id: nomineeId,
-              nominee_name: nominee?.name,
-            }
-          : {
-              tier_id: tier?.id,
-              tier_name: tier?.name,
-            }),
-      },
-      callback(response: any) {
-        (async () => {
-          try {
-            if (isVote) {
-              const success = await castVote(event!.id, categoryId!, nomineeId!, qty, response.reference);
-              if (!success) throw new Error('Unable to record vote after payment.');
-              navigate('/payment-success', {
-                state: {
-                  eventId: event!.id,
-                  type: 'vote',
-                  eventTitle: event!.title,
-                  categoryName: category?.name,
-                  nomineeName: nominee?.name,
-                  quantity: qty,
-                  total,
-                  reference: response.reference,
-                  eventDate: event!.date,
-                  eventLocation: event!.location,
-                },
-              });
-            } else {
-              const ticketIds = await recordPurchase(event!.id, tier!.id, qty, attendeeNames, {
-                reference: response.reference,
-                buyerName,
-                buyerEmail,
-                buyerPhone,
-              });
-              navigate('/payment-success', {
-                state: {
-                  eventId: event!.id,
-                  type: 'ticket',
-                  ticketIds,
-                  orderNumber: `TCK-${reference.slice(-6)}`,
-                  eventTitle: event!.title,
-                  tierName: tier!.name,
-                  quantity: qty,
-                  total,
-                  reference: response.reference,
-                  eventDate: event!.date,
-                  eventLocation: event!.location,
-                },
-              });
-            }
-          } catch (err) {
-            console.error('Post-payment action failed:', err);
-            setPaystackError('Payment succeeded but finalizing the order failed. Please contact support.');
-            // Money was taken but recording failed: say so, and give support the reference.
+      channels: ['card', 'mobile_money', 'bank', 'ussd', 'qr', 'bank_transfer'],
+      ref: order.reference,
+      metadata: { order_reference: order.reference, event_id: event!.id, event_title: event!.title, type: isVote ? 'vote' : 'ticket' },
+      callback(response: { reference: string }) {
+        completeOrder(response.reference)
+          .then((result) => goToSuccess(response.reference, result, order.total))
+          .catch((err) => {
+            // The money was taken. Either the order was flagged for a refund (409) or we couldn't
+            // reach the server — in that case the Paystack webhook finishes the order on its own.
+            const flagged = err instanceof OrderError && err.status === 409;
             navigate('/payment-failed', {
-              state: { charged: true, reference: response.reference, retryUrl: window.location.pathname + window.location.search, eventSlug: event!.slug },
+              state: {
+                charged: true,
+                processing: !flagged,
+                message: flagged ? err.message : undefined,
+                reference: response.reference,
+                retryUrl: window.location.pathname + window.location.search,
+                eventSlug: event!.slug,
+              },
             });
-          }
-        })();
+          })
+          .finally(() => setSubmitting(false));
       },
       onClose() {
-        setPaystackError('Payment cancelled.');
+        setSubmitting(false);
+        setPaystackError('Payment cancelled. You have not been charged.');
       },
     });
 
@@ -434,11 +396,11 @@ export default function CheckoutEventnic() {
               {paystackError && <p className="text-[14px] text-error bg-error-container rounded-xl px-md py-sm">{paystackError}</p>}
 
               {total > 0 ? (
-                <button onClick={payWithPaystack} disabled={!canSubmit || !paystackLoaded} className="btn-primary w-full !min-h-12 text-[16px]">
-                  {!paystackLoaded ? 'Loading secure payment…' : `Pay ${money(total)}`}
+                <button onClick={payWithPaystack} disabled={!canSubmit || !paystackLoaded || submitting} className="btn-primary w-full !min-h-12 text-[16px]">
+                  {!paystackLoaded ? 'Loading secure payment…' : submitting ? 'Processing…' : `Pay ${money(total)}`}
                 </button>
               ) : (
-                <button onClick={completePurchase} disabled={!canSubmit} className="btn-primary w-full !min-h-12 text-[16px]">
+                <button onClick={completePurchase} disabled={!canSubmit || submitting} className="btn-primary w-full !min-h-12 text-[16px]">
                   {isVote ? 'Submit free vote' : 'Get free tickets'}
                 </button>
               )}

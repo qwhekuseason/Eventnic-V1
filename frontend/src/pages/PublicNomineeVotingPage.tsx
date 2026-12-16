@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { getFirestore, doc, getDoc } from 'firebase/firestore';
 import { useEvents } from '../contexts/EventsContext';
 import { app } from '../config/firebase';
-import { generateReference } from '../config/api';
+import { createOrder, completeOrder, getVoterId, OrderError, type CreatedOrder } from '../utils/orders';
 import { isVotingClosed } from '../utils/eventDates';
 import { money } from '../utils/eventFormat';
 import PageSkeleton from '../components/PageSkeleton';
@@ -14,7 +14,7 @@ const BUNDLES = [1, 5, 10, 20, 50];
 export default function PublicNomineeVotingPage() {
   const { slug, categoryId, nomineeId } = useParams();
   const navigate = useNavigate();
-  const { getEvent, castVote, eventsLoaded } = useEvents();
+  const { getEvent, eventsLoaded } = useEvents();
 
   const event = getEvent(slug || '');
   const category = event?.votingCategories?.find((c) => c.id === categoryId);
@@ -88,57 +88,69 @@ export default function PublicNomineeVotingPage() {
     }
   };
 
-  const recordVote = async (reference?: string) => {
-    const ok = await castVote(event.id, category.id, nominee.id, qty, reference);
-    if (!ok) throw new Error('Vote not recorded');
-    setVoted(qty);
+  const voteDone = (count: number) => {
+    setVoted(count);
     window.scrollTo({ top: 0 });
   };
 
   const handleVote = async () => {
     if (!canVote) return;
+    setProcessing(true);
 
-    if (isFree) {
-      setProcessing(true);
-      try {
-        await recordVote();
-      } catch {
-        toast.error('Your vote could not be recorded. Please try again.');
-      } finally {
-        setProcessing(false);
-      }
+    let order: CreatedOrder;
+    try {
+      order = await createOrder({
+        type: 'vote',
+        eventId: event.id,
+        categoryId: category.id,
+        nomineeId: nominee.id,
+        qty,
+        voterId: getVoterId(),
+        buyerName,
+        buyerEmail: buyerEmail.trim() || undefined,
+      });
+    } catch (err) {
+      toast.error(err instanceof OrderError ? err.message : 'Your vote could not be recorded. Please try again.');
+      setProcessing(false);
+      return;
+    }
+
+    // Free voting: the server has already counted it.
+    if (order.status === 'paid') {
+      voteDone(qty);
+      setProcessing(false);
       return;
     }
 
     const paystack = (window as unknown as { PaystackPop?: { setup: (o: object) => { openIframe: () => void } } }).PaystackPop;
     if (!paystack) {
       toast.error('Payment is still loading — try again in a moment.');
+      setProcessing(false);
       return;
     }
 
-    setProcessing(true);
     const handler = paystack.setup({
       key: import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || 'pk_test_xxxxx',
-      email: buyerEmail.trim(),
-      amount: Math.round(total * 100),
+      email: order.email || buyerEmail.trim(),
+      amount: Math.round(order.total * 100),
       currency: 'GHS',
       channels: ['card', 'mobile_money', 'bank', 'ussd', 'qr', 'bank_transfer'],
-      ref: generateReference('vote'),
-      metadata: {
-        type: 'vote',
-        event_id: event.id,
-        event_title: event.title,
-        category_id: category.id,
-        category_name: category.name,
-        nominee_id: nominee.id,
-        nominee_name: nominee.name,
-        voter_name: buyerName,
-      },
+      ref: order.reference,
+      metadata: { order_reference: order.reference, type: 'vote', event_id: event.id, nominee_name: nominee.name },
       callback(response: { reference: string }) {
-        recordVote(response.reference)
-          .catch(() => {
+        completeOrder(response.reference)
+          .then(() => voteDone(qty))
+          .catch((err) => {
+            const flagged = err instanceof OrderError && err.status === 409;
             navigate('/payment-failed', {
-              state: { charged: true, reference: response.reference, retryUrl: window.location.pathname, eventSlug: event.slug },
+              state: {
+                charged: true,
+                processing: !flagged,
+                message: flagged ? err.message : undefined,
+                reference: response.reference,
+                retryUrl: window.location.pathname,
+                eventSlug: event.slug,
+              },
             });
           })
           .finally(() => setProcessing(false));

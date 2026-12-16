@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, Transaction } from 'firebase-admin/firestore';
 import { randomBytes } from 'crypto';
 import { HttpError, getOptionalCaller, requireCaller, getCallerRole, assertCanManageEvent } from './auth';
 import { verifyPaystackPayment, assertPaymentCovers } from './paystack';
@@ -64,10 +64,10 @@ export const createEvent = async (req: Request, res: Response): Promise<void> =>
   }
 };
 
-const MAX_TICKETS_PER_ORDER = 50;
-const MAX_VOTES_PER_ORDER = 10000;
+export const MAX_TICKETS_PER_ORDER = 50;
+export const MAX_VOTES_PER_ORDER = 10000;
 
-const sendError = (res: Response, error: any, fallback: string) => {
+export const sendError = (res: Response, error: any, fallback: string) => {
   if (error instanceof HttpError) {
     res.status(error.status).json({ error: error.message });
     return;
@@ -83,12 +83,68 @@ export const endOfDay = (date?: string): number | null => {
   return Number.isNaN(t) ? null : t;
 };
 
-const loadPublishedEvent = async (eventId: string) => {
+export const loadPublishedEvent = async (eventId: string) => {
   const snap = await getFirestore().collection('events').doc(eventId).get();
   if (!snap.exists) throw new HttpError(404, 'Event not found');
   const event = snap.data() as any;
   if (event.status !== 'published') throw new HttpError(400, 'This event is not open for sales');
   return event;
+};
+
+export interface TicketIssue {
+  eventId: string;
+  tierId: string;
+  qty: number;
+  attendeeNames?: string[];
+  buyerName?: string;
+  buyerEmail?: string;
+  buyerPhone?: string;
+  userId: string | null;
+  /** Used when no buyer email was given (signed-in buyer). */
+  fallbackEmail?: string;
+  reference: string | null;
+}
+
+/**
+ * Issues tickets inside an open transaction: re-reads the tier, refuses to oversell, bumps
+ * `sold` and writes one ticket per seat. Callers must do any of their own reads *before*
+ * calling this (Firestore requires all reads before writes in a transaction).
+ */
+export const issueTicketsInTxn = async (t: Transaction, i: TicketIssue): Promise<{ ticketIds: string[] }> => {
+  const db = getFirestore();
+  const eventRef = db.collection('events').doc(i.eventId);
+  const snap = await t.get(eventRef);
+  if (!snap.exists) throw new HttpError(404, 'Event not found');
+  const eventData = snap.data() as any;
+
+  const tierIndex = (eventData.ticketTiers || []).findIndex((x: any) => x.id === i.tierId);
+  if (tierIndex === -1) throw new HttpError(404, 'Ticket tier not found');
+  const liveTier = eventData.ticketTiers[tierIndex];
+  if (liveTier.sold + i.qty > liveTier.quantity) throw new HttpError(409, 'Not enough tickets remaining');
+
+  eventData.ticketTiers[tierIndex].sold = liveTier.sold + i.qty;
+  t.update(eventRef, { ticketTiers: eventData.ticketTiers });
+
+  const ticketIds: string[] = [];
+  for (let n = 0; n < i.qty; n++) {
+    const ticketId = uid();
+    ticketIds.push(ticketId);
+    t.set(db.collection('tickets').doc(ticketId), {
+      id: ticketId,
+      eventId: i.eventId,
+      tierId: i.tierId,
+      userId: i.userId,
+      attendeeName: (Array.isArray(i.attendeeNames) && i.attendeeNames[n]) || '',
+      customerName: i.buyerName || '',
+      customerEmail: (i.buyerEmail || i.fallbackEmail || '').toLowerCase(),
+      attendeePhone: (i.buyerPhone || '').replace(/[\s-]/g, ''),
+      paymentReference: i.reference,
+      price: Number(liveTier.price) || 0,
+      status: 'valid',
+      createdAt: Date.now(),
+    });
+  }
+  return { ticketIds };
 };
 
 export const purchaseTicket = async (req: Request, res: Response): Promise<void> => {
@@ -114,45 +170,19 @@ export const purchaseTicket = async (req: Request, res: Response): Promise<void>
     }
 
     const db = getFirestore();
-    const eventRef = db.collection('events').doc(eventId);
     const paymentRef = reference ? db.collection('payments').doc(reference) : null;
-    const ticketIds: string[] = [];
+    let ticketIds: string[] = [];
 
     await db.runTransaction(async (t) => {
       if (paymentRef && (await t.get(paymentRef)).exists) {
         throw new HttpError(409, 'This payment has already been used');
       }
-
-      const snap = await t.get(eventRef);
-      const eventData = snap.data() as any;
-      const tierIndex = eventData.ticketTiers.findIndex((t: any) => t.id === tierId);
-      if (tierIndex === -1) throw new HttpError(404, 'Ticket tier not found');
-
-      const liveTier = eventData.ticketTiers[tierIndex];
-      if (liveTier.sold + qty > liveTier.quantity) throw new HttpError(409, 'Not enough tickets remaining');
-
-      eventData.ticketTiers[tierIndex].sold = liveTier.sold + qty;
-      t.update(eventRef, { ticketTiers: eventData.ticketTiers });
-
-      for (let i = 0; i < qty; i++) {
-        const ticketId = uid();
-        ticketIds.push(ticketId);
-        t.set(db.collection('tickets').doc(ticketId), {
-          id: ticketId,
-          eventId,
-          tierId,
-          userId: caller?.uid || null,
-          attendeeName: (Array.isArray(attendeeNames) && attendeeNames[i]) || '',
-          customerName: buyerName || '',
-          customerEmail: (buyerEmail || caller?.email || '').toLowerCase(),
-          attendeePhone: (buyerPhone || '').replace(/[\s-]/g, ''),
-          paymentReference: reference || null,
-          price: Number(liveTier.price) || 0,
-          status: 'valid',
-          createdAt: Date.now(),
-        });
-      }
-
+      ({ ticketIds } = await issueTicketsInTxn(t, {
+        eventId, tierId, qty, attendeeNames, buyerName, buyerEmail, buyerPhone,
+        userId: caller?.uid || null,
+        fallbackEmail: caller?.email || '',
+        reference: reference || null,
+      }));
       if (paymentRef) {
         t.set(paymentRef, { reference, type: 'ticket', eventId, tierId, qty, subtotal, ticketIds, createdAt: Date.now() });
       }
@@ -188,48 +218,59 @@ interface VoteInput {
  * Records an already-paid (or free) vote: checks the deadline, bumps the nominee's count, writes
  * the vote, and marks the payment reference as used so it can never be counted twice.
  */
-export const applyVote = async (v: VoteInput): Promise<void> => {
+/**
+ * Counts a vote inside an open transaction: checks the deadline, bumps the nominee's count and
+ * writes the vote document. Callers do their own reads first (see issueTicketsInTxn).
+ */
+export const applyVoteInTxn = async (t: Transaction, v: VoteInput): Promise<{ voteId: string }> => {
   const db = getFirestore();
   const eventRef = db.collection('events').doc(v.eventId);
+  const snap = await t.get(eventRef);
+  if (!snap.exists) throw new HttpError(404, 'Event not found');
+  const eventData = snap.data() as any;
+
+  // Voting closes at the end of votingEndDate, or at the end of the event day if none is set.
+  const votingEnd = endOfDay(eventData.votingEndDate || eventData.date);
+  if (votingEnd !== null && Date.now() > votingEnd) throw new HttpError(400, 'Voting has ended');
+
+  const catIndex = (eventData.votingCategories || []).findIndex((c: any) => c.id === v.categoryId);
+  if (catIndex === -1) throw new HttpError(404, 'Category not found');
+  const nomIndex = eventData.votingCategories[catIndex].nominees.findIndex((n: any) => n.id === v.nomineeId);
+  if (nomIndex === -1) throw new HttpError(404, 'Nominee not found');
+
+  eventData.votingCategories[catIndex].nominees[nomIndex].votes += v.qty;
+  t.update(eventRef, { votingCategories: eventData.votingCategories });
+
+  const voteId = v.voteId || uid();
+  t.set(db.collection('votes').doc(voteId), {
+    id: voteId,
+    eventId: v.eventId,
+    categoryId: v.categoryId,
+    nomineeId: v.nomineeId,
+    voterId: v.voterId,
+    quantity: v.qty,
+    amount: v.subtotal,
+    paymentReference: v.reference || null,
+    source: v.source,
+    status: 'paid',
+    createdAt: Date.now(),
+  });
+  return { voteId };
+};
+
+/**
+ * Records an already-paid (or free) vote in its own transaction and marks the payment reference
+ * as used so it can never be counted twice. Used by the legacy vote endpoint and USSD webhook.
+ */
+export const applyVote = async (v: VoteInput): Promise<void> => {
+  const db = getFirestore();
   const paymentRef = v.reference ? db.collection('payments').doc(v.reference) : null;
 
   await db.runTransaction(async (t) => {
     if (paymentRef && (await t.get(paymentRef)).exists) {
       throw new HttpError(409, 'This payment has already been used');
     }
-
-    const snap = await t.get(eventRef);
-    if (!snap.exists) throw new HttpError(404, 'Event not found');
-    const eventData = snap.data() as any;
-
-    // Voting closes at the end of votingEndDate, or at the end of the event day if none is set.
-    const votingEnd = endOfDay(eventData.votingEndDate || eventData.date);
-    if (votingEnd !== null && Date.now() > votingEnd) throw new HttpError(400, 'Voting has ended');
-
-    const catIndex = eventData.votingCategories.findIndex((c: any) => c.id === v.categoryId);
-    if (catIndex === -1) throw new HttpError(404, 'Category not found');
-
-    const nomIndex = eventData.votingCategories[catIndex].nominees.findIndex((n: any) => n.id === v.nomineeId);
-    if (nomIndex === -1) throw new HttpError(404, 'Nominee not found');
-
-    eventData.votingCategories[catIndex].nominees[nomIndex].votes += v.qty;
-    t.update(eventRef, { votingCategories: eventData.votingCategories });
-
-    const voteId = v.voteId || uid();
-    t.set(db.collection('votes').doc(voteId), {
-      id: voteId,
-      eventId: v.eventId,
-      categoryId: v.categoryId,
-      nomineeId: v.nomineeId,
-      voterId: v.voterId,
-      quantity: v.qty,
-      amount: v.subtotal,
-      paymentReference: v.reference || null,
-      source: v.source,
-      status: 'paid',
-      createdAt: Date.now(),
-    });
-
+    const { voteId } = await applyVoteInTxn(t, v);
     if (paymentRef) {
       t.set(paymentRef, {
         reference: v.reference, type: 'vote', eventId: v.eventId, categoryId: v.categoryId,

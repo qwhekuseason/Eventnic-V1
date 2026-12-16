@@ -4,6 +4,10 @@ import toast from 'react-hot-toast';
 interface FailedState {
   /** True when Paystack took the money but recording the order failed. */
   charged?: boolean;
+  /** Charged, and the order will be completed by the payment webhook (we just couldn't confirm it yet). */
+  processing?: boolean;
+  /** Server explanation, e.g. the order was flagged for a refund. */
+  message?: string;
   reference?: string;
   retryUrl?: string;
   eventSlug?: string;
@@ -13,6 +17,7 @@ export default function PaymentFailedEventnic() {
   const navigate = useNavigate();
   const { state } = useLocation() as { state: FailedState | null };
   const charged = !!state?.charged;
+  const processing = charged && !!state?.processing;
 
   const copyReference = async () => {
     if (!state?.reference) return;
@@ -33,10 +38,13 @@ export default function PaymentFailedEventnic() {
 
         {charged ? (
           <>
-            <h1 className="text-[26px] font-bold text-on-surface">We received your payment</h1>
+            <h1 className="text-[26px] font-bold text-on-surface">{processing ? "Payment received — we're finishing your order" : 'We received your payment'}</h1>
             <p className="text-on-surface-variant mt-sm">
-              …but something went wrong while issuing your order. <strong className="text-on-surface">Please don't pay again.</strong>{' '}
-              Contact us with the reference below and we'll sort it out quickly.
+              {processing ? (
+                <>We couldn't confirm it from this page, but your order completes automatically within a few minutes and your tickets will be emailed to you. <strong className="text-on-surface">Please don't pay again.</strong></>
+              ) : (
+                <>{state?.message || "…but something went wrong while issuing your order."} <strong className="text-on-surface">Please don't pay again.</strong> Contact us with the reference below and we'll sort it out quickly.</>
+              )}
             </p>
             {state?.reference && (
               <button onClick={copyReference} className="mt-lg w-full flex items-center justify-between gap-md rounded-xl border border-outline-variant bg-surface-container-low px-md py-3 text-left hover:border-outline">

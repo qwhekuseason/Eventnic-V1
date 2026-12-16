@@ -1,5 +1,58 @@
 import { HttpError } from './auth';
 
+const PAYSTACK_API = 'https://api.paystack.co';
+const REQUEST_TIMEOUT_MS = 10_000;
+const BACKOFF_BASE_MS = 300;
+const BACKOFF_CAP_MS = 3_000;
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Exponential backoff with full jitter; honours a numeric Retry-After header (seconds) when given. */
+export const backoffDelay = (attempt: number, retryAfter?: string | null, random = Math.random) => {
+  const hinted = Number(retryAfter);
+  if (Number.isFinite(hinted) && hinted > 0) return Math.min(hinted * 1000, BACKOFF_CAP_MS);
+  return Math.floor(random() * Math.min(BACKOFF_CAP_MS, BACKOFF_BASE_MS * 2 ** attempt));
+};
+
+const isTransientStatus = (status: number) => status === 429 || status >= 500;
+
+/**
+ * Calls the Paystack API with a hard timeout. `retries` should only be > 0 for idempotent
+ * requests: transient failures (network error, timeout, 429, 5xx) are retried with backoff.
+ * Throws HttpError(503) when Paystack stays unreachable, so callers can tell "try again later"
+ * apart from "payment not successful".
+ */
+export const paystackRequest = async (path: string, init: RequestInit, retries = 0): Promise<Response> => {
+  const secret = process.env.PAYSTACK_SECRET_KEY;
+  if (!secret) throw new HttpError(500, 'Payments are not configured');
+
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(`${PAYSTACK_API}${path}`, {
+        ...init,
+        headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json', ...(init.headers || {}) },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (isTransientStatus(res.status)) {
+        if (attempt < retries) {
+          await sleep(backoffDelay(attempt, res.headers.get('retry-after')));
+          continue;
+        }
+        throw new HttpError(503, 'The payment provider is not responding. Please try again shortly.');
+      }
+      return res;
+    } catch (err) {
+      if (err instanceof HttpError) throw err;
+      // Network failure or timeout (AbortSignal.timeout → TimeoutError)
+      if (attempt < retries) {
+        await sleep(backoffDelay(attempt));
+        continue;
+      }
+      throw new HttpError(503, 'The payment provider is not responding. Please try again shortly.');
+    }
+  }
+};
+
 export interface VerifiedPayment {
   reference: string;
   amount: number; // in pesewas
@@ -13,12 +66,8 @@ export interface VerifiedPayment {
  * succeeded — the reference must resolve to a successful charge on our account.
  */
 export const verifyPaystackPayment = async (reference: string): Promise<VerifiedPayment> => {
-  const secret = process.env.PAYSTACK_SECRET_KEY;
-  if (!secret) throw new HttpError(500, 'Payment verification is not configured');
-
-  const res = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
-    headers: { Authorization: `Bearer ${secret}` },
-  });
+  // Verifying is a read, so it is safe to retry.
+  const res = await paystackRequest(`/transaction/verify/${encodeURIComponent(reference)}`, { method: 'GET' }, 2);
   const body: any = await res.json().catch(() => null);
 
   if (!res.ok || !body?.status || body.data?.status !== 'success') {
@@ -80,12 +129,9 @@ export const chargeMobileMoney = async (opts: {
   reference: string;
   metadata: Record<string, unknown>;
 }): Promise<string> => {
-  const secret = process.env.PAYSTACK_SECRET_KEY;
-  if (!secret) throw new HttpError(500, 'Payments are not configured');
-
-  const res = await fetch('https://api.paystack.co/charge', {
+  // Creating a charge is not idempotent from our side, so it is never retried.
+  const res = await paystackRequest('/charge', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       email: opts.email,
       amount: Math.round(opts.amount * 100),

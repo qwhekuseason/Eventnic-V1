@@ -61,3 +61,31 @@ export const broadcastSchema = z.object({
     channel: z.enum(['email', 'sms', 'whatsapp', 'all']).optional(),
   }),
 });
+
+const trimmed = (max: number) => z.string().trim().max(max);
+
+export const createOrderSchema = z.object({
+  body: z.discriminatedUnion('type', [
+    z.object({
+      type: z.literal('ticket'),
+      eventId: z.string().min(1).max(100),
+      tierId: z.string().min(1).max(100),
+      qty: z.number().int().min(1).max(50),
+      attendeeNames: z.array(trimmed(200)).max(500).optional(),
+      buyerName: trimmed(200).optional(),
+      buyerEmail: z.string().trim().email().max(254).optional(),
+      buyerPhone: trimmed(30).optional(),
+    }),
+    z.object({
+      type: z.literal('vote'),
+      eventId: z.string().min(1).max(100),
+      categoryId: z.string().min(1).max(100),
+      nomineeId: z.string().min(1).max(100),
+      qty: z.number().int().min(1).max(10000),
+      voterId: trimmed(100).optional(),
+      buyerName: trimmed(200).optional(),
+      buyerEmail: z.string().trim().email().max(254).optional(),
+      buyerPhone: trimmed(30).optional(),
+    }),
+  ]),
+});

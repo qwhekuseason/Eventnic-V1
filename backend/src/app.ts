@@ -14,7 +14,8 @@ import { paystackWebhook } from './modules/webhooks';
 import { lookupTickets, resendTicket } from './modules/tickets';
 import { HttpError, requireCaller, assertCanManageEvent } from './modules/auth';
 import { validate } from './middleware/validate';
-import { createEventSchema, purchaseTicketSchema, castVoteSchema, broadcastSchema } from './validators/events';
+import { createEventSchema, purchaseTicketSchema, castVoteSchema, broadcastSchema, createOrderSchema } from './validators/events';
+import { createOrder, completeOrder } from './modules/orders';
 import { config } from './config/index';
 
 dotenv.config();
@@ -78,6 +79,10 @@ app.post('/api/ussd', handleUSSD);
 
 // Events API (Secure Backend integration)
 app.post('/api/events/create', validate(createEventSchema), createEvent);
+// Orders: price on the server, pay with Paystack, then complete (browser) or webhook — whichever is first.
+app.post('/api/orders', validate(createOrderSchema, { strip: true }), createOrder);
+app.post('/api/orders/:reference/complete', completeOrder);
+// Legacy direct endpoints, kept so an older deployed frontend keeps working during rollout.
 app.post('/api/events/purchase', validate(purchaseTicketSchema), purchaseTicket);
 app.post('/api/events/vote', validate(castVoteSchema), castVote);
 app.post('/api/events/:id/structure', updateEventStructure);

@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { getFirestore } from 'firebase-admin/firestore';
 import { HttpError } from './auth';
 import { applyVote } from './events';
+import { finalizeOrder, isOrderReference } from './orders';
 import { verifyPaystackPayment, assertPaymentCovers } from './paystack';
 
 export const paystackWebhook = async (req: Request, res: Response): Promise<void> => {
@@ -22,6 +23,26 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
   }
 
   const event = req.body;
+
+  // Web orders: finish the order even if the customer closed the tab after paying.
+  if (event.event === 'charge.success' && isOrderReference(String(event.data?.reference || ''))) {
+    try {
+      const payment = await verifyPaystackPayment(event.data.reference);
+      await finalizeOrder(payment.reference, payment);
+    } catch (err) {
+      if (err instanceof HttpError && err.status !== 503 && err.status < 500) {
+        // Permanent outcome (already issued elsewhere, flagged for refund, unknown order): acknowledge.
+        console.warn(`Webhook for order ${event.data.reference}: ${err.message}`);
+      } else {
+        // Transient: let Paystack retry the webhook later.
+        console.error(`Webhook for order ${event.data.reference} failed, asking Paystack to retry:`, err);
+        res.sendStatus(500);
+        return;
+      }
+    }
+    res.sendStatus(200);
+    return;
+  }
 
   // Web tickets and votes are recorded by the checkout callback (which verifies the payment).
   // USSD votes have no browser, so the webhook is what completes them.
