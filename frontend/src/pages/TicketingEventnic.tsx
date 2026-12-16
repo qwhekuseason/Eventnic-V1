@@ -9,17 +9,18 @@ export default function TicketingEventnic() {
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center max-w-3xl mx-auto mb-xxl"
+          className="max-w-3xl mb-xxl"
         >
-          <h1 className="font-display text-[48px] md:text-[64px] leading-[1.1] text-on-surface tracking-tight mb-md">
+          <p className="eyebrow mb-lg">Ticketing</p>
+          <h1 className="display-lg text-on-surface mb-md">
             Seamless Ticketing for Modern Events
           </h1>
           <p className="font-body-lg text-[18px] text-secondary mb-lg">
             Create, manage, and sell tickets with zero friction. From launch to check-in, Eventnic handles the heavy lifting so you can focus on the experience.
           </p>
           <div className="flex justify-center gap-sm">
-            <Link to="/signup" className="px-6 py-3 rounded-full bg-primary text-on-primary font-semibold hover:brightness-110 transition-all">Start Selling Tickets</Link>
-            <Link to="/contact" className="px-6 py-3 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors">Contact Sales</Link>
+            <Link to="/signup" className="px-6 py-3 bg-primary text-on-primary font-semibold hover:brightness-110 transition-all">Start Selling Tickets</Link>
+            <Link to="/contact" className="px-6 py-3 border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors">Contact Sales</Link>
           </div>
         </motion.div>
         

@@ -27,19 +27,16 @@ export default function HelpCenterEventnic() {
     <main className="bg-background min-h-screen">
       {/* Hero */}
       <section className="relative pt-[160px] pb-[80px] overflow-hidden hero-section">
-        <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0 pointer-events-none">
-          <div className="absolute -top-[20%] left-[30%] w-[600px] h-[600px] rounded-full bg-tertiary/10 blur-[120px]" />
-          <div className="absolute bottom-[-20%] -right-[5%] w-[400px] h-[400px] rounded-full bg-primary/25 blur-[100px]" />
-        </div>
-        <div className="max-w-container-max mx-auto px-margin relative z-10 text-center">
+        <div className="max-w-container-max mx-auto px-margin relative z-10">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <h1 className="font-display text-[48px] md:text-[64px] leading-[1.1] text-on-surface tracking-tight mb-md">
-              Help <span className="text-primary">Center</span>
+            <p className="eyebrow mb-lg">Help centre</p>
+            <h1 className="display-lg text-on-surface mb-md">
+              Help Center
             </h1>
-            <p className="font-body-lg text-[18px] text-on-surface-variant max-w-[512px] mx-auto mb-xl">
+            <p className="font-body-lg text-[18px] text-on-surface-variant max-w-[512px] mb-xl">
               Find answers, learn best practices, and get support.
             </p>
-            <div className="glass-panel-dark max-w-[576px] mx-auto rounded-full p-2 flex items-center shadow-lg">
+            <div className="max-w-[576px] bg-surface border border-on-surface/25 p-1.5 flex items-center focus-within:border-on-surface">
               <span className="material-symbols-outlined text-on-surface-variant ml-md mr-sm">search</span>
               <input type="text" placeholder="Search for help articles..." className="flex-grow bg-transparent border-none outline-none text-on-surface placeholder-on-surface-variant font-body-md" />
             </div>
@@ -107,12 +104,10 @@ export default function HelpCenterEventnic() {
       {/* Still Need Help CTA */}
       <section className="py-[80px] px-margin">
         <div className="max-w-container-max mx-auto rounded-3xl bg-gradient-premium text-white p-xl md:p-[60px] text-center relative overflow-hidden">
-          <div className="absolute -top-[50%] -left-[10%] w-[400px] h-[400px] rounded-full bg-white/10 blur-[80px]" />
-          <div className="absolute -bottom-[50%] -right-[10%] w-[400px] h-[400px] rounded-full bg-white/5 blur-[80px]" />
           <div className="relative z-10">
             <h2 className="font-display text-[32px] text-white mb-md">Still need help?</h2>
             <p className="text-white/80 font-body-lg mb-xl max-w-[448px] mx-auto">Our support team is available 24/7. Reach out and we'll get back to you in no time.</p>
-            <Link to="/contact" className="inline-block bg-white text-primary font-semibold px-[32px] py-[14px] rounded-full shadow-xl hover:scale-105 active:scale-95 transition-all">
+            <Link to="/contact" className="inline-block bg-white text-primary font-semibold px-[32px] py-[14px] shadow-xl hover:scale-105 active:scale-95 transition-all">
               Contact Support
             </Link>
           </div>

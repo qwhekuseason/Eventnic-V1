@@ -31,7 +31,7 @@ export default function AdminEventModeration() {
               <Link to="/admin" className="text-secondary hover:text-primary transition-colors">
                 <span className="material-symbols-outlined text-[20px]">arrow_back</span>
               </Link>
-              <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Event Moderation</h1>
+              <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface leading-tight">Event Moderation</h1>
             </div>
             <p className="text-secondary font-body-lg">Review, approve, or inspect all details of event submissions.</p>
           </div>
@@ -68,7 +68,7 @@ export default function AdminEventModeration() {
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`px-md py-sm rounded-full font-label-md font-bold transition-all capitalize ${filter === f ? 'bg-primary text-white shadow-md' : 'bg-surface border border-outline-variant text-secondary hover:border-primary'}`}
+              className={`px-md py-sm font-label-md font-bold transition-all capitalize ${filter === f ? 'bg-primary text-white shadow-md' : 'bg-surface border border-outline-variant text-secondary hover:border-primary'}`}
             >
               {f === 'all' ? 'All Events' : f === 'published' ? 'Approved' : f}
             </button>
@@ -87,7 +87,7 @@ export default function AdminEventModeration() {
               <div className="flex-1">
                 <div className="flex items-center gap-sm mb-xs">
                   <h3 className="font-bold text-on-surface text-lg group-hover:text-primary transition-colors">{event.title}</h3>
-                  <span className={`px-sm py-xs rounded-full font-label-sm text-xs font-bold capitalize ${event.status === 'pending' ? 'bg-amber-100 text-amber-600 dark:text-amber-400 border border-amber-500/30' : event.status === 'published' ? 'bg-green-100 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30' : 'bg-red-100 text-on-error-container border border-error/30'}`}>
+                  <span className={`px-sm py-xs font-label-sm text-xs font-bold capitalize ${event.status === 'pending' ? 'bg-amber-100 text-amber-600 dark:text-amber-400 border border-amber-500/30' : event.status === 'published' ? 'bg-green-100 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30' : 'bg-red-100 text-on-error-container border border-error/30'}`}>
                     {statusLabel(event.status)}
                   </span>
                 </div>

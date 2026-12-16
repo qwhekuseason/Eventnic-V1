@@ -44,8 +44,9 @@ export default function Marketplace() {
       <section className="hero-section pt-[112px] pb-xl md:pt-[128px]">
         <div className="max-w-container-max mx-auto px-margin">
           <div className="max-w-[44rem]">
-            <h1 className="text-[34px] sm:text-[44px] font-extrabold text-on-surface leading-tight">Find trusted vendors for your event</h1>
-            <p className="text-on-surface-variant text-[17px] mt-sm">
+            <p className="eyebrow mb-lg">Vendor marketplace</p>
+            <h1 className="display-lg text-on-surface">Find trusted vendors for your event</h1>
+            <p className="text-on-surface-variant text-[17px] mt-lg">
               Venues, photographers, caterers, decorators, MCs and more across Ghana. Every vendor is reviewed by our team before they appear here.
             </p>
           </div>
@@ -56,20 +57,20 @@ export default function Marketplace() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by service, business or town"
               aria-label="Search vendors"
-              className="w-full h-12 !pl-11 shadow-sm"
+              className="w-full h-12 !pl-11"
             />
           </div>
         </div>
       </section>
 
-      <div className="sticky top-16 z-20 bg-surface/90 backdrop-blur border-b border-outline-variant">
+      <div className="sticky top-16 z-20 bg-background/95 backdrop-blur border-b border-outline-variant">
         <div className="max-w-container-max mx-auto px-margin py-3 flex gap-2 overflow-x-auto [scrollbar-width:none]">
           {[{ id: 'all', label: 'All vendors', icon: 'apps' }, ...VENDOR_CATEGORIES].map((c) => (
             <button
               key={c.id}
               onClick={() => setCategory(c.id)}
               aria-pressed={category === c.id}
-              className={`shrink-0 h-9 px-3.5 rounded-lg text-[14px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap ${category === c.id ? 'bg-on-surface text-surface' : 'text-on-surface-variant hover:bg-surface-container'}`}
+              className={`shrink-0 h-9 px-3.5 border text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${category === c.id ? 'bg-on-surface text-background border-on-surface' : 'border-outline-variant text-on-surface hover:border-on-surface'}`}
             >
               <span className="material-symbols-outlined !text-[18px]">{c.icon}</span>
               {c.label}

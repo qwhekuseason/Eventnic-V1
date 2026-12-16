@@ -30,7 +30,7 @@ export default function AccountSettingsEventnic() {
         <div className="rounded-2xl border border-outline-variant bg-surface p-12 text-center">
           <h1 className="text-[24px] font-bold mb-sm">Not signed in</h1>
           <p className="text-secondary">Please sign in to view and update your account settings.</p>
-          <Link to="/login" className="mt-md inline-flex rounded-full bg-primary px-lg py-sm text-white font-bold">Sign in</Link>
+          <Link to="/login" className="mt-md inline-flex bg-primary px-lg py-sm text-white font-bold">Sign in</Link>
         </div>
       </main>
     );
@@ -72,7 +72,7 @@ export default function AccountSettingsEventnic() {
   return (
     <main className="max-w-container-max mx-auto px-margin py-xxl">
       <div className="mb-xxl">
-        <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface mb-sm">Account Settings</h1>
+        <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface mb-sm">Account Settings</h1>
         <p className="font-body-md text-body-md text-secondary">Update your profile details and review your account metadata.</p>
       </div>
 

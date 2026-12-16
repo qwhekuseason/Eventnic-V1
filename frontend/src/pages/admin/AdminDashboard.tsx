@@ -133,7 +133,7 @@ export default function AdminDashboard() {
                   {item.count === null ? (
                     <span className="skeleton w-6 h-5" />
                   ) : (
-                    <span className={`min-w-6 h-6 px-1.5 rounded-full text-[12px] font-bold flex items-center justify-center ${item.count > 0 ? 'bg-error text-white' : 'bg-surface-container text-on-surface-variant'}`}>{item.count}</span>
+                    <span className={`min-w-6 h-6 px-1.5 text-[12px] font-bold flex items-center justify-center ${item.count > 0 ? 'bg-error text-white' : 'bg-surface-container text-on-surface-variant'}`}>{item.count}</span>
                   )}
                 </Link>
               </li>

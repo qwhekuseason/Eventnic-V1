@@ -124,10 +124,10 @@ export default function TicketLookupEventnic() {
       <section className="relative overflow-hidden mb-xl">
         <div className="max-w-container-max mx-auto px-margin text-center relative z-10">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20 mb-md">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold bg-primary/10 text-primary border border-primary/20 mb-md">
               <span className="material-symbols-outlined text-[16px]">qr_code_2</span> Instant Ticket Finder
             </span>
-            <h1 className="text-[32px] md:text-[44px] font-extrabold leading-tight text-on-surface mb-sm">
+            <h1 className="text-[32px] md:text-[44px] font-extrabold leading-[1.02] tracking-[-0.035em] text-on-surface mb-sm">
               Lost Your Ticket? <span className="text-primary">Find It Here.</span>
             </h1>
             <p className="font-body-lg text-secondary max-w-[36rem] mx-auto">
@@ -252,15 +252,15 @@ export default function TicketLookupEventnic() {
                     {/* Ticket Details */}
                     <div className="space-y-md flex-grow w-full md:w-auto">
                       <div className="flex flex-wrap items-center gap-xs">
-                        <span className="px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
+                        <span className="px-3 py-1 text-xs font-bold bg-primary/10 text-primary border border-primary/20">
                           {t.tierName || 'Standard Entry'}
                         </span>
                         {isCheckedIn ? (
-                          <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 flex items-center gap-1">
+                          <span className="px-3 py-1 text-xs font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 flex items-center gap-1">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Checked In
                           </span>
                         ) : (
-                          <span className="px-3 py-1 rounded-full text-xs font-bold bg-blue-500/10 text-blue-600 border border-blue-500/20 flex items-center gap-1">
+                          <span className="px-3 py-1 text-xs font-bold bg-blue-500/10 text-blue-600 border border-blue-500/20 flex items-center gap-1">
                             <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span> Valid for Entry
                           </span>
                         )}

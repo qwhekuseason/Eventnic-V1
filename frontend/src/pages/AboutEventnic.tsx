@@ -14,18 +14,14 @@ export default function AboutEventnic() {
     <main className="bg-background min-h-screen">
       {/* Hero */}
       <section className="relative pt-[160px] pb-[100px] overflow-hidden hero-section">
-        <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0 pointer-events-none">
-          <div className="absolute -top-[30%] right-[10%] w-[600px] h-[600px] rounded-full bg-tertiary/10 blur-[120px]" />
-          <div className="absolute bottom-[-20%] -left-[5%] w-[500px] h-[500px] rounded-full bg-primary/10 blur-[100px]" />
-        </div>
-        <div className="max-w-container-max mx-auto px-margin relative z-10 text-center">
+        <div className="max-w-container-max mx-auto px-margin relative z-10">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <p className="text-primary font-label-md uppercase tracking-widest mb-md">About Eventnic</p>
-            <h1 className="font-display text-[48px] md:text-[64px] leading-[1.1] text-on-surface tracking-tight mb-lg">
+            <p className="eyebrow mb-lg">About Eventnic</p>
+            <h1 className="display-lg text-on-surface mb-lg">
               Every event deserves a <br className="hidden md:block" />
-              <span className="text-primary">stage worth standing on.</span>
+              stage worth standing on.
             </h1>
-            <p className="font-body-lg text-[18px] text-on-surface-variant max-w-[640px] mx-auto">
+            <p className="font-body-lg text-[18px] text-on-surface-variant max-w-[640px]">
               Eventnic was born from a simple idea: organizing events should be effortless, and attending them should be unforgettable.
             </p>
           </motion.div>
@@ -57,7 +53,7 @@ export default function AboutEventnic() {
       <section className="py-[100px]">
         <div className="max-w-container-max mx-auto px-margin grid grid-cols-1 lg:grid-cols-2 gap-xxl items-center">
           <motion.div initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
-            <p className="text-primary font-label-md uppercase tracking-widest mb-md">Our Mission</p>
+            <p className="eyebrow mb-lg">Our Mission</p>
             <h2 className="font-display text-[40px] text-on-surface leading-tight mb-lg">
               Fast. Secure. Trusted.
             </h2>
@@ -115,7 +111,7 @@ export default function AboutEventnic() {
           <div className="relative z-10">
             <h2 className="font-display text-[40px] text-white mb-lg">Ready to get started?</h2>
             <p className="text-white/80 font-body-lg mb-xl max-w-[512px] mx-auto">Join thousands of organizers creating unforgettable experiences with Eventnic.</p>
-            <Link to="/signup" className="inline-block bg-white text-primary font-semibold px-[40px] py-[16px] rounded-full shadow-xl hover:scale-105 active:scale-95 transition-all">
+            <Link to="/signup" className="inline-block bg-white text-primary font-semibold px-[40px] py-[16px] shadow-xl hover:scale-105 active:scale-95 transition-all">
               Create Free Account
             </Link>
           </div>

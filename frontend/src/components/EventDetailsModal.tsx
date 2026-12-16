@@ -27,24 +27,24 @@ export default function EventDetailsModal({
   const statusBadge = (s: string) => {
     if (s === 'published')
       return (
-        <span className="px-md py-xs rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs border border-emerald-300 flex items-center gap-1">
+        <span className="px-md py-xs bg-emerald-100 text-emerald-700 font-bold text-xs border border-emerald-300 flex items-center gap-1">
           <span className="w-2 h-2 rounded-full bg-emerald-500"></span> Approved / Live
         </span>
       );
     if (s === 'pending')
       return (
-        <span className="px-md py-xs rounded-full bg-amber-100 text-amber-700 font-bold text-xs border border-amber-300 flex items-center gap-1">
+        <span className="px-md py-xs bg-amber-100 text-amber-700 font-bold text-xs border border-amber-300 flex items-center gap-1">
           <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Pending Review
         </span>
       );
     if (s === 'rejected')
       return (
-        <span className="px-md py-xs rounded-full bg-red-100 text-red-700 font-bold text-xs border border-red-300 flex items-center gap-1">
+        <span className="px-md py-xs bg-red-100 text-red-700 font-bold text-xs border border-red-300 flex items-center gap-1">
           <span className="w-2 h-2 rounded-full bg-red-500"></span> Rejected
         </span>
       );
     return (
-      <span className="px-md py-xs rounded-full bg-surface-container-high text-on-surface-variant font-bold text-xs border border-outline-variant">
+      <span className="px-md py-xs bg-surface-container-high text-on-surface-variant font-bold text-xs border border-outline-variant">
         Draft
       </span>
     );
@@ -86,7 +86,7 @@ export default function EventDetailsModal({
               <div>
                 <div className="flex items-center gap-xs mb-xs flex-wrap">
                   {statusBadge(event.status)}
-                  <span className="px-md py-xs rounded-full bg-white/20 text-white font-bold text-xs backdrop-blur-md">
+                  <span className="px-md py-xs bg-white/20 text-white font-bold text-xs backdrop-blur-md">
                     {event.category || 'General'}
                   </span>
                 </div>
@@ -258,7 +258,7 @@ export default function EventDetailsModal({
                       <div className="font-bold text-on-surface text-sm mb-sm">{cat.name}</div>
                       <div className="flex flex-wrap gap-xs">
                         {cat.nominees.map((nom) => (
-                          <span key={nom.id} className="px-md py-1 rounded-full bg-surface border border-outline-variant text-xs text-on-surface flex items-center gap-1">
+                          <span key={nom.id} className="px-md py-1 bg-surface border border-outline-variant text-xs text-on-surface flex items-center gap-1">
                             <strong>{nom.name}</strong> ({nom.votes || 0} votes)
                           </span>
                         ))}

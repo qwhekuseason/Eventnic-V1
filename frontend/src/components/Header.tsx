@@ -72,39 +72,40 @@ const Header = memo(function Header() {
     <header
       className={`fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color,box-shadow] duration-200 ${
         isScrolled || mobileMenuOpen
-          ? 'bg-surface/90 backdrop-blur-xl border-outline-variant shadow-xs'
-          : 'bg-surface/70 backdrop-blur-md border-transparent'
+          ? 'bg-background/92 backdrop-blur-xl border-outline-variant'
+          : 'bg-background/80 backdrop-blur-md border-outline-variant/60'
       }`}
     >
-      <div className="max-w-container-max mx-auto h-16 px-margin flex items-center justify-between gap-lg">
-        <div className="flex items-center gap-xl min-w-0">
-          <Link to="/" className="flex items-center shrink-0" aria-label="Eventnic home">
-            <Logo variant={isDark ? 'white' : 'primary'} size={30} />
-          </Link>
-          <nav className="hidden lg:flex items-center gap-1" aria-label="Main">
-            {navLinks.map((link) => (
-              <NavLink
-                key={link.name}
-                to={link.path}
-                className={({ isActive }) =>
-                  `px-3 py-2 rounded-lg text-[14px] font-medium transition-colors ${
-                    isActive
-                      ? 'text-on-surface bg-surface-container'
-                      : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low'
-                  }`
-                }
-              >
-                {link.name}
-              </NavLink>
-            ))}
-          </nav>
-        </div>
+      <div className="max-w-container-max mx-auto h-16 px-margin grid grid-cols-[auto_1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-lg">
+        <Link to="/" className="flex items-center gap-2 shrink-0 justify-self-start" aria-label="Eventnic home">
+          <Logo variant={isDark ? 'white' : 'primary'} size={28} />
+          <span className="text-[17px] font-bold tracking-[-0.03em] text-on-surface">Eventnic</span>
+        </Link>
+
+        {/* Centered navigation; the active page gets a violet underline */}
+        <nav className="hidden lg:flex items-center gap-7" aria-label="Main">
+          {navLinks.map((link) => (
+            <NavLink
+              key={link.name}
+              to={link.path}
+              className={({ isActive }) =>
+                `relative py-2 text-[14px] transition-colors after:absolute after:left-0 after:right-0 after:-bottom-[3px] after:h-[2px] after:bg-primary after:transition-transform after:origin-left ${
+                  isActive
+                    ? 'text-on-surface font-semibold after:scale-x-100'
+                    : 'text-on-surface-variant hover:text-on-surface after:scale-x-0 hover:after:scale-x-100'
+                }`
+              }
+            >
+              {link.name}
+            </NavLink>
+          ))}
+        </nav>
 
         {/* Desktop actions */}
-        <div className="hidden lg:flex items-center gap-sm">
+        <div className="hidden lg:flex items-center justify-self-end gap-sm">
           <button
             onClick={toggleTheme}
-            className="w-9 h-9 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center"
+            className="w-9 h-9 text-on-surface-variant hover:text-on-surface flex items-center justify-center"
             title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           >
@@ -153,10 +154,10 @@ const Header = memo(function Header() {
             </div>
           ) : (
             <>
-              <Link to="/login" className="px-3 h-9 inline-flex items-center rounded-lg text-[14px] font-medium text-on-surface hover:bg-surface-container">
+              <Link to="/login" className="px-3 h-9 inline-flex items-center text-[14px] text-on-surface hover:underline underline-offset-4">
                 Log in
               </Link>
-              <Link to="/signup" className="px-4 h-9 inline-flex items-center rounded-lg text-[14px] font-semibold bg-primary text-on-primary hover:bg-primary-container shadow-sm">
+              <Link to="/signup" className="btn-dark !min-h-9 !px-4 !text-[13px]">
                 Get started
               </Link>
             </>
@@ -165,7 +166,7 @@ const Header = memo(function Header() {
 
         {/* Mobile toggle */}
         <button
-          className="lg:hidden w-10 h-10 -mr-2 rounded-lg text-on-surface hover:bg-surface-container flex items-center justify-center"
+          className="lg:hidden col-start-3 justify-self-end w-10 h-10 -mr-2 text-on-surface hover:bg-on-surface/5 flex items-center justify-center"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={mobileMenuOpen}

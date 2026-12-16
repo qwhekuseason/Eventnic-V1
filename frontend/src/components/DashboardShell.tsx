@@ -83,8 +83,8 @@ function useNav(): { title: string; items: NavItem[] }[] {
 }
 
 const itemClass = (isActive: boolean) =>
-  `flex items-center gap-3 px-3 h-9 rounded-lg text-[14px] font-medium ${
-    isActive ? 'bg-surface text-on-surface shadow-xs border border-outline-variant' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-transparent'
+  `flex items-center gap-3 px-3 h-9 text-[14px] font-medium border-l-2 ${
+    isActive ? 'bg-surface text-on-surface border-primary font-semibold' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface border-transparent'
   }`;
 
 export default function DashboardShell({ children }: { children: ReactNode }) {
@@ -96,9 +96,9 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const allItems = groups.flatMap((g) => g.items);
 
   return (
-    <div className="pt-16 min-h-screen bg-surface-container-low">
+    <div className="pt-16 min-h-screen bg-background">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex fixed top-16 bottom-0 left-0 w-64 flex-col border-r border-outline-variant bg-surface-container-low">
+      <aside className="hidden lg:flex fixed top-16 bottom-0 left-0 w-64 flex-col border-r border-outline-variant bg-surface-container-lowest">
         <div className="p-md">
           {user?.role === 'VENDOR' && (
             <Link to="/vendor/listings/new" className="btn-primary w-full">
@@ -119,13 +119,13 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
         <nav className="flex-1 overflow-y-auto px-md pb-md space-y-lg" aria-label="Dashboard">
           {groups.map((g) => (
             <div key={g.title}>
-              <p className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-outline">{g.title}</p>
+              <p className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-outline">{g.title}</p>
               <div className="space-y-0.5">
                 {g.items.map((item) => (
                   <NavLink key={item.to + item.label} to={item.to} end={item.end} className={({ isActive }) => itemClass(isActive)}>
                     <span className="material-symbols-outlined !text-[20px]">{item.icon}</span>
                     <span className="flex-1 truncate">{item.label}</span>
-                    {!!item.badge && <span className="min-w-5 h-5 px-1.5 rounded-full bg-error text-white text-[11px] font-bold flex items-center justify-center">{item.badge}</span>}
+                    {!!item.badge && <span className="min-w-5 h-5 px-1.5 bg-error text-white text-[11px] font-bold flex items-center justify-center">{item.badge}</span>}
                   </NavLink>
                 ))}
               </div>
@@ -144,18 +144,18 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Mobile tab bar */}
-      <nav className="lg:hidden sticky top-16 z-30 bg-surface/95 backdrop-blur border-b border-outline-variant" aria-label="Dashboard">
+      <nav className="lg:hidden sticky top-16 z-30 bg-background/95 backdrop-blur border-b border-outline-variant" aria-label="Dashboard">
         <div className="flex gap-1 overflow-x-auto px-margin py-2 [scrollbar-width:none]">
           {allItems.map((item) => (
             <NavLink
               key={item.to + item.label}
               to={item.to}
               end={item.end}
-              className={({ isActive }) => `shrink-0 h-9 px-3 rounded-lg text-[13px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap ${isActive ? 'bg-on-surface text-surface' : 'text-on-surface-variant hover:bg-surface-container'}`}
+              className={({ isActive }) => `shrink-0 h-9 px-3 text-[13px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap ${isActive ? 'bg-on-surface text-background' : 'text-on-surface-variant hover:bg-surface-container'}`}
             >
               <span className="material-symbols-outlined !text-[18px]">{item.icon}</span>
               {item.label}
-              {!!item.badge && <span className="min-w-4 h-4 px-1 rounded-full bg-error text-white text-[10px] font-bold flex items-center justify-center">{item.badge}</span>}
+              {!!item.badge && <span className="min-w-4 h-4 px-1 bg-error text-white text-[10px] font-bold flex items-center justify-center">{item.badge}</span>}
             </NavLink>
           ))}
         </div>
@@ -171,7 +171,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
 /** Standard page title row for dashboard screens. */
 export function PageHeader({ title, description, actions, back }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; back?: { to: string; label: string } }) {
   return (
-    <div className="mb-xl">
+    <div className="mb-xl pb-md border-b border-outline-variant">
       {back && (
         <Link to={back.to} className="inline-flex items-center gap-1 text-[14px] font-medium text-on-surface-variant hover:text-on-surface mb-sm">
           <span className="material-symbols-outlined !text-[18px]">arrow_back</span> {back.label}
@@ -179,7 +179,7 @@ export function PageHeader({ title, description, actions, back }: { title: React
       )}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-md">
         <div className="min-w-0">
-          <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">{title}</h1>
+          <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface leading-[1.05]">{title}</h1>
           {description && <p className="text-on-surface-variant mt-1">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-sm shrink-0">{actions}</div>}
@@ -191,20 +191,18 @@ export function PageHeader({ title, description, actions, back }: { title: React
 /** KPI tile used on dashboard overviews. */
 export function StatCard({ label, value, icon, hint, tone = 'primary' }: { label: string; value: ReactNode; icon: string; hint?: ReactNode; tone?: 'primary' | 'emerald' | 'amber' | 'sky' }) {
   const tones = {
-    primary: 'bg-primary/10 text-primary',
-    emerald: 'bg-emerald-500/10 text-emerald-600',
-    amber: 'bg-amber-500/10 text-amber-600',
-    sky: 'bg-sky-500/10 text-sky-600',
+    primary: 'text-primary',
+    emerald: 'text-emerald-600',
+    amber: 'text-amber-600',
+    sky: 'text-sky-600',
   };
   return (
-    <div className="bg-surface rounded-2xl border border-outline-variant p-lg">
+    <div className="bg-surface border border-outline-variant border-t-2 border-t-on-surface p-lg">
       <div className="flex items-center justify-between">
-        <p className="text-[14px] font-medium text-on-surface-variant">{label}</p>
-        <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${tones[tone]}`}>
-          <span className="material-symbols-outlined !text-[20px]">{icon}</span>
-        </span>
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-on-surface-variant">{label}</p>
+        <span className={`material-symbols-outlined !text-[20px] ${tones[tone]}`} aria-hidden>{icon}</span>
       </div>
-      <p className="text-[28px] font-bold text-on-surface mt-2 leading-tight tabular-nums">{value}</p>
+      <p className="text-[32px] font-extrabold tracking-[-0.03em] text-on-surface mt-3 leading-none tabular-nums">{value}</p>
       {hint && <div className="text-[13px] text-on-surface-variant mt-1">{hint}</div>}
     </div>
   );

@@ -8,12 +8,10 @@ export default function PricingEventnic() {
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center max-w-3xl mx-auto mb-xxl"
+          className="max-w-3xl mb-xxl"
         >
-          <span className="inline-block py-1 px-4 rounded-full bg-primary/10 text-primary text-sm font-bold uppercase tracking-wider mb-sm">
-            Fair & Transparent
-          </span>
-          <h1 className="font-display text-[44px] md:text-[60px] leading-[1.1] text-on-surface tracking-tight mb-md">
+          <p className="eyebrow mb-lg">Fair & Transparent</p>
+          <h1 className="display-lg text-on-surface mb-md">
             Simple, Transparent Pricing
           </h1>
           <p className="font-body-lg text-[18px] text-secondary">
@@ -45,7 +43,7 @@ export default function PricingEventnic() {
 
           {/* Ticket Sales */}
           <div className="bg-surface border-2 border-primary rounded-3xl p-xl flex flex-col h-full relative shadow-xl card-hover">
-            <div className="absolute top-0 right-8 -translate-y-1/2 bg-primary text-on-primary text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full shadow-md">
+            <div className="absolute top-0 right-8 -translate-y-1/2 bg-primary text-on-primary text-xs font-bold uppercase tracking-widest px-3 py-1 shadow-md">
               Most Popular
             </div>
             <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary mb-md">
@@ -100,7 +98,7 @@ export default function PricingEventnic() {
             <h3 className="font-headline-sm text-on-surface mb-xs">Zero Hidden Fees. 100% Transparency.</h3>
             <p className="text-secondary font-body-sm">You control how service fees are handled on each event. Absorb it so your customers pay exact face value, or pass it on during checkout.</p>
           </div>
-          <Link to="/create-event/basic-info" className="shrink-0 bg-primary text-white px-xl py-md rounded-full font-bold shadow-md hover:brightness-110 transition-all">
+          <Link to="/create-event/basic-info" className="shrink-0 bg-primary text-white px-xl py-md font-bold shadow-md hover:brightness-110 transition-all">
             Host An Event
           </Link>
         </div>

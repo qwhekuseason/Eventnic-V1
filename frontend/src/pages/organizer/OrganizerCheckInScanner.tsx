@@ -200,7 +200,7 @@ export default function OrganizerCheckInScanner() {
                 Dashboard
               </Link>
             </div>
-            <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Check-In Scanner</h1>
+            <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface leading-tight">Check-In Scanner</h1>
             <p className="text-secondary font-body-md mt-0.5">Scan attendee QR codes or enter Ticket IDs for entry verification.</p>
           </div>
         </div>

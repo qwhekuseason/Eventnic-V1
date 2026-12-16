@@ -193,7 +193,7 @@ export default function PublicNomineeVotingPage() {
               </div>
               <div className="min-w-0">
                 <p className="text-[14px] font-semibold text-primary">{category.name}</p>
-                <h1 className="text-[30px] sm:text-[36px] font-extrabold text-on-surface leading-tight">{nominee.name}</h1>
+                <h1 className="text-[30px] sm:text-[36px] font-extrabold text-on-surface leading-[1.02] tracking-[-0.035em]">{nominee.name}</h1>
                 <p className="text-[14px] text-on-surface-variant mt-1">{event.title}</p>
                 <div className="flex flex-wrap gap-2 mt-md justify-center sm:justify-start">
                   <span className="text-[13px] font-semibold px-2.5 py-1 rounded-lg bg-surface-container text-on-surface">

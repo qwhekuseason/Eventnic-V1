@@ -33,20 +33,17 @@ export default function ExploreEventsEventnic() {
   return (
     <main className="bg-background min-h-screen">
       {/* Hero Banner */}
-      <section className="relative pt-[160px] pb-[80px] overflow-hidden hero-section">
-        <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0 pointer-events-none">
-          <div className="absolute -top-[20%] -right-[10%] w-[600px] h-[600px] rounded-full bg-tertiary/10 blur-[120px]" />
-          <div className="absolute bottom-0 -left-[10%] w-[500px] h-[500px] rounded-full bg-primary/10 blur-[100px]" />
-        </div>
-        <div className="max-w-container-max mx-auto px-margin relative z-10 text-center">
+      <section className="relative pt-[120px] md:pt-[140px] pb-[56px] overflow-hidden hero-section">
+        <div className="max-w-container-max mx-auto px-margin relative z-10">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <h1 className="font-display text-[48px] md:text-[64px] leading-[1.1] text-on-surface tracking-tight mb-md">
-              Explore <span className="text-primary">Events</span>
+            <p className="eyebrow mb-lg">Events in Ghana</p>
+            <h1 className="display-lg text-on-surface mb-md">
+              Explore Events
             </h1>
-            <p className="font-body-lg text-[18px] text-on-surface-variant max-w-[640px] mx-auto mb-xl">
+            <p className="font-body-lg text-[18px] text-on-surface-variant max-w-[640px] mb-xl">
               Discover conferences, festivals, workshops and more happening around the world.
             </p>
-            <div className="glass-panel-dark max-w-[640px] mx-auto rounded-full p-2 flex items-center shadow-lg transition-all focus-within:ring-2 focus-within:ring-primary/30">
+            <div className="max-w-[640px] bg-surface border border-on-surface/25 p-1.5 flex items-center transition-colors focus-within:border-on-surface">
               <span className="material-symbols-outlined text-on-surface-variant ml-md mr-sm">search</span>
               <input
                 type="text"
@@ -76,13 +73,14 @@ export default function ExploreEventsEventnic() {
                 <button
                   key={cat}
                   onClick={() => setCategory(cat)}
-                  className={`shrink-0 flex items-center gap-xs px-lg py-sm rounded-full font-label-md transition-all shadow-sm whitespace-nowrap ${
+                  aria-pressed={isSelected}
+                  className={`shrink-0 flex items-center gap-xs px-md h-10 text-[13px] font-semibold border transition-colors whitespace-nowrap ${
                     isSelected
-                      ? 'bg-primary text-on-primary shadow-md scale-105'
-                      : 'bg-surface-container-low text-secondary border border-outline-variant hover:bg-surface-container-high hover:text-on-surface hover:shadow'
+                      ? 'bg-on-surface text-background border-on-surface'
+                      : 'bg-transparent text-on-surface border-outline-variant hover:border-on-surface'
                   }`}
                 >
-                  <span className={`material-symbols-outlined text-[18px] ${isSelected ? 'text-white' : 'text-primary'}`}>
+                  <span className={`material-symbols-outlined !text-[18px] ${isSelected ? 'text-background' : 'text-primary'}`} aria-hidden>
                     {eventTypeIcon(iconKey)}
                   </span>
                   {cat}
@@ -103,26 +101,23 @@ export default function ExploreEventsEventnic() {
           </div>
 
           {!eventsLoaded ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-lg">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-lg gap-y-xl">
               {[0, 1, 2, 3, 4, 5].map((i) => <EventCardSkeleton key={i} />)}
             </div>
           ) : filtered.length === 0 ? (
             <motion.div 
               initial={{ opacity: 0, scale: 0.95 }} 
               animate={{ opacity: 1, scale: 1 }} 
-              className="text-center py-xxl text-secondary bg-surface rounded-3xl border border-outline-variant max-w-2xl mx-auto shadow-sm"
+              className="text-center py-xxl text-secondary border-y border-outline-variant"
             >
-              <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-lg">
-                <span className="material-symbols-outlined text-[48px] text-primary">event_busy</span>
-              </div>
-              <h2 className="font-display text-[32px] text-on-surface mb-sm">{matching.length ? 'No upcoming events' : 'No events found'}</h2>
+                            <h2 className="text-[24px] font-bold tracking-[-0.02em] text-on-surface mb-sm">{matching.length ? 'No upcoming events' : 'No events found'}</h2>
               <p className="font-body-lg mb-lg max-w-[384px] mx-auto">We couldn't find any events matching your current filters. Try adjusting your search.</p>
-              <button onClick={() => { setQuery(''); setCategory('All'); }} className="btn-outline w-fit mx-auto rounded-full">
+              <button onClick={() => { setQuery(''); setCategory('All'); }} className="btn-outline w-fit mx-auto">
                 Clear Filters
               </button>
             </motion.div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-lg">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-lg gap-y-xl">
               {filtered.map((event) => (
                 <EventCard key={event.id} event={event} />
               ))}

@@ -72,7 +72,7 @@ export default function EventOverviewAnalyticsEventnic() {
             <span className="material-symbols-outlined text-[16px]">chevron_right</span>
             <span className="text-primary">{event.title}</span>
           </nav>
-          <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface">{event.title}</h1>
+          <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface">{event.title}</h1>
           <p className="text-secondary font-body-md text-body-md">{[event.location, event.date].filter(Boolean).join(' • ') || '—'}</p>
         </div>
         <div className="flex items-center gap-md flex-wrap">
@@ -108,7 +108,7 @@ export default function EventOverviewAnalyticsEventnic() {
             <span className="material-symbols-outlined text-[18px]">{t.icon}</span>
             {t.key}
             {t.badge > 0 && (
-              <span className="bg-error text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">{t.badge}</span>
+              <span className="bg-error text-white text-[10px] font-bold px-1.5 py-0.5 min-w-[18px] text-center">{t.badge}</span>
             )}
           </button>
         ))}
@@ -154,7 +154,7 @@ export default function EventOverviewAnalyticsEventnic() {
                   <span className="material-symbols-outlined">person_add</span>
                 </div>
                 <span className="font-label-md text-on-surface text-center">Nominations</span>
-                {pendingNominations > 0 && <span className="bg-error text-white text-[10px] font-bold px-2 py-0.5 rounded-full">{pendingNominations} pending</span>}
+                {pendingNominations > 0 && <span className="bg-error text-white text-[10px] font-bold px-2 py-0.5">{pendingNominations} pending</span>}
               </button>
               <button onClick={() => setActiveTab('Ticketing')} className="flex flex-col items-center gap-sm p-lg rounded-xl bg-surface border border-outline-variant hover:border-primary hover:shadow-md transition-all group">
                 <div className="w-12 h-12 rounded-full bg-tertiary/10 flex items-center justify-center group-hover:bg-tertiary group-hover:text-white transition-colors text-tertiary">
@@ -350,7 +350,7 @@ export default function EventOverviewAnalyticsEventnic() {
                   </div>
                 </div>
                 <div className="flex gap-sm">
-                  <span className={`px-md py-xs rounded-full font-label-sm text-label-sm border flex items-center gap-1 ${
+                  <span className={`px-md py-xs font-label-sm text-label-sm border flex items-center gap-1 ${
                     event.status === 'published' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' :
                     event.status === 'pending' ? 'bg-amber-100 text-amber-600 border-amber-200' :
                     event.status === 'rejected' ? 'bg-red-100 text-red-600 border-red-200' :
@@ -365,12 +365,12 @@ export default function EventOverviewAnalyticsEventnic() {
                     {event.status?.charAt(0).toUpperCase() + event.status?.slice(1)}
                   </span>
                   {event.votingEnabled && (
-                    <span className="px-md py-xs rounded-full bg-tertiary/10 text-tertiary font-label-sm text-label-sm border border-tertiary/20 flex items-center gap-1">
+                    <span className="px-md py-xs bg-tertiary/10 text-tertiary font-label-sm text-label-sm border border-tertiary/20 flex items-center gap-1">
                       <span className="material-symbols-outlined text-[14px]">how_to_vote</span> Voting Enabled
                     </span>
                   )}
                   {event.rsvpEnabled && (
-                    <span className="px-md py-xs rounded-full bg-primary/10 text-primary font-label-sm text-label-sm border border-primary/20 flex items-center gap-1">
+                    <span className="px-md py-xs bg-primary/10 text-primary font-label-sm text-label-sm border border-primary/20 flex items-center gap-1">
                       <span className="material-symbols-outlined text-[14px]">event_available</span> RSVP Enabled
                     </span>
                   )}
@@ -500,7 +500,7 @@ export default function EventOverviewAnalyticsEventnic() {
                     <p className="text-secondary font-body-sm">{cat.nominees.length} nominee{cat.nominees.length !== 1 ? 's' : ''}</p>
                     <div className="mt-sm flex flex-wrap gap-xs">
                       {cat.nominees.map(n => (
-                        <span key={n.id} className="bg-surface-container px-sm py-xs rounded-full text-xs text-secondary border border-outline-variant">
+                        <span key={n.id} className="bg-surface-container px-sm py-xs text-xs text-secondary border border-outline-variant">
                           {n.name}
                         </span>
                       ))}

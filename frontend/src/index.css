@@ -3,76 +3,86 @@
 
 @theme {
   /* === Light mode tokens (defaults) ===
-     Neutral surfaces + one violet brand colour. "secondary" is the muted text colour
-     (used ~550 times as text-secondary), so it is a readable grey, not a second purple. */
+     Editorial palette: cream canvas, paper cards, sand bands, ink text, espresso dark bands.
+     Eventnic violet is the only accent. "secondary" is the muted text colour. */
   --color-primary: #5b3fd6;
   --color-on-primary: #ffffff;
   --color-primary-container: #4a30bd;          /* hover / pressed */
   --color-on-primary-container: #ffffff;
-  --color-primary-fixed: #ece8ff;
+  --color-primary-fixed: #ebe6fb;
   --color-primary-fixed-dim: #d6ceff;
   --color-on-primary-fixed: #1e0f66;
   --color-on-primary-fixed-variant: #4a30bd;
 
-  --color-secondary: #5f5c70;
+  --color-secondary: #6b6259;
   --color-on-secondary: #ffffff;
-  --color-secondary-container: #f1effa;
-  --color-on-secondary-container: #3d3a52;
-  --color-secondary-fixed: #ece8ff;
+  --color-secondary-container: #efe8dc;
+  --color-on-secondary-container: #3b342e;
+  --color-secondary-fixed: #ebe6fb;
   --color-secondary-fixed-dim: #d6ceff;
   --color-on-secondary-fixed: #1e0f66;
   --color-on-secondary-fixed-variant: #4a30bd;
 
   --color-tertiary: #7c5cff;
   --color-on-tertiary: #ffffff;
-  --color-tertiary-container: #ece8ff;
+  --color-tertiary-container: #ebe6fb;
   --color-on-tertiary-container: #2d1a8f;
-  --color-tertiary-fixed: #ece8ff;
+  --color-tertiary-fixed: #ebe6fb;
   --color-tertiary-fixed-dim: #d6ceff;
   --color-on-tertiary-fixed: #1e0f66;
   --color-on-tertiary-fixed-variant: #4a30bd;
 
-  --color-error: #d92d20;
+  --color-error: #c4321c;
   --color-on-error: #ffffff;
-  --color-error-container: #fef3f2;
-  --color-on-error-container: #912018;
+  --color-error-container: #fbe9e4;
+  --color-on-error-container: #7a1d0e;
 
-  --color-background: #ffffff;
-  --color-on-background: #16141f;
+  --color-background: #f7f2e9;                 /* cream canvas */
+  --color-on-background: #1d1917;              /* ink */
 
-  --color-surface: #ffffff;
-  --color-on-surface: #16141f;
-  --color-surface-variant: #f2f1f6;
-  --color-on-surface-variant: #5f5c70;
-  --color-surface-dim: #e9e8ee;
-  --color-surface-bright: #ffffff;
-  --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #f8f8fb;
-  --color-surface-container: #f3f2f7;
-  --color-surface-container-high: #ecebf2;
-  --color-surface-container-highest: #e4e3eb;
+  --color-surface: #fffaf2;                    /* paper: cards, inputs */
+  --color-on-surface: #1d1917;
+  --color-surface-variant: #efe8dc;
+  --color-on-surface-variant: #6b6259;
+  --color-surface-dim: #e2d8c8;
+  --color-surface-bright: #fffaf2;
+  --color-surface-container-lowest: #fffaf2;
+  --color-surface-container-low: #f2ece1;
+  --color-surface-container: #efe8dc;
+  --color-surface-container-high: #eae2d5;     /* sand */
+  --color-surface-container-highest: #e2d8c8;
 
-  --color-outline: #8e8b9e;
-  --color-outline-variant: #e7e5ee;
+  --color-outline: #9a8f82;
+  --color-outline-variant: #e3d9ca;            /* warm hairline */
 
-  --color-inverse-surface: #16141f;
-  --color-inverse-on-surface: #f5f4f8;
+  --color-inverse-surface: #24201c;            /* espresso */
+  --color-inverse-on-surface: #f7f2e9;
   --color-inverse-primary: #b9a8ff;
   --color-surface-tint: #5b3fd6;
 
-  /* === Radius: one small set used everywhere === */
-  --radius-lg: 0.5rem;    /* 8px  - chips, small controls */
-  --radius-xl: 0.75rem;   /* 12px - buttons, inputs */
-  --radius-2xl: 1rem;     /* 16px - cards */
-  --radius-3xl: 1.25rem;  /* 20px - large panels */
+  /* Named editorial colours (utilities: bg-sand, bg-espresso, text-on-espresso…) */
+  --color-sand: #eae2d5;
+  --color-espresso: #24201c;
+  --color-on-espresso: #f7f2e9;
+  --color-on-espresso-muted: #b9ad9e;
 
-  /* === Elevation: soft, low-contrast shadows === */
-  --shadow-xs: 0 1px 2px rgb(22 20 31 / 0.05);
-  --shadow-sm: 0 1px 3px rgb(22 20 31 / 0.06), 0 1px 2px rgb(22 20 31 / 0.04);
-  --shadow-md: 0 4px 12px -2px rgb(22 20 31 / 0.08), 0 2px 4px -2px rgb(22 20 31 / 0.04);
-  --shadow-lg: 0 12px 28px -8px rgb(22 20 31 / 0.12), 0 4px 8px -4px rgb(22 20 31 / 0.05);
-  --shadow-xl: 0 20px 40px -12px rgb(22 20 31 / 0.16);
-  --shadow-2xl: 0 28px 56px -16px rgb(22 20 31 / 0.20);
+  /* === Shape: square, like a printed page. Only rounded-full (avatars, dots) stays round. === */
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
+
+  /* === Elevation: flat surfaces divided by hairlines; shadows only for floating layers === */
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 0 #0000;
+  --shadow-lg: 0 10px 30px -18px rgb(29 25 23 / 0.22);
+  --shadow-xl: 0 18px 40px -16px rgb(29 25 23 / 0.28);
+  --shadow-2xl: 0 28px 60px -20px rgb(29 25 23 / 0.32);
 
   /* === Spacing === */
   --spacing-xs: 4px;
@@ -87,22 +97,22 @@
   --spacing-container-max: 1280px;
 
   /* === Typography === */
-  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-headline-lg: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-headline-lg-mobile: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-headline-md: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-headline-sm: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-label-lg: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-label-md: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-label-sm: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-body-lg: "Inter", system-ui, sans-serif;
-  --font-body-md: "Inter", system-ui, sans-serif;
-  --font-body-sm: "Inter", system-ui, sans-serif;
+  --font-display: "Archivo", system-ui, sans-serif;
+  --font-headline-lg: "Archivo", system-ui, sans-serif;
+  --font-headline-lg-mobile: "Archivo", system-ui, sans-serif;
+  --font-headline-md: "Archivo", system-ui, sans-serif;
+  --font-headline-sm: "Archivo", system-ui, sans-serif;
+  --font-label-lg: "Archivo", system-ui, sans-serif;
+  --font-label-md: "Archivo", system-ui, sans-serif;
+  --font-label-sm: "Archivo", system-ui, sans-serif;
+  --font-body-lg: "Archivo", system-ui, sans-serif;
+  --font-body-md: "Archivo", system-ui, sans-serif;
+  --font-body-sm: "Archivo", system-ui, sans-serif;
 
   --text-display: 48px;
   --text-display--line-height: 56px;
-  --text-display--font-weight: 800;
-  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 700;
+  --text-display--letter-spacing: -0.045em;
 
   --text-headline-lg: 32px;
   --text-headline-lg--line-height: 40px;
@@ -142,6 +152,7 @@
   --text-label-sm--font-weight: 500;
 
   --radius-full: 9999px;
+  --font-sans: "Archivo", system-ui, sans-serif;
 }
 
 /* ============================================================
@@ -152,7 +163,7 @@ html {
 }
 
 body {
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: 'Archivo', system-ui, sans-serif;
   background-color: var(--color-background);
   color: var(--color-on-background);
   -webkit-font-smoothing: antialiased;
@@ -163,9 +174,11 @@ body {
 
 h1, h2, h3, h4, .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
+/* Big editorial headlines tighten further */
+h1, h2 { letter-spacing: -0.04em; }
 
 p { text-wrap: pretty; }
 
@@ -216,17 +229,15 @@ a, button, input, select, textarea, [role="button"] {
    PAGE HERO — light band with a faint brand wash at the top
    ============================================================ */
 .hero-section {
-  background:
-    radial-gradient(ellipse 80% 60% at 50% -10%, color-mix(in srgb, var(--color-primary) 10%, transparent), transparent 70%),
-    linear-gradient(to bottom, var(--color-surface-container-low), var(--color-background));
+  background: var(--color-background);
   color: var(--color-on-surface);
   border-bottom: 1px solid var(--color-outline-variant);
 }
 
 /* Intentionally dark brand panel (login/signup side panel, text over photos) */
 .brand-panel {
-  background-color: #17112e;
-  color: #f7f5fc;
+  background-color: var(--color-espresso);
+  color: var(--color-on-espresso);
 }
 
 /* ============================================================
@@ -238,7 +249,6 @@ a, button, input, select, textarea, [role="button"] {
   background: var(--color-surface);
   color: var(--color-on-surface);
   border: 1px solid var(--color-outline-variant);
-  box-shadow: var(--shadow-lg);
 }
 
 /* Glass for use on light/surface backgrounds */
@@ -254,15 +264,13 @@ a, button, input, select, textarea, [role="button"] {
    GRADIENT TEXT (stats, hero tagline accent)
    ============================================================ */
 .text-gradient-premium {
-  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-tertiary) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--color-primary);
 }
 
 /* bg version (for bg-clip text in TSX) */
 .bg-gradient-premium {
-  background: linear-gradient(135deg, #5b3fd6 0%, #7c5cff 100%);
+  background: var(--color-espresso);
+  color: var(--color-on-espresso);
 }
 
 /* ============================================================
@@ -272,9 +280,7 @@ a, button, input, select, textarea, [role="button"] {
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 .card-hover:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lg);
-  border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-outline-variant)) !important;
+  border-color: var(--color-outline) !important;
 }
 
 /* ============================================================
@@ -325,13 +331,13 @@ input[type="date"],
 input[type="time"],
 textarea,
 select {
-  @apply bg-surface px-md py-base border border-outline-variant rounded-xl text-body-md text-on-surface outline-none shadow-xs;
+  @apply bg-surface px-md py-base border border-outline-variant rounded-none text-body-md text-on-surface outline-none;
 }
 
 input:focus,
 textarea:focus,
 select:focus {
-  @apply border-primary ring-4 ring-primary/15 bg-surface-container-lowest;
+  @apply border-on-surface ring-1 ring-on-surface bg-surface;
 }
 
 input::placeholder,
@@ -348,16 +354,42 @@ button {
 @layer components {
   .btn-primary,
   .btn-secondary {
-    @apply bg-primary text-on-primary hover:bg-primary-container active:scale-[0.98] shadow-sm px-lg py-base min-h-11 rounded-xl font-semibold text-[15px] flex items-center justify-center gap-sm disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:shadow-none disabled:active:scale-100;
+    @apply bg-primary text-on-primary hover:bg-primary-container active:scale-[0.99] px-lg py-base min-h-11 rounded-none font-semibold text-[14px] tracking-[-0.005em] flex items-center justify-center gap-sm disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:active:scale-100;
+  }
+
+  /* Ink button for secondary calls to action on cream (and the main one inside dark bands) */
+  .btn-dark {
+    @apply bg-on-surface text-background hover:bg-on-surface/85 active:scale-[0.99] px-lg py-base min-h-11 rounded-none font-semibold text-[14px] flex items-center justify-center gap-sm disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .btn-ghost {
-    @apply bg-transparent text-primary hover:bg-primary/8 active:scale-[0.98] px-lg py-base min-h-11 rounded-xl font-semibold text-[15px] flex items-center justify-center gap-sm disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:active:scale-100;
+    @apply bg-transparent text-on-surface hover:bg-on-surface/5 active:scale-[0.99] px-lg py-base min-h-11 rounded-none font-semibold text-[14px] flex items-center justify-center gap-sm disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:active:scale-100;
   }
 
   .btn-outline {
-    @apply bg-surface border border-outline-variant text-on-surface shadow-xs hover:bg-surface-container-low hover:border-outline active:scale-[0.98] px-lg py-base min-h-11 rounded-xl font-semibold text-[15px] flex items-center justify-center gap-sm disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:active:scale-100;
+    @apply bg-transparent border border-on-surface/25 text-on-surface hover:border-on-surface hover:bg-on-surface/[0.03] active:scale-[0.99] px-lg py-base min-h-11 rounded-none font-semibold text-[14px] flex items-center justify-center gap-sm disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:active:scale-100;
   }
+
+  /* Small uppercase label with a violet rule: "— ON SALE NOW" */
+  .eyebrow {
+    @apply inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-on-surface before:content-[''] before:w-5 before:h-px before:bg-primary;
+  }
+
+  /* Editorial display headlines */
+  .display-xl {
+    @apply font-display font-bold text-[44px] sm:text-[60px] lg:text-[76px] leading-[0.95] tracking-[-0.045em];
+  }
+  .display-lg {
+    @apply font-display font-bold text-[34px] sm:text-[44px] lg:text-[52px] leading-[0.98] tracking-[-0.04em];
+  }
+
+  /* Underlined text link with an arrow: "View all events →" */
+  .link-arrow {
+    @apply inline-flex items-center gap-1.5 text-[14px] font-semibold text-on-surface underline decoration-primary decoration-[1.5px] underline-offset-[6px] hover:decoration-on-surface;
+  }
+
+  .band-sand { @apply bg-sand; }
+  .band-espresso { @apply bg-espresso text-on-espresso; }
 }
 
 /* ============================================================
@@ -365,60 +397,63 @@ button {
    Scoped to html.dark so the hero-section (always dark) is unaffected
    ============================================================ */
 html.dark {
-  --color-background:                #0e0e12;
-  --color-on-background:             #f3f2f7;
+  --color-background:                #1a1613;
+  --color-on-background:             #f2ebe0;
 
-  --color-surface:                   #16161c;
-  --color-on-surface:                #f3f2f7;
+  --color-surface:                   #24201c;
+  --color-on-surface:                #f2ebe0;
 
-  --color-surface-bright:            #24232c;
-  --color-surface-dim:               #0a0a0d;
+  --color-surface-bright:            #3b342e;
+  --color-surface-dim:               #14110f;
 
-  --color-surface-container-lowest:  #0a0a0d;
-  --color-surface-container-low:     #131318;
-  --color-surface-container:         #1b1b22;
-  --color-surface-container-high:    #23232b;
-  --color-surface-container-highest: #2c2b35;
+  --color-surface-container-lowest:  #14110f;
+  --color-surface-container-low:     #201c18;
+  --color-surface-container:         #2b2622;
+  --color-surface-container-high:    #332d28;
+  --color-surface-container-highest: #3b342e;
 
-  --color-surface-variant:           #23232b;
-  --color-on-surface-variant:        #aaa8b8;
+  --color-surface-variant:           #332d28;
+  --color-on-surface-variant:        #b9ad9e;
 
-  --color-outline:                   #6d6a7d;
-  --color-outline-variant:           #2a2932;
+  --color-outline:                   #7a6f63;
+  --color-outline-variant:           #3a332d;
 
   --color-primary:                   #a594ff;
   --color-on-primary:                #160a4d;
   --color-primary-container:         #b9abff;
   --color-on-primary-container:      #160a4d;
-  --color-primary-fixed:             #2a2050;
+  --color-primary-fixed:             #2c2448;
   --color-primary-fixed-dim:         #3a2d73;
   --color-on-primary-fixed:          #ece8ff;
 
-  --color-secondary:                 #aaa8b8;
-  --color-on-secondary:              #0e0e12;
-  --color-secondary-container:       #23232b;
-  --color-on-secondary-container:    #d9d7e4;
+  --color-secondary:                 #b9ad9e;
+  --color-on-secondary:              #1a1613;
+  --color-secondary-container:       #332d28;
+  --color-on-secondary-container:    #e6ddd0;
 
   --color-tertiary:                  #b9a8ff;
   --color-on-tertiary:               #160a4d;
-  --color-tertiary-container:        #2a2050;
+  --color-tertiary-container:        #2c2448;
   --color-on-tertiary-container:     #ece8ff;
 
-  --color-error:                     #f97066;
+  --color-error:                     #f08a76;
   --color-on-error:                  #3b0a06;
-  --color-error-container:           #3b1512;
-  --color-on-error-container:        #fecdca;
+  --color-error-container:           #3b1d16;
+  --color-on-error-container:        #fbd5cc;
 
-  --color-inverse-surface:           #f3f2f7;
-  --color-inverse-on-surface:        #16141f;
+  --color-inverse-surface:           #f2ebe0;
+  --color-inverse-on-surface:        #1a1613;
   --color-inverse-primary:           #5b3fd6;
   --color-surface-tint:              #a594ff;
+
+  --color-sand:                      #24201c;
+  --color-espresso:                  #0f0d0b;
+  --color-on-espresso:               #f2ebe0;
+  --color-on-espresso-muted:         #a89c8d;
 }
 
 html.dark .hero-section {
-  background:
-    radial-gradient(ellipse 80% 60% at 50% -10%, rgb(124 92 255 / 0.18), transparent 70%),
-    var(--color-background);
+  background: var(--color-background);
 }
 
 /* Inputs in dark mode */

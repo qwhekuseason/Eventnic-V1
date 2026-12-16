@@ -117,7 +117,7 @@ export default function EventnicEventManagementPlatform() {
 
 <div className="absolute -inset-4 bg-primary/10 blur-3xl rounded-full"></div>
 <div className="relative bg-surface p-xl rounded-3xl border-2 border-primary shadow-2xl max-w-[448px] mx-auto">
-<div className="absolute top-0 right-12 -translate-y-1/2 bg-primary text-on-primary text-label-md px-lg py-1 rounded-full uppercase tracking-widest">Most Popular</div>
+<div className="absolute top-0 right-12 -translate-y-1/2 bg-primary text-on-primary text-label-md px-lg py-1 uppercase tracking-widest">Most Popular</div>
 <div className="mb-xl">
 <h4 className="font-headline-sm text-primary mb-xs">Pro Plan</h4>
 <div className="flex items-baseline gap-xs">
