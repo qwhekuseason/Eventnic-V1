@@ -7,10 +7,12 @@ import './config/firebase';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { handleUSSD } from './modules/ussd';
-import { createEvent, purchaseTicket, castVote } from './modules/events';
+import { createEvent, purchaseTicket, castVote, updateEventStructure, updateNomineeProfile } from './modules/events';
 import { getStats } from './modules/stats';
 import { sendBroadcast } from './modules/email';
 import { paystackWebhook } from './modules/webhooks';
+import { lookupTickets, resendTicket } from './modules/tickets';
+import { HttpError, requireCaller, assertCanManageEvent } from './modules/auth';
 import { validate } from './middleware/validate';
 import { createEventSchema, purchaseTicketSchema, castVoteSchema, broadcastSchema } from './validators/events';
 import { config } from './config/index';
@@ -48,7 +50,11 @@ app.use(
     optionsSuccessStatus: 200,
   }),
 );
-app.use(express.json({ limit: '50mb' }));
+app.use(express.json({
+  limit: '50mb',
+  // Keep the exact bytes so the Paystack webhook signature can be verified.
+  verify: (req, _res, buf) => { (req as any).rawBody = buf; },
+}));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // Rate limiting
@@ -74,6 +80,12 @@ app.post('/api/ussd', handleUSSD);
 app.post('/api/events/create', validate(createEventSchema), createEvent);
 app.post('/api/events/purchase', validate(purchaseTicketSchema), purchaseTicket);
 app.post('/api/events/vote', validate(castVoteSchema), castVote);
+app.post('/api/events/:id/structure', updateEventStructure);
+app.post('/api/nominees/profile', updateNomineeProfile);
+// Ticket lookup emails tickets out, so it gets a tighter limit than the rest of the API.
+const lookupLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10 });
+app.post('/api/tickets/lookup', lookupLimiter, lookupTickets);
+app.post('/api/tickets/resend', lookupLimiter, resendTicket);
 app.post('/api/broadcasts/send', validate(broadcastSchema), sendBroadcast);
 app.post('/api/webhooks/paystack', paystackWebhook);
 
@@ -104,18 +116,16 @@ app.post('/api/nominees/create-account', async (req: Request, res: Response): Pr
       return;
     }
     
-    const token = authHeader.split('Bearer ')[1];
-    const decodedToken = await getAuth().verifyIdToken(token);
-    
-    // In a real system, we might verify if the user is an organizer, 
-    // but for now verifying they are authenticated is sufficient.
-
+    const caller = await requireCaller(req);
     const { email, password, name, phone, imageUrl, eventId } = req.body;
-    
-    if (!email || !password || !name) {
+
+    if (!email || !password || !name || !eventId) {
       res.status(400).json({ error: 'Missing required fields' });
       return;
     }
+
+    // Only the event's organizer, its co-admins, or an admin may create nominee accounts for it.
+    await assertCanManageEvent(caller, eventId);
 
     // Create the user in Firebase Auth
     const userRecord = await getAuth().createUser({
@@ -138,9 +148,13 @@ app.post('/api/nominees/create-account', async (req: Request, res: Response): Pr
     });
 
     res.status(201).json({ success: true, uid: userRecord.uid });
-  } catch (error) {
+  } catch (error: any) {
+    if (error instanceof HttpError) {
+      res.status(error.status).json({ error: error.message });
+      return;
+    }
     console.error('Error creating nominee account:', error);
-    res.status(500).json({ error: 'Failed to create account', details: error });
+    res.status(500).json({ error: error?.code === 'auth/email-already-exists' ? 'Email already in use' : 'Failed to create account' });
   }
 });
 
@@ -153,15 +167,21 @@ app.post('/api/nominees/reset-password', async (req: Request, res: Response): Pr
       return;
     }
     
-    const token = authHeader.split('Bearer ')[1];
-    await getAuth().verifyIdToken(token);
-    
+    const caller = await requireCaller(req);
     const { nomineeUid, newPassword } = req.body;
-    
+
     if (!nomineeUid || !newPassword) {
       res.status(400).json({ error: 'Missing required fields' });
       return;
     }
+
+    // Only nominee accounts can be reset here, and only by someone who manages the nominee's event.
+    const target = await getFirestore().collection('users').doc(nomineeUid).get();
+    if (!target.exists || target.data()?.role !== 'NOMINEE' || !target.data()?.eventId) {
+      res.status(403).json({ error: 'This account cannot be reset here' });
+      return;
+    }
+    await assertCanManageEvent(caller, target.data()!.eventId);
 
     // Update the user's password in Firebase Auth
     await getAuth().updateUser(nomineeUid, {
@@ -170,8 +190,12 @@ app.post('/api/nominees/reset-password', async (req: Request, res: Response): Pr
 
     res.status(200).json({ success: true });
   } catch (error) {
+    if (error instanceof HttpError) {
+      res.status(error.status).json({ error: error.message });
+      return;
+    }
     console.error('Error resetting password:', error);
-    res.status(500).json({ error: 'Failed to reset password', details: error });
+    res.status(500).json({ error: 'Failed to reset password' });
   }
 });
 

@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
     // Helper functions
     function isAuthenticated() {
       return request.auth != null;
@@ -19,28 +19,75 @@ service cloud.firestore {
     function isOrganizer() {
       return getRole() == 'ORGANIZER' || isAdmin();
     }
-    
+    function ownsEvent(eventId) {
+      return isOrganizer()
+        && get(/databases/$(database)/documents/events/$(eventId)).data.organizerEmail == request.auth.token.email;
+    }
+
     // Users collection
     match /users/{userId} {
-      allow read: if isAuthenticated();
-      allow create, update: if isOwner(userId) || isAdmin();
-      allow delete: if isAdmin();
+      // Owners and admins see full profiles; organizers need nominee profiles to manage their events.
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin() || resource.data.role == 'NOMINEE');
+
+      // Self sign-up: only non-privileged roles, unverified, with zero balance.
+      allow create: if isAuthenticated() && isOwner(userId)
+        && request.resource.data.role in ['ORGANIZER', 'VOTER']
+        && request.resource.data.get('balance', 0) == 0
+        && request.resource.data.get('votePrice', 0) == 0
+        && request.resource.data.get('status', 'pending') == 'pending'
+        && request.resource.data.get('verificationStatus', 'PENDING') == 'PENDING';
+      allow create: if isAuthenticated() && isAdmin();
+
+      // Users may edit their own profile, but never their role, balance, pricing or identity links.
+      // They may only (re)submit verification, which moves them back to pending — not to verified.
+      allow update: if isAuthenticated() && (
+        isAdmin() || (
+          isOwner(userId)
+          && !request.resource.data.diff(resource.data).affectedKeys()
+                .hasAny(['role', 'balance', 'votePrice', 'email', 'eventId'])
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['verificationStatus'])
+                || request.resource.data.verificationStatus == 'PENDING')
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])
+                || (request.resource.data.status == 'pending' && resource.data.get('status', '') != 'suspended'))
+        )
+      );
+      allow delete: if isAuthenticated() && isAdmin();
     }
 
     // Events collection
     match /events/{eventId} {
       allow read: if true; // Anyone can read events
       allow create: if false; // Must be created via secure Backend API
-      allow update: if (isAuthenticated() && isOrganizer() && resource.data.organizerEmail == request.auth.token.email)
-                    || (isAuthenticated() && isAdmin());
-      allow delete: if (isOrganizer() && resource.data.organizerEmail == request.auth.token.email) || isAdmin();
+      // Organizers can edit their own events but cannot hand them to someone else or self-approve.
+      allow update: if isAuthenticated() && (
+        isAdmin() || (
+          isOrganizer()
+          && resource.data.organizerEmail == request.auth.token.email
+          && request.resource.data.organizerEmail == resource.data.organizerEmail
+          // Tiers and categories hold sold/vote counters — those go through the backend.
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ticketTiers', 'votingCategories'])
+          && (request.resource.data.status == resource.data.status
+                || request.resource.data.status in ['draft', 'pending'])
+        )
+      );
+      allow delete: if isAuthenticated() && (isAdmin() || (isOrganizer() && resource.data.organizerEmail == request.auth.token.email));
     }
-    
+
     // Votes collection
     match /votes/{voteId} {
-      allow read: if true; // Open to calculate results
+      // Public tallies live on the event document; individual votes (which can include a voter's
+      // phone number) are only visible to the voter, the event's organizer and admins.
+      allow read: if isAuthenticated() && (
+        resource.data.voterId == request.auth.uid || isAdmin() || ownsEvent(resource.data.eventId)
+      );
       allow create: if false; // Must use Backend API
       allow update, delete: if false; // Votes are immutable
+    }
+
+    // Payments ledger (verified Paystack references) — backend only
+    match /payments/{reference} {
+      allow read: if isAuthenticated() && isAdmin();
+      allow write: if false;
     }
 
     // Tickets collection
@@ -48,28 +95,32 @@ service cloud.firestore {
       allow read: if isAuthenticated() && (
         resource.data.userId == request.auth.uid
         || isAdmin()
-        || (isOrganizer() && get(/databases/$(database)/documents/events/$(resource.data.eventId)).data.organizerEmail == request.auth.token.email)
+        || ownsEvent(resource.data.eventId)
       );
       allow create: if false; // Must use Backend API
+      // Only the event's organizer (or an admin) can check a ticket in; ticket holders cannot change tickets.
       allow update: if isAuthenticated() && (
-        resource.data.userId == request.auth.uid
-        || isAdmin()
-        || (isOrganizer() && get(/databases/$(database)/documents/events/$(resource.data.eventId)).data.organizerEmail == request.auth.token.email)
+        isAdmin()
+        || (ownsEvent(resource.data.eventId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'checkedInAt']))
       );
-      allow delete: if isAdmin();
+      allow delete: if isAuthenticated() && isAdmin();
     }
 
     // Nominations collection
     match /nominations/{nominationId} {
       allow read: if true;
-      allow create: if true; // Anyone can nominate
-      allow update, delete: if isOrganizer() || isAdmin();
+      allow create: if request.resource.data.status == 'pending'; // Anyone can nominate
+      allow update, delete: if isAuthenticated() && (isAdmin() || ownsEvent(resource.data.eventId));
     }
 
     // Marketplace collection
     match /marketplace/{listingId} {
       allow read: if true;
-      allow create, update, delete: if isOrganizer() || isAdmin();
+      allow create: if isAuthenticated() && isOrganizer() && request.resource.data.organizerId == request.auth.uid;
+      allow update, delete: if isAuthenticated() && (
+        isAdmin() || (isOrganizer() && resource.data.organizerId == request.auth.uid)
+      );
     }
 
     // Platform settings (finance, etc.)
@@ -78,21 +129,44 @@ service cloud.firestore {
       allow write: if isAuthenticated() && isAdmin();
     }
 
-    // Transactions collection
+    // Transactions collection (not written by the client)
     match /transactions/{transactionId} {
-      allow read: if isAuthenticated();
-      allow create: if true; // Created during checkout
-      allow update, delete: if isAuthenticated() && isAdmin();
+      allow read: if isAuthenticated() && isAdmin();
+      allow write: if false;
     }
-    
+
     // Withdrawal Requests
     match /withdrawalRequests/{requestId} {
       allow read: if isAuthenticated() && request.auth.uid == resource.data.userId;
       allow read: if isAuthenticated() && isAdmin();
-      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.userId;
+      allow create: if isAuthenticated()
+        && request.auth.uid == request.resource.data.userId
+        && request.resource.data.status == 'PENDING'
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0;
       allow update, delete: if isAuthenticated() && isAdmin();
     }
-    
+
+    // Contact form submissions — anyone can send, only admins can read
+    match /contactMessages/{messageId} {
+      allow create: if request.resource.data.keys().hasOnly(['firstName', 'lastName', 'email', 'subject', 'message', 'status', 'createdAt'])
+        && request.resource.data.email is string
+        && request.resource.data.email.matches('[^@ ]+@[^@ ]+[.][^@ ]+')
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 5000
+        && request.resource.data.status == 'new';
+      allow read, update, delete: if isAuthenticated() && isAdmin();
+    }
+
+    // Newsletter signups, keyed by email address — create-only so a list can't be overwritten
+    match /newsletterSubscribers/{email} {
+      allow create: if request.resource.data.keys().hasOnly(['email', 'createdAt'])
+        && request.resource.data.email == email
+        && email.matches('[^@ ]+@[^@ ]+[.][^@ ]+');
+      allow read, delete: if isAuthenticated() && isAdmin();
+    }
+
     // Default closed — any collection not explicitly listed above is blocked
     match /{document=**} {
       allow read, write: if false;

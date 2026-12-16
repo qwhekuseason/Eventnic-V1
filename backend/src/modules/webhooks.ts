@@ -1,32 +1,62 @@
 import { Request, Response } from 'express';
 import crypto from 'crypto';
 import { getFirestore } from 'firebase-admin/firestore';
+import { HttpError } from './auth';
+import { applyVote } from './events';
+import { verifyPaystackPayment, assertPaymentCovers } from './paystack';
 
 export const paystackWebhook = async (req: Request, res: Response): Promise<void> => {
-  // Validate event
-  const secret = process.env.PAYSTACK_SECRET_KEY || 'sk_test_xxxxx';
-  const hash = crypto.createHmac('sha512', secret).update(JSON.stringify(req.body)).digest('hex');
+  const secret = process.env.PAYSTACK_SECRET_KEY;
+  if (!secret) {
+    console.error('Paystack webhook received but PAYSTACK_SECRET_KEY is not set');
+    res.status(500).json({ error: 'Not configured' });
+    return;
+  }
 
+  // Paystack signs the exact bytes it sent, so verify against the raw body captured in app.ts.
+  const raw: Buffer = (req as any).rawBody ?? Buffer.from(JSON.stringify(req.body));
+  const hash = crypto.createHmac('sha512', secret).update(raw).digest('hex');
   if (hash !== req.headers['x-paystack-signature']) {
     res.status(401).json({ error: 'Invalid signature' });
     return;
   }
 
   const event = req.body;
-  const db = getFirestore();
 
-  if (event.event === 'charge.success') {
-    const data = event.data;
-    const reference = data.reference; // Could be used to idempotently check if already processed
-    // In our simplified setup, the frontend triggers the recordPurchase/castVote on callback.
-    // In a robust system, we would ONLY do it here.
-    
-    // Example: Verify transaction and mark it as confirmed
-    console.log('Webhook charge.success received for ref:', reference);
-    
-    // We would parse metadata to see if it's a vote or ticket purchase
-    // and record it in Firestore.
+  // Web tickets and votes are recorded by the checkout callback (which verifies the payment).
+  // USSD votes have no browser, so the webhook is what completes them.
+  if (event.event === 'charge.success' && event.data?.metadata?.type === 'ussd_vote') {
+    try {
+      const payment = await verifyPaystackPayment(event.data.reference);
+      const voteId = String(payment.metadata.vote_id || '');
+      const snap = voteId ? await getFirestore().collection('votes').doc(voteId).get() : null;
+      const pending = snap?.exists ? (snap.data() as any) : null;
+
+      if (!pending) {
+        console.warn('USSD payment with no pending vote:', payment.reference);
+      } else if (pending.status === 'pending_payment') {
+        assertPaymentCovers(payment, pending.eventId, pending.amount);
+        await applyVote({
+          eventId: pending.eventId,
+          categoryId: pending.categoryId,
+          nomineeId: pending.nomineeId,
+          qty: pending.quantity,
+          voterId: pending.voterId,
+          reference: payment.reference,
+          subtotal: pending.amount,
+          source: 'USSD',
+          voteId,
+        });
+      }
+    } catch (err) {
+      if (err instanceof HttpError && err.status === 409) {
+        // Already processed — Paystack retries webhooks, this is expected.
+      } else {
+        // e.g. voting closed between prompt and approval: needs a manual refund.
+        console.error('Failed to complete USSD vote from webhook:', err);
+      }
+    }
   }
 
-  res.send(200);
+  res.sendStatus(200);
 };
