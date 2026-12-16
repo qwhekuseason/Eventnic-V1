@@ -3,14 +3,15 @@ import { Link } from 'react-router-dom';
 
 export default function PricingEventnic() {
   return (
-    <div className="min-h-screen bg-background pt-[120px] pb-xxl">
-      <div className="max-w-container-max mx-auto px-margin">
+    <div className="min-h-screen bg-background pb-xxl">
+      <section className="hero-section relative overflow-hidden pt-[140px] pb-[80px] mb-xxl">
+        <div className="max-w-container-max mx-auto px-margin">
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center max-w-3xl mx-auto mb-xxl"
+          className="text-center max-w-3xl mx-auto"
         >
-          <span className="inline-block py-1 px-4 rounded-full bg-primary/10 text-primary text-sm font-bold uppercase tracking-wider mb-sm">
+          <span className="inline-block py-1 px-4 rounded-full bg-white/10 text-gold border border-white/15 text-sm font-bold uppercase tracking-wider mb-sm">
             Fair & Transparent
           </span>
           <h1 className="font-display text-[44px] md:text-[60px] leading-[1.1] text-on-surface tracking-tight mb-md">
@@ -20,6 +21,10 @@ export default function PricingEventnic() {
             Free events are always 100% free. For paid events and live voting, pay only when you make sales with <span className="text-primary font-bold">Instant Withdrawals</span>. Organizers can also choose whether to absorb the fee or pass it to attendees.
           </p>
         </motion.div>
+        </div>
+      </section>
+      <div className="max-w-container-max mx-auto px-margin">
+
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-xl max-w-6xl mx-auto">
           {/* Free Events */}

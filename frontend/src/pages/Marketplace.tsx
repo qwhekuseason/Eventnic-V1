@@ -1,9 +1,11 @@
+import { motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ListingCard from '../components/ListingCard';
 import { fetchApprovedListings, VENDOR_CATEGORIES, type VendorListing } from '../utils/marketplace';
 
 export default function Marketplace() {
+  const reduce = useReducedMotion();
   const [params, setParams] = useSearchParams();
   const category = params.get('category') || 'all';
   const [search, setSearch] = useState(params.get('q') || '');
@@ -99,7 +101,11 @@ export default function Marketplace() {
           <>
             <p className="text-[14px] text-on-surface-variant mb-md">{visible.length} {visible.length === 1 ? 'vendor' : 'vendors'}</p>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-lg">
-              {visible.map((l) => <ListingCard key={l.id} listing={l} />)}
+              {visible.map((l, i) => (
+                <motion.div key={l.id} initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: Math.min(i, 8) * 0.06, ease: 'easeOut' }}>
+                  <ListingCard listing={l} />
+                </motion.div>
+              ))}
             </div>
           </>
         )}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import EventCard, { EventCardSkeleton } from '../components/EventCard';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useEvents } from '../contexts/EventsContext';
 
 import { eventTypeIcon } from '../utils/eventTypes';
@@ -11,6 +11,7 @@ const FEATURED_CATEGORIES = ['Dinner', 'Wedding', 'Party', 'Concert', 'Conferenc
 
 
 export default function ExploreEventsEventnic() {
+  const reduce = useReducedMotion();
   const { getPublishedEvents, eventsLoaded } = useEvents();
   const [searchParams] = useSearchParams();
   const [query, setQuery] = useState(() => searchParams.get('q') || '');
@@ -123,8 +124,10 @@ export default function ExploreEventsEventnic() {
             </motion.div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-lg">
-              {filtered.map((event) => (
-                <EventCard key={event.id} event={event} />
+              {filtered.map((event, i) => (
+                <motion.div key={event.id} initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: Math.min(i, 8) * 0.06, ease: 'easeOut' }}>
+                  <EventCard event={event} />
+                </motion.div>
               ))}
             </div>
           )}

@@ -4,12 +4,13 @@ import { Link } from 'react-router-dom';
 
 export default function TicketingEventnic() {
   return (
-    <div className="min-h-screen bg-background pt-[120px] pb-xxl">
-      <div className="max-w-container-max mx-auto px-margin">
+    <div className="min-h-screen bg-background pb-xxl">
+      <section className="hero-section relative overflow-hidden pt-[140px] pb-[80px] mb-xxl">
+        <div className="max-w-container-max mx-auto px-margin">
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center max-w-3xl mx-auto mb-xxl"
+          className="text-center max-w-3xl mx-auto"
         >
           <h1 className="font-display text-[48px] md:text-[64px] leading-[1.1] text-on-surface tracking-tight mb-md">
             Seamless Ticketing for Modern Events
@@ -22,6 +23,10 @@ export default function TicketingEventnic() {
             <Link to="/contact" className="px-6 py-3 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors">Contact Sales</Link>
           </div>
         </motion.div>
+        </div>
+      </section>
+      <div className="max-w-container-max mx-auto px-margin">
+
         
         <div className="grid grid-cols-1 md:grid-cols-3 gap-lg max-w-5xl mx-auto">
           <div className="bg-surface border border-outline-variant p-xl rounded-2xl">

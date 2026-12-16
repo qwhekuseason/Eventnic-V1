@@ -37,14 +37,14 @@ const Footer = memo(function Footer() {
   };
 
   return (
-    <footer className="w-full relative bg-surface-container-low border-t border-outline-variant">
+    <footer className="w-full relative band-night on-night">
 
       <div className="max-w-container-max mx-auto px-margin pt-xxl pb-lg">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-xl mb-xxl">
           
           <div className="col-span-1 md:col-span-4 lg:col-span-5 flex flex-col gap-lg">
             <div>
-              <Logo variant="primary" />
+              <Logo variant="white" />
               <p className="text-secondary font-body-md mt-md max-w-[384px] leading-relaxed">
                 Your ultimate platform for seamless event management. From ticket sales and RSVPs to live voting and check-ins, we provide everything you need to make your event a success.
               </p>

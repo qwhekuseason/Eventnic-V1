@@ -7,7 +7,7 @@ export function ListingCover({ listing, className = '' }: { listing: Pick<Vendor
     return <img src={listing.images[0]} alt={listing.title} loading="lazy" className={`w-full h-full object-cover ${className}`} />;
   }
   return (
-    <div className={`w-full h-full bg-gradient-to-br from-primary-fixed to-surface-container flex items-center justify-center ${className}`} aria-hidden>
+    <div className={`w-full h-full bg-gradient-to-br from-[#f5b301]/30 to-[#5b3fd6]/20 flex items-center justify-center ${className}`} aria-hidden>
       <span className="material-symbols-outlined !text-[56px] text-primary/40">{categoryIcon(listing.category)}</span>
     </div>
   );

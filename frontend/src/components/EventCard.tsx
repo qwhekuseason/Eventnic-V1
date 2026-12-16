@@ -6,12 +6,11 @@ import { priceLabel, formatEventDate } from '../utils/eventFormat';
 
 /** Soft brand-adjacent gradients for events without a cover photo. Picked by title so it's stable. */
 const COVER_GRADIENTS = [
-  'from-violet-500 to-indigo-600',
-  'from-fuchsia-500 to-violet-600',
-  'from-sky-500 to-indigo-600',
-  'from-emerald-500 to-teal-600',
-  'from-amber-500 to-rose-500',
-  'from-rose-500 to-fuchsia-600',
+  'from-[#5b3fd6] to-[#140d33]',
+  'from-[#f5b301] to-[#e0482f]',
+  'from-[#0e8f5a] to-[#140d33]',
+  'from-[#e0482f] to-[#5b3fd6]',
+  'from-[#7c5cff] to-[#0e8f5a]',
 ];
 
 const pickGradient = (seed: string) => {
@@ -43,11 +42,11 @@ export default function EventCard({ event }: { event: EventRecord }) {
   return (
     <article
       onClick={() => navigate(`/event/${event.slug}`)}
-      className={`group bg-surface rounded-2xl overflow-hidden border border-outline-variant cursor-pointer flex flex-col h-full card-hover ${ended ? 'opacity-75' : ''}`}
+      className={`group bg-surface rounded-3xl overflow-hidden border border-outline-variant cursor-pointer flex flex-col h-full card-hover ${ended ? 'opacity-75' : ''}`}
     >
       <div className="aspect-[16/9] relative overflow-hidden bg-surface-container">
         <EventCover event={event} className={`transition-transform duration-500 group-hover:scale-[1.03] ${ended ? 'grayscale' : ''}`} />
-        <span className="absolute top-3 left-3 inline-flex items-center gap-1 bg-surface/95 text-on-surface px-2.5 py-1 rounded-lg text-[12px] font-semibold shadow-sm">
+        <span className="absolute top-3 left-3 inline-flex items-center gap-1 bg-white/95 text-[#16141f] px-2.5 py-1 rounded-full text-[12px] font-semibold shadow-sm">
           <span className="material-symbols-outlined !text-[14px] text-primary">{eventTypeIcon(event.category)}</span>
           {event.category || 'Event'}
         </span>

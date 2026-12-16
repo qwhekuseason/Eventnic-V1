@@ -84,7 +84,7 @@ function useNav(): { title: string; items: NavItem[] }[] {
 
 const itemClass = (isActive: boolean) =>
   `flex items-center gap-3 px-3 h-9 rounded-lg text-[14px] font-medium ${
-    isActive ? 'bg-surface text-on-surface shadow-xs border border-outline-variant' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-transparent'
+    isActive ? 'bg-primary text-on-primary shadow-sm border border-primary' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-transparent'
   }`;
 
 export default function DashboardShell({ children }: { children: ReactNode }) {
@@ -191,20 +191,21 @@ export function PageHeader({ title, description, actions, back }: { title: React
 /** KPI tile used on dashboard overviews. */
 export function StatCard({ label, value, icon, hint, tone = 'primary' }: { label: string; value: ReactNode; icon: string; hint?: ReactNode; tone?: 'primary' | 'emerald' | 'amber' | 'sky' }) {
   const tones = {
-    primary: 'bg-primary/10 text-primary',
-    emerald: 'bg-emerald-500/10 text-emerald-600',
-    amber: 'bg-amber-500/10 text-amber-600',
-    sky: 'bg-sky-500/10 text-sky-600',
+    primary: { tile: 'bg-primary text-white', bar: 'bg-primary' },
+    emerald: { tile: 'bg-kente-green text-white', bar: 'bg-kente-green' },
+    amber: { tile: 'bg-gold text-[#1a1208]', bar: 'bg-gold' },
+    sky: { tile: 'bg-clay text-white', bar: 'bg-clay' },
   };
   return (
-    <div className="bg-surface rounded-2xl border border-outline-variant p-lg">
+    <div className="relative overflow-hidden bg-surface rounded-3xl border border-outline-variant p-lg">
+      <span className={`absolute left-0 top-0 h-1 w-full ${tones[tone].bar}`} aria-hidden />
       <div className="flex items-center justify-between">
         <p className="text-[14px] font-medium text-on-surface-variant">{label}</p>
-        <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${tones[tone]}`}>
+        <span className={`w-10 h-10 rounded-2xl flex items-center justify-center shadow-sm ${tones[tone].tile}`}>
           <span className="material-symbols-outlined !text-[20px]">{icon}</span>
         </span>
       </div>
-      <p className="text-[28px] font-bold text-on-surface mt-2 leading-tight tabular-nums">{value}</p>
+      <p className="text-[30px] font-extrabold tracking-[-0.02em] text-on-surface mt-2 leading-tight tabular-nums">{value}</p>
       {hint && <div className="text-[13px] text-on-surface-variant mt-1">{hint}</div>}
     </div>
   );
