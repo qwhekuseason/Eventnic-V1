@@ -14,7 +14,7 @@ export default function ExploreEventsEventnic() {
   const { getPublishedEvents, eventsLoaded } = useEvents();
   const [searchParams] = useSearchParams();
   const [query, setQuery] = useState(() => searchParams.get('q') || '');
-  const [category, setCategory] = useState('All');
+  const [category, setCategory] = useState(() => searchParams.get('category') || 'All'); // homepage tiles link here with ?category=
   const [showPast, setShowPast] = useState(false);
 
   const all = getPublishedEvents();
