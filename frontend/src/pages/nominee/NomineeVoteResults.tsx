@@ -28,11 +28,11 @@ export default function NomineeVoteResults() {
               <Link to="/nominee" className="text-secondary hover:text-primary transition-colors">
                 <span className="material-symbols-outlined text-[20px]">arrow_back</span>
               </Link>
-              <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface leading-tight">Voting Results</h1>
+              <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Voting Results</h1>
             </div>
             <p className="text-secondary font-body-lg">Track your performance across all nominated categories.</p>
           </div>
-          <button onClick={exportReport} disabled={!results.length} className="disabled:opacity-50 disabled:cursor-not-allowed bg-primary text-white font-bold px-lg py-sm hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-md flex items-center gap-xs">
+          <button onClick={exportReport} disabled={!results.length} className="disabled:opacity-50 disabled:cursor-not-allowed bg-primary text-white font-bold px-lg py-sm rounded-full hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-md flex items-center gap-xs">
             <span className="material-symbols-outlined text-[18px]">download</span> Export Report
           </button>
         </div>
@@ -52,7 +52,7 @@ export default function NomineeVoteResults() {
                     <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
                     <div className="font-body-sm uppercase tracking-widest font-bold mb-xs opacity-80">Current Rank</div>
                     <div className="font-display text-[72px] leading-none mb-xs">#{result.rank}</div>
-                    <div className="text-sm bg-white/20 px-sm py-xs">Out of {result.totalNominees}</div>
+                    <div className="text-sm bg-white/20 px-sm py-xs rounded-full">Out of {result.totalNominees}</div>
                   </div>
 
                   <div className="p-xl flex-1 flex flex-col justify-center">

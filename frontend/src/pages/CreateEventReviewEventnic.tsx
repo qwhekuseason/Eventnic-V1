@@ -60,7 +60,7 @@ export default function CreateEventReviewEventnic() {
         </div>
 
         <div className="mb-xl">
-          <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface mb-sm">Review Your Event</h1>
+          <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface mb-sm">Review Your Event</h1>
           <p className="font-body-md text-body-md text-on-surface-variant">Check all details before submitting. Your event goes live once an admin approves it.</p>
         </div>
 
@@ -83,7 +83,7 @@ export default function CreateEventReviewEventnic() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
                   <div>
                     <label className="block font-label-sm text-on-surface-variant uppercase tracking-wider mb-xs">Category</label>
-                    <span className="inline-flex items-center px-md py-xs bg-secondary-fixed text-on-secondary-fixed font-label-sm capitalize">{draft.category || '—'}</span>
+                    <span className="inline-flex items-center px-md py-xs bg-secondary-fixed text-on-secondary-fixed font-label-sm rounded-full capitalize">{draft.category || '—'}</span>
                   </div>
                   <div>
                     <label className="block font-label-sm text-on-surface-variant uppercase tracking-wider mb-xs">Date &amp; Location</label>
@@ -154,11 +154,11 @@ export default function CreateEventReviewEventnic() {
               <div className="mt-md pt-md border-t border-outline-variant/60 flex flex-wrap items-center justify-between gap-sm text-xs">
                 <span className="text-secondary font-medium">Platform Fee Responsibility:</span>
                 {draft.feeBearer === 'organizer' ? (
-                  <span className="inline-flex items-center gap-1 px-3 py-1 font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
+                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
                     <span className="material-symbols-outlined text-[14px]">shield</span> Absorbed by Organizer (Attendee pays exact face value)
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-3 py-1 font-bold bg-primary/10 text-primary border border-primary/20">
+                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full font-bold bg-primary/10 text-primary border border-primary/20">
                     <span className="material-symbols-outlined text-[14px]">payments</span> Passed to Attendee (2.5% service fee added at checkout)
                   </span>
                 )}

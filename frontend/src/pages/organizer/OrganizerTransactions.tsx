@@ -56,7 +56,7 @@ export default function OrganizerTransactions() {
       <div className="max-w-container-max mx-auto">
         <div className="flex justify-between items-center mb-xl">
           <div>
-            <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface leading-tight">Event Transactions</h1>
+            <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Event Transactions</h1>
             <p className="text-secondary">View ticket purchases for your events.</p>
           </div>
           <Link to="/dashboard" className="text-primary font-bold hover:underline">Back to Dashboard</Link>

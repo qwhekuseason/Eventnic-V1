@@ -5,10 +5,12 @@ export default function RefundPolicyEventnic() {
     <main className="bg-background min-h-screen">
       {/* Hero */}
       <section className="relative pt-[160px] pb-[60px] overflow-hidden hero-section">
-        <div className="max-w-container-max mx-auto px-margin relative z-10">
+        <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0 pointer-events-none">
+          <div className="absolute -top-[20%] left-[20%] w-[500px] h-[500px] rounded-full bg-primary/15 blur-[120px]" />
+        </div>
+        <div className="max-w-container-max mx-auto px-margin relative z-10 text-center">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-            <p className="eyebrow mb-lg">Policies</p>
-            <h1 className="display-lg text-on-surface mb-md">Refund Policy</h1>
+            <h1 className="font-display text-[48px] text-on-surface tracking-tight mb-md">Refund Policy</h1>
             <p className="text-on-surface-variant font-body-md">Last updated: January 1, 2026</p>
           </motion.div>
         </div>

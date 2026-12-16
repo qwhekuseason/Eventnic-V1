@@ -89,7 +89,7 @@ export default function AdminTransactions() {
                 Admin Hub
               </Link>
             </div>
-            <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface leading-tight">Global Transactions</h1>
+            <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Global Transactions</h1>
             <p className="text-secondary font-body-md mt-0.5">Platform-wide financial audit logs and sales receipts.</p>
           </div>
 
@@ -201,7 +201,7 @@ export default function AdminTransactions() {
                           </span>
                         </td>
                         <td className="px-lg py-md">
-                          <span className="px-2.5 py-1 text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
+                          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
                             {tx.status || 'PAID'}
                           </span>
                         </td>

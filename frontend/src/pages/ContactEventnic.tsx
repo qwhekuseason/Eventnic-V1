@@ -44,13 +44,16 @@ export default function ContactEventnic() {
     <main className="bg-background min-h-screen">
       {/* Hero */}
       <section className="relative pt-[160px] pb-[80px] overflow-hidden hero-section">
-        <div className="max-w-container-max mx-auto px-margin relative z-10">
+        <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0 pointer-events-none">
+          <div className="absolute -top-[20%] left-[20%] w-[500px] h-[500px] rounded-full bg-tertiary/10 blur-[120px]" />
+          <div className="absolute bottom-[-10%] -right-[5%] w-[400px] h-[400px] rounded-full bg-primary/10 blur-[100px]" />
+        </div>
+        <div className="max-w-container-max mx-auto px-margin relative z-10 text-center">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <p className="eyebrow mb-lg">Contact</p>
-            <h1 className="display-lg text-on-surface mb-md">
-              Let's build your next event together.
+            <h1 className="font-display text-[48px] md:text-[64px] leading-[1.1] text-on-surface tracking-tight mb-md">
+              Let's build your <span className="text-primary">next event</span> together.
             </h1>
-            <p className="font-body-lg text-[18px] text-on-surface-variant max-w-[512px]">
+            <p className="font-body-lg text-[18px] text-on-surface-variant max-w-[512px] mx-auto">
               Have a question, feedback, or need help? We'd love to hear from you.
             </p>
           </motion.div>

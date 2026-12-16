@@ -74,7 +74,7 @@ export default function AdminUserManagement() {
               <Link to="/admin" className="text-secondary hover:text-primary transition-colors">
                 <span className="material-symbols-outlined text-[20px]">arrow_back</span>
               </Link>
-              <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface leading-tight">User Management</h1>
+              <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">User Management</h1>
             </div>
             <p className="text-secondary font-body-lg">Manage platform users, roles, and permissions.</p>
           </div>
@@ -92,7 +92,7 @@ export default function AdminUserManagement() {
               className="w-full pl-10 pr-4 py-[10px] rounded-xl border border-outline-variant bg-surface text-on-surface font-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             />
           </div>
-          <select value={filter} onChange={(e) => setFilter(e.target.value)} className="bg-surface border border-outline-variant px-lg py-xs text-on-surface font-body-sm focus:outline-none focus:border-primary">
+          <select value={filter} onChange={(e) => setFilter(e.target.value)} className="bg-surface border border-outline-variant rounded-full px-lg py-xs text-on-surface font-body-sm focus:outline-none focus:border-primary">
             <option value="all">All Roles &amp; Statuses</option>
             <option value="PENDING">Pending Verification</option>
             <option value="ORGANIZER">Organizers</option>
@@ -130,19 +130,19 @@ export default function AdminUserManagement() {
                       </div>
                     </td>
                     <td className="px-lg py-md">
-                      <span className={`px-sm py-xs font-label-sm text-xs font-bold ${u.role === 'ORGANIZER' ? 'bg-blue-100 text-primary border border-primary/30' : u.role === 'ADMIN' ? 'bg-amber-100 text-amber-600 dark:text-amber-400 border border-amber-500/30' : 'bg-purple-100 text-purple-700 border border-purple-200'}`}>
+                      <span className={`px-sm py-xs rounded-full font-label-sm text-xs font-bold ${u.role === 'ORGANIZER' ? 'bg-blue-100 text-primary border border-primary/30' : u.role === 'ADMIN' ? 'bg-amber-100 text-amber-600 dark:text-amber-400 border border-amber-500/30' : 'bg-purple-100 text-purple-700 border border-purple-200'}`}>
                         {u.role || 'VOTER'}
                       </span>
                     </td>
                     <td className="px-lg py-md">
-                      <span className={`px-sm py-xs font-label-sm text-xs font-bold ${(!u.status || u.status === 'active') ? 'bg-green-100 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30' : 'bg-red-100 text-on-error-container border border-error/30'}`}>
+                      <span className={`px-sm py-xs rounded-full font-label-sm text-xs font-bold ${(!u.status || u.status === 'active') ? 'bg-green-100 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30' : 'bg-red-100 text-on-error-container border border-error/30'}`}>
                         {u.status || 'active'}
                       </span>
                     </td>
                     <td className="px-xl py-md">
                       {u.role === 'ORGANIZER' && (
                         <div className="flex flex-col gap-1">
-                          <span className={`inline-flex items-center px-2.5 py-0.5 text-xs font-medium ${
+                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                             u.verificationStatus === 'VERIFIED' ? 'bg-emerald-100 text-emerald-800' :
                             u.verificationStatus === 'REJECTED' ? 'bg-red-100 text-red-800' :
                             'bg-amber-100 text-amber-800'
@@ -162,8 +162,8 @@ export default function AdminUserManagement() {
                       <div className="flex items-center justify-end gap-xs">
                         {u.role === 'ORGANIZER' && u.verificationStatus === 'PENDING' && (
                           <>
-                            <button onClick={() => updateVerification(u, 'VERIFIED')} className="text-emerald-600 hover:text-emerald-900 bg-emerald-500/10 px-3 py-1 font-label-md transition-colors">Approve</button>
-                            <button onClick={() => updateVerification(u, 'REJECTED')} className="text-error hover:text-red-900 bg-error-container px-3 py-1 font-label-md transition-colors">Reject</button>
+                            <button onClick={() => updateVerification(u, 'VERIFIED')} className="text-emerald-600 hover:text-emerald-900 bg-emerald-500/10 px-3 py-1 rounded-full font-label-md transition-colors">Approve</button>
+                            <button onClick={() => updateVerification(u, 'REJECTED')} className="text-error hover:text-red-900 bg-error-container px-3 py-1 rounded-full font-label-md transition-colors">Reject</button>
                           </>
                         )}
                         <button onClick={() => toggleStatus(u)} className={`${u.status === 'suspended' ? 'text-emerald-600 hover:text-emerald-900' : 'text-error hover:text-red-900'} font-label-md ml-4 transition-colors`}>

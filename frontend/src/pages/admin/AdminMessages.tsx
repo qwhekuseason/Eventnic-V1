@@ -63,20 +63,20 @@ export default function AdminMessages() {
         <Link to="/admin" className="text-secondary hover:text-primary text-sm font-bold flex items-center gap-xs mb-md">
           <span className="material-symbols-outlined text-[18px]">arrow_back</span> Admin Dashboard
         </Link>
-        <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface leading-tight mb-lg">Inbox</h1>
+        <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight mb-lg">Inbox</h1>
 
         <div className="flex gap-sm mb-lg">
           {(['messages', 'subscribers'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`px-lg py-sm font-bold text-sm border transition-colors ${tab === t ? 'bg-primary text-white border-primary' : 'bg-surface text-secondary border-outline-variant hover:text-on-surface'}`}
+              className={`px-lg py-sm rounded-full font-bold text-sm border transition-colors ${tab === t ? 'bg-primary text-white border-primary' : 'bg-surface text-secondary border-outline-variant hover:text-on-surface'}`}
             >
               {t === 'messages' ? `Contact Messages${unread ? ` (${unread} new)` : ''}` : `Newsletter (${subscribers.length})`}
             </button>
           ))}
           {tab === 'subscribers' && subscribers.length > 0 && (
-            <button onClick={exportSubscribers} className="ml-auto px-lg py-sm font-bold text-sm border border-outline-variant bg-surface hover:bg-surface-container-low flex items-center gap-xs">
+            <button onClick={exportSubscribers} className="ml-auto px-lg py-sm rounded-full font-bold text-sm border border-outline-variant bg-surface hover:bg-surface-container-low flex items-center gap-xs">
               <span className="material-symbols-outlined text-[18px]">download</span> Export CSV
             </button>
           )}
@@ -98,7 +98,7 @@ export default function AdminMessages() {
                   <summary className="cursor-pointer flex flex-wrap items-center gap-sm">
                     {m.status === 'new' && <span className="w-2 h-2 rounded-full bg-primary" />}
                     <span className="font-bold text-on-surface">{[m.firstName, m.lastName].filter(Boolean).join(' ') || m.email}</span>
-                    <span className="text-xs px-2 py-0.5 bg-primary/10 text-primary font-bold">{m.subject || 'General Inquiry'}</span>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold">{m.subject || 'General Inquiry'}</span>
                     <span className="text-xs text-secondary ml-auto">{new Date(m.createdAt).toLocaleString()}</span>
                   </summary>
                   <p className="mt-md whitespace-pre-wrap text-on-surface">{m.message}</p>

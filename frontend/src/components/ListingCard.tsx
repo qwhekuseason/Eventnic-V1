@@ -7,7 +7,7 @@ export function ListingCover({ listing, className = '' }: { listing: Pick<Vendor
     return <img src={listing.images[0]} alt={listing.title} loading="lazy" className={`w-full h-full object-cover ${className}`} />;
   }
   return (
-    <div className={`w-full h-full bg-sand flex items-center justify-center ${className}`} aria-hidden>
+    <div className={`w-full h-full bg-gradient-to-br from-primary-fixed to-surface-container flex items-center justify-center ${className}`} aria-hidden>
       <span className="material-symbols-outlined !text-[56px] text-primary/40">{categoryIcon(listing.category)}</span>
     </div>
   );
@@ -15,22 +15,24 @@ export function ListingCover({ listing, className = '' }: { listing: Pick<Vendor
 
 export default function ListingCard({ listing }: { listing: VendorListing }) {
   return (
-    <Link to={`/marketplace/${listing.id}`} className="group flex flex-col">
+    <Link to={`/marketplace/${listing.id}`} className="group bg-surface rounded-2xl border border-outline-variant overflow-hidden flex flex-col card-hover">
       <div className="aspect-[4/3] relative overflow-hidden bg-surface-container">
-        <ListingCover listing={listing} className="transition-transform duration-700 group-hover:scale-[1.04]" />
-        <span className="absolute top-3 left-3 bg-background text-on-surface px-2 py-1 text-[10px] font-bold uppercase tracking-[0.14em]">
+        <ListingCover listing={listing} className="transition-transform duration-500 group-hover:scale-[1.03]" />
+        <span className="absolute top-3 left-3 inline-flex items-center gap-1 bg-surface/95 text-on-surface px-2.5 py-1 rounded-lg text-[12px] font-semibold shadow-sm">
+          <span className="material-symbols-outlined !text-[14px] text-primary">{categoryIcon(listing.category)}</span>
           {categoryLabel(listing.category)}
         </span>
       </div>
-      <div className="pt-3 pb-3 border-b border-outline-variant">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="text-[18px] leading-tight font-bold tracking-[-0.02em] text-on-surface line-clamp-2">{listing.title}</h3>
-          <span className="material-symbols-outlined !text-[18px] text-primary mt-0.5 transition-transform group-hover:translate-x-1" aria-hidden>arrow_forward</span>
+      <div className="p-md flex flex-col gap-1 flex-1">
+        <h3 className="text-[17px] font-bold text-on-surface leading-snug line-clamp-2 group-hover:text-primary">{listing.title}</h3>
+        <p className="text-[14px] text-on-surface-variant truncate">{listing.businessName}</p>
+        <div className="mt-auto pt-3 flex items-center justify-between gap-md text-[13px]">
+          <span className="text-on-surface-variant flex items-center gap-1 min-w-0">
+            <span className="material-symbols-outlined !text-[16px] shrink-0">location_on</span>
+            <span className="truncate">{listing.location || 'Ghana'}</span>
+          </span>
+          <span className="font-semibold text-on-surface shrink-0">{priceText(listing.priceFrom)}</span>
         </div>
-        <p className="mt-1 text-[13px] text-on-surface-variant truncate">
-          {listing.businessName}<span className="mx-1.5" aria-hidden>·</span>{listing.location || 'Ghana'}
-        </p>
-        <p className="mt-0.5 text-[13px] font-semibold text-on-surface">{priceText(listing.priceFrom)}</p>
       </div>
     </Link>
   );

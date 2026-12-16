@@ -7,7 +7,7 @@ export default function SettingsEventnic() {
   return (
     <main className="max-w-container-max mx-auto px-margin py-xxl">
       <div className="mb-xxl">
-        <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface mb-sm">Settings</h1>
+        <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface mb-sm">Settings</h1>
         <p className="font-body-md text-body-md text-secondary">Manage your account settings and system preferences in one place.</p>
       </div>
 
@@ -73,10 +73,10 @@ export default function SettingsEventnic() {
             </div>
 
             <div className="mt-xl flex flex-col sm:flex-row gap-md">
-              <Link to="/settings/payout" className="inline-flex items-center justify-center gap-xs w-full sm:w-auto px-xl py-md bg-primary text-white font-semibold hover:bg-primary/90 transition-all">
+              <Link to="/settings/payout" className="inline-flex items-center justify-center gap-xs w-full sm:w-auto px-xl py-md rounded-full bg-primary text-white font-semibold hover:bg-primary/90 transition-all">
                 Manage payout & system settings
               </Link>
-              <Link to="/help" className="inline-flex items-center justify-center gap-xs w-full sm:w-auto px-xl py-md border border-outline-variant text-on-surface font-semibold hover:bg-surface-container-high transition-all">
+              <Link to="/help" className="inline-flex items-center justify-center gap-xs w-full sm:w-auto px-xl py-md rounded-full border border-outline-variant text-on-surface font-semibold hover:bg-surface-container-high transition-all">
                 Account help
               </Link>
             </div>
@@ -89,9 +89,9 @@ export default function SettingsEventnic() {
                 <p className="font-body-sm text-secondary">Review system controls for your account role and platform operations.</p>
               </div>
               {user?.role === 'ADMIN' ? (
-                <span className=" bg-primary/10 px-md py-xs text-primary font-medium">Admin access</span>
+                <span className="rounded-full bg-primary/10 px-md py-xs text-primary font-medium">Admin access</span>
               ) : (
-                <span className=" bg-surface-container-high px-md py-xs text-on-surface-variant font-medium">User settings</span>
+                <span className="rounded-full bg-surface-container-high px-md py-xs text-on-surface-variant font-medium">User settings</span>
               )}
             </div>
 

@@ -128,7 +128,7 @@ export default function OrganizerEmailBroadcasts() {
               <Link to="/dashboard" className="text-secondary hover:text-primary transition-colors">
                 <span className="material-symbols-outlined text-[20px]">arrow_back</span>
               </Link>
-              <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface leading-tight">Attendee Broadcasts</h1>
+              <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Attendee Broadcasts</h1>
             </div>
             <p className="text-secondary font-body-lg">
               Reach students and attendees instantly via WhatsApp, SMS, or Email.
@@ -279,7 +279,7 @@ export default function OrganizerEmailBroadcasts() {
                   <button 
                     type="submit" 
                     disabled={isSending}
-                    className="w-full sm:w-auto bg-primary text-white font-bold px-xl py-md shadow-md hover:bg-primary-container hover:text-on-primary-container transition-colors flex items-center justify-center gap-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full sm:w-auto bg-primary text-white font-bold px-xl py-md rounded-full shadow-md hover:bg-primary-container hover:text-on-primary-container transition-colors flex items-center justify-center gap-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isSending ? (
                       <>

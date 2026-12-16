@@ -90,18 +90,18 @@ export default function NomineeDashboard() {
       <div className="max-w-container-max mx-auto">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-xl gap-md">
           <div>
-            <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface leading-tight">Nominee Dashboard</h1>
+            <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Nominee Dashboard</h1>
             <p className="text-secondary font-body-lg">Manage your campaign, {user?.name}.</p>
           </div>
           <div className="flex gap-sm flex-wrap">
-            <Link to="/nominee/results" className="bg-surface border border-outline-variant text-on-surface font-bold px-lg py-sm hover:bg-surface-container-low transition-colors shadow-sm flex items-center gap-xs">
+            <Link to="/nominee/results" className="bg-surface border border-outline-variant text-on-surface font-bold px-lg py-sm rounded-full hover:bg-surface-container-low transition-colors shadow-sm flex items-center gap-xs">
               <span className="material-symbols-outlined text-[18px]">bar_chart</span> View Results
             </Link>
             <button
               disabled={!standings.length}
               onClick={() => standings[0] && shareLink(voteLink(standings[0]), `${user?.name} — ${standings[0].category}`)}
               title={standings.length ? 'Share your voting link' : 'You need a nomination before you can share'}
-              className="disabled:opacity-50 disabled:cursor-not-allowed bg-primary text-white font-bold px-lg py-sm hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-md flex items-center gap-xs">
+              className="disabled:opacity-50 disabled:cursor-not-allowed bg-primary text-white font-bold px-lg py-sm rounded-full hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-md flex items-center gap-xs">
               <span className="material-symbols-outlined text-[18px]">share</span> Share Campaign
             </button>
           </div>
@@ -114,7 +114,7 @@ export default function NomineeDashboard() {
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
               <h2 className="font-body-md uppercase tracking-wider mb-sm font-bold text-white/80">Total Votes</h2>
               <div className="font-display text-[64px] leading-none mb-xs">{totalVotes.toLocaleString()}</div>
-              <div className="font-body-sm bg-white/20 inline-block px-sm py-xs">
+              <div className="font-body-sm bg-white/20 inline-block px-sm py-xs rounded-full">
                 {bestRank ? `Best rank: #${bestRank}` : 'No nominations yet'}
               </div>
             </div>
@@ -132,7 +132,7 @@ export default function NomineeDashboard() {
                         <div className="text-secondary text-xs">{s.eventTitle}</div>
                       </div>
                       <div className="flex items-center gap-xs">
-                        <span className={`text-xs font-bold px-sm py-xs ${s.rank === 1 ? 'bg-emerald-100 text-emerald-700' : 'bg-secondary-container text-on-secondary-container'}`}>#{s.rank} of {s.totalNominees}</span>
+                        <span className={`text-xs font-bold px-sm py-xs rounded-full ${s.rank === 1 ? 'bg-emerald-100 text-emerald-700' : 'bg-secondary-container text-on-secondary-container'}`}>#{s.rank} of {s.totalNominees}</span>
                         <button onClick={() => shareLink(voteLink(s), `${user?.name} — ${s.category}`)} title="Copy voting link" className="text-secondary hover:text-primary">
                           <span className="material-symbols-outlined text-[18px]">link</span>
                         </button>
@@ -157,7 +157,7 @@ export default function NomineeDashboard() {
                   <h3 className="font-bold text-on-surface text-lg">{user?.name}</h3>
                   <p className="text-secondary font-body-sm mb-md">{user?.email}</p>
                   <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={handlePhoto} />
-                  <button onClick={() => fileInput.current?.click()} className="text-primary font-bold font-label-md border border-primary px-md py-sm hover:bg-primary-container">
+                  <button onClick={() => fileInput.current?.click()} className="text-primary font-bold font-label-md border border-primary px-md py-sm rounded-full hover:bg-primary-container">
                     {photo ? 'Change Photo' : 'Upload Photo'}
                   </button>
                   {photoChanged && <p className="text-xs text-secondary mt-xs">Click Save Profile to publish your new photo.</p>}
@@ -183,7 +183,7 @@ export default function NomineeDashboard() {
                 </div>
 
                 <div className="pt-sm">
-                  <button onClick={handleSave} disabled={saving} className="bg-primary text-white font-bold px-xl py-sm shadow-md hover:scale-105 transition-transform w-full sm:w-auto disabled:opacity-60 disabled:hover:scale-100">
+                  <button onClick={handleSave} disabled={saving} className="bg-primary text-white font-bold px-xl py-sm rounded-full shadow-md hover:scale-105 transition-transform w-full sm:w-auto disabled:opacity-60 disabled:hover:scale-100">
                     {saving ? 'Saving…' : 'Save Profile'}
                   </button>
                 </div>

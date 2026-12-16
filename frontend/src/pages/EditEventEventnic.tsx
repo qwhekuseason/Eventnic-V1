@@ -74,7 +74,7 @@ export default function EditEventEventnic() {
           <Link to="/event-analytics" className="text-secondary hover:text-primary transition-colors flex items-center justify-center w-10 h-10 rounded-full bg-surface-variant">
             <span className="material-symbols-outlined">arrow_back</span>
           </Link>
-          <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface leading-tight">Edit Event</h1>
+          <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Edit Event</h1>
         </div>
 
         <form onSubmit={handleSave} className="flex flex-col gap-lg">

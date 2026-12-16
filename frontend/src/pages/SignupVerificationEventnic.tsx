@@ -39,7 +39,7 @@ export default function SignupVerificationEventnic() {
         <div className="max-w-[448px] rounded-3xl border border-outline-variant bg-surface p-10 shadow-lg">
           <h1 className="font-display text-2xl text-on-surface mb-4">Continue Signup</h1>
           <p className="text-secondary mb-6">Please sign in again or start your signup to continue verification.</p>
-          <Link to="/signup" className="inline-flex px-6 py-3 bg-primary text-white font-semibold hover:bg-primary-container transition-colors">Start signup</Link>
+          <Link to="/signup" className="inline-flex px-6 py-3 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors">Start signup</Link>
         </div>
       </div>
     );
@@ -153,7 +153,7 @@ export default function SignupVerificationEventnic() {
               <div>
                 <label htmlFor="verificationDocument" className="block text-sm font-medium text-on-surface">Proof of event / ID Document</label>
                 <div className="mt-1">
-                  <input id="verificationDocument" name="verificationDocument" type="file" accept="image/*,application/pdf" onChange={(e) => setVerificationFile(e.target.files ? e.target.files[0] : null)} className="block w-full text-sm text-secondary file:mr-4 file:py-2 file:px-4 file: file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-white" />
+                  <input id="verificationDocument" name="verificationDocument" type="file" accept="image/*,application/pdf" onChange={(e) => setVerificationFile(e.target.files ? e.target.files[0] : null)} className="block w-full text-sm text-secondary file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-white" />
                 </div>
                 <p className="mt-2 text-xs text-secondary">Upload a document or proof image for admin review.</p>
               </div>

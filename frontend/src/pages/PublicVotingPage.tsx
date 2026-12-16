@@ -19,7 +19,7 @@ function NomineeCard({ nominee, rank, share, closed, onVote }: { nominee: Nomine
         <div className="w-16 h-16 rounded-2xl overflow-hidden bg-primary/10 text-primary flex items-center justify-center text-[22px] font-bold">
           {nominee.imageUrl ? <img src={nominee.imageUrl} alt={nominee.name} className="w-full h-full object-cover" loading="lazy" /> : nominee.name.charAt(0)}
         </div>
-        <span className={`absolute -top-1.5 -left-1.5 min-w-6 h-6 px-1 text-[12px] font-bold flex items-center justify-center ring-2 ring-surface ${leader ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-on-surface'}`}>
+        <span className={`absolute -top-1.5 -left-1.5 min-w-6 h-6 px-1 rounded-full text-[12px] font-bold flex items-center justify-center ring-2 ring-surface ${leader ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-on-surface'}`}>
           {rank}
         </span>
       </div>
@@ -104,7 +104,7 @@ export default function PublicVotingPage() {
                   {votePrice > 0 ? `${money(votePrice)} per vote` : 'Free voting'}
                 </span>
               </div>
-              <h1 className="text-[30px] sm:text-[40px] font-extrabold text-on-surface leading-[1.02] tracking-[-0.035em]">{event.title}</h1>
+              <h1 className="text-[30px] sm:text-[40px] font-extrabold text-on-surface leading-tight">{event.title}</h1>
               <p className="text-on-surface-variant mt-1">
                 {categories.length} {categories.length === 1 ? 'category' : 'categories'} · {totalVotes.toLocaleString()} votes cast
               </p>

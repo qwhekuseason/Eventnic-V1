@@ -188,7 +188,7 @@ export default function OrganizerTeamManager() {
         <button
           type="button"
           onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-xs bg-primary text-white px-lg py-sm font-bold shadow-md hover:brightness-110 active:scale-95 transition-all text-sm shrink-0"
+          className="flex items-center gap-xs bg-primary text-white px-lg py-sm rounded-full font-bold shadow-md hover:brightness-110 active:scale-95 transition-all text-sm shrink-0"
         >
           <span className="material-symbols-outlined text-[18px]">person_add</span>
           Add Sub-Admin
@@ -253,7 +253,7 @@ export default function OrganizerTeamManager() {
                   </div>
 
                   <div className="mb-sm">
-                    <span className={`inline-block px-sm py-0.5 text-xs font-bold border ${roleMeta.badgeColor}`}>
+                    <span className={`inline-block px-sm py-0.5 rounded-full text-xs font-bold border ${roleMeta.badgeColor}`}>
                       {roleMeta.label}
                     </span>
                   </div>
@@ -348,14 +348,14 @@ export default function OrganizerTeamManager() {
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-lg py-sm border border-outline-variant text-secondary text-sm font-bold hover:bg-surface-container"
+                  className="px-lg py-sm rounded-full border border-outline-variant text-secondary text-sm font-bold hover:bg-surface-container"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-xl py-sm bg-primary text-white text-sm font-bold shadow-md hover:brightness-110 disabled:opacity-50 flex items-center gap-xs"
+                  className="px-xl py-sm rounded-full bg-primary text-white text-sm font-bold shadow-md hover:brightness-110 disabled:opacity-50 flex items-center gap-xs"
                 >
                   {saving ? 'Adding...' : 'Add Sub-Admin'}
                 </button>

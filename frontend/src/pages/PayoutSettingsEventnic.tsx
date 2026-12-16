@@ -244,7 +244,7 @@ export default function PayoutSettingsEventnic() {
   if (!user) {
     return (
       <main className="max-w-container-max mx-auto px-margin pt-lg md:pt-xl pb-xxl text-center min-h-[60vh] flex flex-col items-center justify-center">
-        <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface leading-tight mb-sm">Not Signed In</h1>
+        <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight mb-sm">Not Signed In</h1>
         <p className="text-secondary max-w-[28rem] mx-auto mb-xl">Please sign in to access your financial and payout settings.</p>
         <Link to="/login" className="bg-primary text-white px-xl py-md rounded-xl font-bold">Sign In</Link>
       </main>
@@ -261,7 +261,7 @@ export default function PayoutSettingsEventnic() {
           <div>
             <div className="flex items-center gap-xs">
               <span className="material-symbols-outlined text-primary text-[28px]">account_balance_wallet</span>
-              <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface leading-tight">Financial &amp; Payouts</h1>
+              <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Financial &amp; Payouts</h1>
             </div>
             <p className="font-body-md text-secondary mt-1">
               Configure settlement channels (MoMo / Bank), submit payouts, and track disbursements.
@@ -344,11 +344,11 @@ export default function PayoutSettingsEventnic() {
                   <p className="text-secondary text-sm">Where should Eventnic transfer your ticket &amp; vote revenues?</p>
                 </div>
                 {hasPayoutConfigured ? (
-                  <span className="px-3 py-1 text-xs font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 flex items-center gap-1">
+                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 flex items-center gap-1">
                     <span className="material-symbols-outlined text-[14px]">check_circle</span> Active
                   </span>
                 ) : (
-                  <span className="px-3 py-1 text-xs font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20 flex items-center gap-1">
+                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20 flex items-center gap-1">
                     <span className="material-symbols-outlined text-[14px]">warning</span> Not Configured
                   </span>
                 )}
@@ -614,7 +614,7 @@ export default function PayoutSettingsEventnic() {
                               {req.payoutMethod ? `${req.payoutMethod.type === 'momo' ? req.payoutMethod.momoProvider : req.payoutMethod.bankName} - ${req.payoutMethod.accountNumber}` : 'Standard Account'}
                             </td>
                             <td className="px-lg py-md">
-                              <span className={`px-2.5 py-1 text-xs font-bold ${
+                              <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
                                 req.status === 'APPROVED' ? 'bg-emerald-500/10 text-emerald-600' : req.status === 'REJECTED' ? 'bg-error/10 text-error' : 'bg-amber-500/10 text-amber-600'
                               }`}>
                                 {req.status}
@@ -653,7 +653,7 @@ export default function PayoutSettingsEventnic() {
                             <td className="px-lg py-md text-xs text-secondary">{new Date(req.requestedAt).toLocaleString()}</td>
                             <td className="px-lg py-md font-bold text-sm text-on-surface">{formatCurrency(req.amount)}</td>
                             <td className="px-lg py-md">
-                              <span className={`px-2.5 py-1 text-xs font-bold ${
+                              <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
                                 req.status === 'APPROVED' ? 'bg-emerald-500/10 text-emerald-600' : req.status === 'REJECTED' ? 'bg-error/10 text-error' : 'bg-amber-500/10 text-amber-600'
                               }`}>
                                 {req.status}

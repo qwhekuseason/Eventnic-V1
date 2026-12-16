@@ -142,7 +142,7 @@ export default function VendorListingPage() {
                 <span className="material-symbols-outlined !text-[16px]">{categoryIcon(listing.category)}</span>
                 {categoryLabel(listing.category)}
               </p>
-              <h1 className="text-[28px] sm:text-[36px] font-extrabold text-on-surface leading-[1.02] tracking-[-0.035em]">{listing.title}</h1>
+              <h1 className="text-[28px] sm:text-[36px] font-extrabold text-on-surface leading-tight">{listing.title}</h1>
               <p className="text-on-surface-variant mt-1 flex flex-wrap items-center gap-x-md gap-y-1">
                 <span className="font-semibold text-on-surface">{listing.businessName}</span>
                 <span className="inline-flex items-center gap-1"><span className="material-symbols-outlined !text-[18px]">location_on</span>{listing.location}</span>

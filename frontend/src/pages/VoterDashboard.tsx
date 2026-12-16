@@ -46,7 +46,7 @@ export default function VoterDashboard() {
   return (
     <div className="pt-lg md:pt-xl pb-[80px] px-margin">
       <div className="max-w-container-max mx-auto">
-        <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface leading-tight mb-xs">Welcome back, {user?.name}</h1>
+        <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight mb-xs">Welcome back, {user?.name}</h1>
         <p className="font-body-lg text-secondary mb-xl">Here is your activity across all events.</p>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-xl">
@@ -69,7 +69,7 @@ export default function VoterDashboard() {
                         <h4 className="font-bold text-on-surface">{event?.title || 'Unknown Event'}</h4>
                         <p className="text-secondary text-sm">Ticket ID: {t.id.slice(0, 8)}</p>
                       </div>
-                      <div className={`px-sm py-xs text-xs font-bold uppercase tracking-wider ${t.status === 'valid' ? 'bg-emerald-100 text-emerald-700' : 'bg-surface-variant text-secondary'}`}>
+                      <div className={`px-sm py-xs rounded-full text-xs font-bold uppercase tracking-wider ${t.status === 'valid' ? 'bg-emerald-100 text-emerald-700' : 'bg-surface-variant text-secondary'}`}>
                         {t.status}
                       </div>
                     </div>

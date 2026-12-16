@@ -199,7 +199,7 @@ export default function EventNominationsTab({ eventId }: { eventId: string }) {
           <button
             key={tab.key}
             onClick={() => setActiveFilter(tab.key)}
-            className={`flex items-center gap-xs px-md py-sm font-label-md transition-all ${
+            className={`flex items-center gap-xs px-md py-sm rounded-full font-label-md transition-all ${
               activeFilter === tab.key 
                 ? 'bg-primary text-white shadow-sm' 
                 : 'bg-surface-variant text-secondary hover:bg-outline-variant'
@@ -207,7 +207,7 @@ export default function EventNominationsTab({ eventId }: { eventId: string }) {
           >
             <span className="material-symbols-outlined text-[18px]">{tab.icon}</span>
             {tab.label}
-            <span className={`text-[11px] font-bold px-1.5 py-0.5 ${
+            <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full ${
               activeFilter === tab.key ? 'bg-white/20' : 'bg-surface-container'
             }`}>
               {tab.count}
@@ -244,10 +244,10 @@ export default function EventNominationsTab({ eventId }: { eventId: string }) {
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-xs mb-xs flex-wrap">
-                        <span className="bg-primary/10 text-primary text-[10px] uppercase font-bold px-2 py-0.5 tracking-wider">
+                        <span className="bg-primary/10 text-primary text-[10px] uppercase font-bold px-2 py-0.5 rounded-full tracking-wider">
                           {categoryName}
                         </span>
-                        <span className={`text-[10px] uppercase font-bold px-2 py-0.5 tracking-wider ${
+                        <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full tracking-wider ${
                           nom.status === 'approved' ? 'bg-emerald-100 text-emerald-700' 
                           : nom.status === 'rejected' ? 'bg-red-100 text-on-error-container' 
                           : 'bg-amber-100 text-amber-600 dark:text-amber-400'
@@ -272,7 +272,7 @@ export default function EventNominationsTab({ eventId }: { eventId: string }) {
                       <button 
                         onClick={() => handleApprove(nom)} 
                         disabled={isApproving}
-                        className="flex-1 md:flex-none bg-emerald-500 hover:bg-emerald-600 disabled:bg-emerald-300 text-white px-lg py-sm font-bold transition-colors flex items-center justify-center gap-xs"
+                        className="flex-1 md:flex-none bg-emerald-500 hover:bg-emerald-600 disabled:bg-emerald-300 text-white px-lg py-sm rounded-full font-bold transition-colors flex items-center justify-center gap-xs"
                       >
                         {isApproving ? (
                           <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> Approving...</>
@@ -282,7 +282,7 @@ export default function EventNominationsTab({ eventId }: { eventId: string }) {
                       </button>
                       <button 
                         onClick={() => handleReject(nom.id)} 
-                        className="flex-1 md:flex-none bg-error-container hover:bg-red-100 text-error px-lg py-sm font-bold transition-colors"
+                        className="flex-1 md:flex-none bg-error-container hover:bg-red-100 text-error px-lg py-sm rounded-full font-bold transition-colors"
                       >
                         Reject
                       </button>

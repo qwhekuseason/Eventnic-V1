@@ -132,7 +132,7 @@ export default function AttendeeListOrdersEventnic() {
           <div>
             <div className="flex items-center gap-xs">
               <span className="material-symbols-outlined text-primary text-[28px]">group</span>
-              <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface leading-tight">Attendee Management</h1>
+              <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Attendee Management</h1>
             </div>
             <p className="font-body-md text-secondary mt-1 max-w-[36rem]">
               Track real-time registrations, check-in statuses, and export your guest lists.
@@ -320,7 +320,7 @@ export default function AttendeeListOrdersEventnic() {
                           <span className="text-xs text-secondary block mt-0.5">{evt?.date || '—'}</span>
                         </td>
                         <td className="px-lg py-md">
-                          <span className="inline-flex items-center gap-1 bg-surface-container px-2.5 py-1 text-xs font-semibold text-on-surface border border-outline-variant">
+                          <span className="inline-flex items-center gap-1 bg-surface-container px-2.5 py-1 rounded-full text-xs font-semibold text-on-surface border border-outline-variant">
                             <span className="material-symbols-outlined text-[13px] text-primary">confirmation_number</span>
                             {tier}
                           </span>
@@ -333,12 +333,12 @@ export default function AttendeeListOrdersEventnic() {
                         </td>
                         <td className="px-lg py-md">
                           {isCheckedIn ? (
-                            <div className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
                               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                               Checked In
                             </div>
                           ) : (
-                            <div className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold bg-surface-container text-secondary border border-outline-variant">
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-surface-container text-secondary border border-outline-variant">
                               <span className="w-2 h-2 rounded-full bg-outline"></span>
                               Valid / Not Arrived
                             </div>

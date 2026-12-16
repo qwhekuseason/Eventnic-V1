@@ -36,59 +36,75 @@ const Footer = memo(function Footer() {
     }
   };
 
-  const cols: { title: string; links: [string, string][] }[] = [
-    { title: 'Platform', links: [['Explore events', '/explore'], ['Ticketing', '/ticketing'], ['Vendor marketplace', '/marketplace'], ['Pricing', '/pricing']] },
-    { title: 'Eventnic', links: [['About', '/about'], ['Contact', '/contact'], ['List your business', '/signup?type=vendor'], ['Find my tickets', '/ticket-lookup']] },
-    { title: 'Help & policies', links: [['Help centre', '/help'], ['Privacy policy', '/privacy-policy'], ['Terms of service', '/terms-of-service'], ['Refund policy', '/refund-policy']] },
-  ];
-
   return (
-    <footer className="w-full bg-espresso text-on-espresso">
-      <div className="max-w-container-max mx-auto px-margin pt-[72px] pb-lg">
-        <div className="grid grid-cols-2 md:grid-cols-12 gap-x-lg gap-y-xl pb-xxl border-b border-white/10">
-          <div className="col-span-2 md:col-span-4">
-            <Link to="/" className="inline-flex items-center gap-2" aria-label="Eventnic home">
-              <Logo variant="white" size={28} />
-              <span className="text-[17px] font-bold tracking-[-0.03em]">Eventnic</span>
-            </Link>
-            <p className="mt-md text-[15px] font-semibold">Tickets, votes and payouts.</p>
-            <p className="mt-1 text-[14px] text-on-espresso-muted max-w-[22rem]">Event management built in Kumasi for organizers across Ghana. Prices in GH₵.</p>
-          </div>
+    <footer className="w-full relative bg-surface-container-low border-t border-outline-variant">
 
-          {cols.map((col) => (
-            <div key={col.title} className="md:col-span-2">
-              <h4 className="text-[11px] font-bold uppercase tracking-[0.18em] mb-md">{col.title}</h4>
-              <ul className="space-y-2.5">
-                {col.links.map(([label, to]) => (
-                  <li key={to}><Link to={to} className="text-[14px] text-on-espresso-muted hover:text-on-espresso">{label}</Link></li>
-                ))}
-              </ul>
+      <div className="max-w-container-max mx-auto px-margin pt-xxl pb-lg">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-xl mb-xxl">
+          
+          <div className="col-span-1 md:col-span-4 lg:col-span-5 flex flex-col gap-lg">
+            <div>
+              <Logo variant="primary" />
+              <p className="text-secondary font-body-md mt-md max-w-[384px] leading-relaxed">
+                Your ultimate platform for seamless event management. From ticket sales and RSVPs to live voting and check-ins, we provide everything you need to make your event a success.
+              </p>
             </div>
-          ))}
-
-          <div className="col-span-2 md:col-span-2">
-            <h4 className="text-[11px] font-bold uppercase tracking-[0.18em] mb-md">Event tips</h4>
-            <form onSubmit={handleSubscribe} className="flex flex-col gap-2">
-              <label htmlFor="footer-email" className="text-[13px] text-on-espresso-muted">News and organizer tips, now and then.</label>
-              <input
-                id="footer-email"
-                type="email"
-                required
-                placeholder="you@example.com"
+            
+            {/* Social links: add <a href> icons here once the real profiles exist */}
+          </div>
+          
+          <div className="col-span-1 md:col-span-2 lg:col-span-2">
+            <h4 className="text-[13px] font-semibold text-on-surface mb-md">Product</h4>
+            <ul className="space-y-sm">
+              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/explore">Explore Events</Link></li>
+              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/ticketing">Ticketing</Link></li>
+              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/marketplace">Marketplace</Link></li>
+              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/pricing">Pricing</Link></li>
+              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/about">About Us</Link></li>
+              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/contact">Contact Sales</Link></li>
+            </ul>
+          </div>
+          
+          <div className="col-span-1 md:col-span-2 lg:col-span-2">
+            <h4 className="text-[13px] font-semibold text-on-surface mb-md">Support</h4>
+            <ul className="space-y-sm">
+              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/ticket-lookup">Find My Tickets</Link></li>
+              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/help">Help Center</Link></li>
+              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/privacy-policy">Privacy Policy</Link></li>
+              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/terms-of-service">Terms of Service</Link></li>
+              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/refund-policy">Refund Policy</Link></li>
+            </ul>
+          </div>
+          
+          <div className="col-span-1 md:col-span-4 lg:col-span-3">
+            <h4 className="text-[13px] font-semibold text-on-surface mb-md">Stay Updated</h4>
+            <p className="text-secondary font-body-sm mb-sm">Get the latest news and event tips right in your inbox.</p>
+            <form onSubmit={handleSubscribe} className="flex gap-2">
+              <input 
+                type="email" 
+                required 
+                placeholder="Enter your email" 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full min-w-0 h-10 !bg-transparent !border-white/25 !text-on-espresso placeholder:!text-on-espresso-muted focus:!border-on-espresso focus:!ring-on-espresso"
+                className="w-full min-w-0 h-11 font-body-sm"
               />
-              <button type="submit" disabled={subscribing} className="h-10 bg-on-espresso text-espresso text-[13px] font-semibold hover:bg-white disabled:opacity-60">
-                {subscribing ? 'Subscribing…' : 'Subscribe'}
+              <button 
+                type="submit" 
+                disabled={subscribing}
+                className="btn-primary shrink-0 disabled:opacity-60"
+              >
+                Subscribe
               </button>
             </form>
           </div>
+          
         </div>
-
-        <div className="pt-lg flex flex-col sm:flex-row justify-between gap-2 text-[12px] text-on-espresso-muted">
-          <p>© {new Date().getFullYear()} Eventnic. All rights reserved.</p>
-          <p>Made in Kumasi, Ghana.</p>
+        
+        <div className="border-t border-outline-variant pt-lg flex flex-col md:flex-row justify-between items-center gap-md">
+          <p className="text-secondary font-body-sm text-body-sm">© {new Date().getFullYear()} Eventnic Inc. All rights reserved.</p>
+          <p className="text-secondary font-body-sm flex items-center gap-xs">
+            <span className="material-symbols-outlined text-[18px]">location_on</span> Kumasi, Ghana · Prices in GH₵
+          </p>
         </div>
       </div>
     </footer>

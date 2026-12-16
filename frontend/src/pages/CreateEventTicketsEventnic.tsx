@@ -39,7 +39,7 @@ export default function CreateEventTicketsEventnic() {
       <Stepper />
 
       <div className="mb-xl text-center md:text-left">
-        <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.035em] text-on-surface mb-xs">Ticket Types &amp; Pricing</h1>
+        <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface mb-xs">Ticket Types &amp; Pricing</h1>
         <p className="font-body-md text-body-md text-secondary">Define how attendees can join your event. Add multiple tiers and specify how many people each ticket accommodates (e.g. Single, Double, VIP Group).</p>
       </div>
 

@@ -8,6 +8,7 @@ import PageSkeleton from '../components/PageSkeleton';
 import { EventCover } from '../components/EventCard';
 import { isEventPast, isVotingClosed } from '../utils/eventDates';
 import { formatLongDate, dateBadge, priceLabel } from '../utils/eventFormat';
+import { eventTypeIcon } from '../utils/eventTypes';
 
 const tierRemaining = (t: TicketTier) => Math.max(0, t.quantity - t.sold);
 const tierSoldOut = (t: TicketTier) => t.quantity > 0 && t.sold >= t.quantity;
@@ -205,7 +206,7 @@ export default function PublicEventPage() {
         <div className="relative aspect-[16/9] sm:aspect-[21/9] max-h-[460px] w-full sm:rounded-3xl overflow-hidden bg-surface-container sm:mt-md">
           <EventCover event={event} className={ended ? 'grayscale-[40%]' : ''} />
           {ended && (
-            <span className="absolute top-4 left-4 bg-on-surface/85 text-surface px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em]">This event has ended</span>
+            <span className="absolute top-4 left-4 bg-on-surface/85 text-surface px-3 py-1 rounded-lg text-[13px] font-semibold">This event has ended</span>
           )}
         </div>
       </div>
@@ -215,13 +216,16 @@ export default function PublicEventPage() {
         <div className="min-w-0">
           <div className="flex items-start gap-md">
             {badge && (
-              <div className="hidden sm:flex w-14 shrink-0 flex-col items-center border border-on-surface overflow-hidden text-center">
-                <span className="w-full bg-on-surface text-background text-[10px] font-bold uppercase tracking-[0.14em] py-0.5">{badge.month}</span>
+              <div className="hidden sm:flex w-14 shrink-0 flex-col items-center rounded-xl border border-outline-variant overflow-hidden text-center">
+                <span className="w-full bg-surface-container text-[11px] font-bold text-on-surface-variant py-0.5">{badge.month}</span>
                 <span className="text-[22px] font-bold text-on-surface py-1">{badge.day}</span>
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <p className="eyebrow mb-md">{event.category || 'Event'}</p>
+              <p className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary mb-1">
+                <span className="material-symbols-outlined !text-[16px]">{eventTypeIcon(event.category)}</span>
+                {event.category || 'Event'}
+              </p>
               <h1 className="text-[30px] sm:text-[40px] leading-[1.1] font-extrabold text-on-surface">{event.title}</h1>
               <p className="text-on-surface-variant mt-sm flex items-center gap-2 text-[15px]">
                 <span className="w-7 h-7 rounded-full bg-primary/10 text-primary text-[13px] font-bold flex items-center justify-center">
