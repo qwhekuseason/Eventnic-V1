@@ -1,97 +1,119 @@
-import { useState } from 'react';
-import { useMarketplace } from '../contexts/MarketplaceContext';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import ListingCard from '../components/ListingCard';
+import { fetchApprovedListings, VENDOR_CATEGORIES, type VendorListing } from '../utils/marketplace';
 
 export default function Marketplace() {
-  const { listings } = useMarketplace();
-  const [filterCategory, setFilterCategory] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [params, setParams] = useSearchParams();
+  const category = params.get('category') || 'all';
+  const [search, setSearch] = useState(params.get('q') || '');
+  const [listings, setListings] = useState<VendorListing[] | null>(null);
+  const [failed, setFailed] = useState(false);
 
-  const filteredListings = listings.filter(l => {
-    if (filterCategory !== 'all' && l.category !== filterCategory) return false;
-    if (searchQuery && !l.title.toLowerCase().includes(searchQuery.toLowerCase()) && !l.location.toLowerCase().includes(searchQuery.toLowerCase())) return false;
-    return true;
-  });
+  useEffect(() => {
+    fetchApprovedListings()
+      .then(setListings)
+      .catch(() => {
+        setFailed(true);
+        setListings([]);
+      });
+  }, []);
+
+  const setCategory = (c: string) => {
+    const next = new URLSearchParams(params);
+    if (c === 'all') next.delete('category');
+    else next.set('category', c);
+    setParams(next, { replace: true });
+  };
+
+  const counts = useMemo(() => {
+    const m: Record<string, number> = {};
+    (listings || []).forEach((l) => { m[l.category] = (m[l.category] || 0) + 1; });
+    return m;
+  }, [listings]);
+
+  const q = search.trim().toLowerCase();
+  const visible = (listings || []).filter(
+    (l) =>
+      (category === 'all' || l.category === category) &&
+      (!q || [l.title, l.businessName, l.location, l.description].some((f) => (f || '').toLowerCase().includes(q))),
+  );
 
   return (
-    <div className="min-h-screen bg-background pt-[120px] pb-xxl px-margin">
-      <div className="max-w-container-max mx-auto">
-        <div className="text-center mb-xl">
-          <h1 className="font-display text-[48px] text-on-surface mb-sm">Event Marketplace</h1>
-          <p className="font-body-lg text-secondary max-w-2xl mx-auto">
-            Find the perfect venue, photographer, caterer, or MC for your next event. Direct connections, zero middleman fees.
-          </p>
-        </div>
-
-        {/* Filters */}
-        <div className="flex flex-col md:flex-row gap-md mb-xl justify-between items-center bg-surface border border-outline-variant p-md rounded-2xl shadow-sm">
-          <div className="flex gap-sm overflow-x-auto w-full md:w-auto pb-2 md:pb-0 hide-scrollbar">
-            {['all', 'venue', 'photography', 'catering', 'mc', 'other'].map(cat => (
-              <button 
-                key={cat}
-                onClick={() => setFilterCategory(cat)}
-                className={`px-lg py-sm rounded-full font-bold text-sm capitalize whitespace-nowrap transition-colors ${filterCategory === cat ? 'bg-primary text-white' : 'bg-surface-variant text-secondary hover:bg-outline-variant'}`}
-              >
-                {cat}
-              </button>
-            ))}
+    <main className="bg-background">
+      <section className="hero-section pt-[112px] pb-xl md:pt-[128px]">
+        <div className="max-w-container-max mx-auto px-margin">
+          <div className="max-w-[44rem]">
+            <h1 className="text-[34px] sm:text-[44px] font-extrabold text-on-surface leading-tight">Find trusted vendors for your event</h1>
+            <p className="text-on-surface-variant text-[17px] mt-sm">
+              Venues, photographers, caterers, decorators, MCs and more across Ghana. Every vendor is reviewed by our team before they appear here.
+            </p>
           </div>
-          
-          <div className="w-full md:w-64">
-            <div className="relative">
-              <span className="material-symbols-outlined absolute left-md top-1/2 -translate-y-1/2 text-secondary">search</span>
-              <input 
-                type="text" 
-                placeholder="Search..." 
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-xl pr-md py-sm bg-background border border-outline-variant rounded-full text-on-surface focus:outline-none focus:border-primary"
-              />
-            </div>
+          <div className="relative mt-lg max-w-[36rem]">
+            <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by service, business or town"
+              aria-label="Search vendors"
+              className="w-full h-12 !pl-11 shadow-sm"
+            />
           </div>
         </div>
+      </section>
 
-        {/* Listings */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-lg">
-          {filteredListings.length === 0 ? (
-            <div className="col-span-full text-center py-xxl text-secondary">
-              <span className="material-symbols-outlined text-[48px] mb-md opacity-50 block">search_off</span>
-              No listings found matching your criteria.
-            </div>
-          ) : (
-            filteredListings.map(listing => (
-              <div key={listing.id} className="bg-surface border border-outline-variant rounded-2xl overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all flex flex-col">
-                <div className="h-48 bg-gradient-to-br from-primary-fixed to-surface-container relative flex items-center justify-center">
-                   <span className="material-symbols-outlined text-[64px] text-primary/50">
-                    {listing.category === 'venue' ? 'domain' : listing.category === 'photography' ? 'camera_alt' : listing.category === 'catering' ? 'restaurant' : listing.category === 'mc' ? 'mic' : 'star'}
-                   </span>
-                   <div className="absolute top-md right-md bg-surface/90 backdrop-blur text-on-surface shadow-sm px-sm py-xs rounded-lg font-bold text-sm">
-                     GH₵ {listing.price.toLocaleString()}
-                   </div>
-                </div>
-                <div className="p-lg flex flex-col flex-1">
-                  <div className="flex items-center gap-xs text-xs text-primary font-bold uppercase tracking-wider mb-xs">
-                    {listing.category}
-                  </div>
-                  <h3 className="font-headline-sm font-bold text-on-surface mb-sm">{listing.title}</h3>
-                  <div className="flex items-center gap-xs text-secondary text-sm mb-md">
-                    <span className="material-symbols-outlined text-[16px]">location_on</span>
-                    {listing.location}
-                  </div>
-                  <p className="text-secondary font-body-sm line-clamp-3 mb-lg flex-1">
-                    {listing.description}
-                  </p>
-                  <a 
-                    href={`mailto:${listing.contactEmail}?subject=Inquiry regarding: ${listing.title}`}
-                    className="block w-full text-center bg-primary/10 text-primary font-bold py-sm rounded-xl hover:bg-primary hover:text-white transition-colors"
-                  >
-                    Contact Vendor
-                  </a>
-                </div>
-              </div>
-            ))
-          )}
+      <div className="sticky top-16 z-20 bg-surface/90 backdrop-blur border-b border-outline-variant">
+        <div className="max-w-container-max mx-auto px-margin py-3 flex gap-2 overflow-x-auto [scrollbar-width:none]">
+          {[{ id: 'all', label: 'All vendors', icon: 'apps' }, ...VENDOR_CATEGORIES].map((c) => (
+            <button
+              key={c.id}
+              onClick={() => setCategory(c.id)}
+              aria-pressed={category === c.id}
+              className={`shrink-0 h-9 px-3.5 rounded-lg text-[14px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap ${category === c.id ? 'bg-on-surface text-surface' : 'text-on-surface-variant hover:bg-surface-container'}`}
+            >
+              <span className="material-symbols-outlined !text-[18px]">{c.icon}</span>
+              {c.label}
+              {c.id !== 'all' && counts[c.id] ? <span className="text-[12px] opacity-70">{counts[c.id]}</span> : null}
+            </button>
+          ))}
         </div>
       </div>
-    </div>
+
+      <section className="max-w-container-max mx-auto px-margin py-xl">
+        {listings === null ? (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-lg">
+            {[0, 1, 2].map((i) => <div key={i} className="skeleton aspect-[4/3] !rounded-2xl" />)}
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-container-low px-lg py-xxl text-center">
+            <span className="material-symbols-outlined text-on-surface-variant">storefront</span>
+            <h2 className="text-[18px] font-bold text-on-surface mt-1">
+              {failed ? 'The marketplace could not load' : listings.length === 0 ? 'Vendors are joining soon' : 'No vendors match your search'}
+            </h2>
+            <p className="text-on-surface-variant mt-1 mb-lg">
+              {failed ? 'Please refresh the page.' : listings.length === 0 ? 'Be one of the first vendors organizers see.' : 'Try another category or search term.'}
+            </p>
+            {!failed && <Link to="/signup?type=vendor" className="btn-primary inline-flex">List your business</Link>}
+          </div>
+        ) : (
+          <>
+            <p className="text-[14px] text-on-surface-variant mb-md">{visible.length} {visible.length === 1 ? 'vendor' : 'vendors'}</p>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-lg">
+              {visible.map((l) => <ListingCard key={l.id} listing={l} />)}
+            </div>
+          </>
+        )}
+      </section>
+
+      <section className="max-w-container-max mx-auto px-margin pb-xxl">
+        <div className="rounded-3xl bg-surface-container-low border border-outline-variant p-lg sm:p-xl flex flex-col md:flex-row md:items-center justify-between gap-lg">
+          <div>
+            <h2 className="text-[22px] font-bold text-on-surface">Do you provide event services?</h2>
+            <p className="text-on-surface-variant mt-1">List your business once and get enquiries from organizers by WhatsApp and email.</p>
+          </div>
+          <Link to="/signup?type=vendor" className="btn-primary shrink-0">List your business</Link>
+        </div>
+      </section>
+    </main>
   );
 }

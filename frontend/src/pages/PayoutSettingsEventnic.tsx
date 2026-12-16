@@ -9,6 +9,7 @@ import { motion } from 'framer-motion';
 const defaultSettings = {
   deductionFeePercent: 2.5,
   baseVotePrice: 50,
+  vendorListingFee: 50,
 };
 
 const formatCurrency = (value) => `GH₵ ${Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -62,6 +63,8 @@ export default function PayoutSettingsEventnic() {
           setPlatformSettings({
             deductionFeePercent: Number(data.deductionFeePercent) || defaultSettings.deductionFeePercent,
             baseVotePrice: Number(data.baseVotePrice) || defaultSettings.baseVotePrice,
+            // 0 is a valid choice here (free listings), so don't fall back on falsy values.
+            vendorListingFee: Number.isFinite(Number(data.vendorListingFee)) && data.vendorListingFee !== undefined ? Number(data.vendorListingFee) : defaultSettings.vendorListingFee,
           });
         }
       } catch (err) {
@@ -153,6 +156,7 @@ export default function PayoutSettingsEventnic() {
       await setDoc(docRef, {
         deductionFeePercent: Number(platformSettings.deductionFeePercent),
         baseVotePrice: Number(platformSettings.baseVotePrice),
+        vendorListingFee: Math.max(0, Number(platformSettings.vendorListingFee) || 0),
       }, { merge: true });
       setPlatformMessage('Platform finance settings updated successfully.');
       setTimeout(() => setPlatformMessage(''), 4000);
@@ -690,6 +694,22 @@ export default function PayoutSettingsEventnic() {
                     className="w-full h-12 px-md rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-bold text-sm"
                   />
                   <p className="text-xs text-secondary mt-1">Default is 2.5% on ticket sales.</p>
+                </div>
+
+                <div>
+                  <label htmlFor="vendorListingFee" className="block text-xs font-bold text-secondary uppercase tracking-wider mb-xs">
+                    Vendor Listing Fee (GH₵, one-time)
+                  </label>
+                  <input
+                    id="vendorListingFee"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={platformSettings.vendorListingFee}
+                    onChange={(e) => setPlatformSettings((prev) => ({ ...prev, vendorListingFee: Number(e.target.value) }))}
+                    className="w-full h-12 px-md rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-bold text-sm"
+                  />
+                  <p className="text-xs text-secondary mt-1">Paid once per marketplace listing to submit it for review. Set 0 to make listing free.</p>
                 </div>
 
                 <div>

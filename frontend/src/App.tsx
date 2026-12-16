@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { lazy, Suspense, useEffect } from 'react';
 import { Toaster } from 'react-hot-toast';
 import Header from './components/Header';
@@ -6,7 +6,6 @@ import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './contexts/AuthContext';
 import { EventsProvider } from './contexts/EventsContext';
-import { MarketplaceProvider } from './contexts/MarketplaceContext';
 import { NominationsProvider } from './contexts/NominationsContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { useAuth } from './contexts/AuthContext';
@@ -75,7 +74,11 @@ const AdminEventModeration = lazy(() => import('./pages/admin/AdminEventModerati
 const OrganizerEmailBroadcasts = lazy(() => import('./pages/organizer/OrganizerEmailBroadcasts'));
 const OrganizerCheckInScanner = lazy(() => import('./pages/organizer/OrganizerCheckInScanner'));
 const OrganizerNominations = lazy(() => import('./pages/organizer/OrganizerNominations'));
-const MarketplaceListingManager = lazy(() => import('./pages/organizer/MarketplaceListingManager'));
+const VendorDashboard = lazy(() => import('./pages/vendor/VendorDashboard'));
+const VendorListingEditor = lazy(() => import('./pages/vendor/VendorListingEditor'));
+const VendorEnquiries = lazy(() => import('./pages/vendor/VendorEnquiries'));
+const VendorListingPage = lazy(() => import('./pages/VendorListingPage'));
+const AdminMarketplace = lazy(() => import('./pages/admin/AdminMarketplace'));
 const NomineeVoteResults = lazy(() => import('./pages/nominee/NomineeVoteResults'));
 const PublicNominationForm = lazy(() => import('./pages/PublicNominationForm'));
 const Marketplace = lazy(() => import('./pages/Marketplace'));
@@ -101,6 +104,7 @@ function Layout() {
             <Route path="/contact" element={<ContactEventnic />} />
             <Route path="/explore" element={<ExploreEventsEventnic />} />
             <Route path="/marketplace" element={<Marketplace />} />
+            <Route path="/marketplace/:id" element={<VendorListingPage />} />
             <Route path="/pricing" element={<PricingEventnic />} />
             <Route path="/ticketing" element={<TicketingEventnic />} />
             <Route path="/checkout" element={<CheckoutEventnic />} />
@@ -128,6 +132,7 @@ function Layout() {
             <Route path="/admin/users" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminUserManagement /></ProtectedRoute>} />
             <Route path="/admin/moderation" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminEventModeration /></ProtectedRoute>} />
             <Route path="/admin/transactions" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminTransactions /></ProtectedRoute>} />
+            <Route path="/admin/marketplace" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminMarketplace /></ProtectedRoute>} />
             <Route path="/admin/messages" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminMessages /></ProtectedRoute>} />
 
             {/* Organizer Routes */}
@@ -143,10 +148,17 @@ function Layout() {
             <Route path="/organizer/broadcasts" element={<ProtectedRoute allowedRoles={['ORGANIZER', 'ADMIN']}><OrganizerEmailBroadcasts /></ProtectedRoute>} />
             <Route path="/organizer/scanner" element={<ProtectedRoute allowedRoles={['ORGANIZER', 'ADMIN']}><OrganizerCheckInScanner /></ProtectedRoute>} />
             <Route path="/organizer/nominations" element={<ProtectedRoute allowedRoles={['ORGANIZER', 'ADMIN']}><OrganizerNominations /></ProtectedRoute>} />
-            <Route path="/organizer/marketplace" element={<ProtectedRoute allowedRoles={['ORGANIZER', 'ADMIN']}><MarketplaceListingManager /></ProtectedRoute>} />
+            {/* Vendors now manage their own listings; old organizer link goes to the public marketplace. */}
+            <Route path="/organizer/marketplace" element={<Navigate to="/marketplace" replace />} />
+
+            {/* Vendor Routes */}
+            <Route path="/vendor" element={<ProtectedRoute allowedRoles={['VENDOR']}><VendorDashboard /></ProtectedRoute>} />
+            <Route path="/vendor/listings/new" element={<ProtectedRoute allowedRoles={['VENDOR']}><VendorListingEditor /></ProtectedRoute>} />
+            <Route path="/vendor/listings/:id" element={<ProtectedRoute allowedRoles={['VENDOR']}><VendorListingEditor /></ProtectedRoute>} />
+            <Route path="/vendor/enquiries" element={<ProtectedRoute allowedRoles={['VENDOR']}><VendorEnquiries /></ProtectedRoute>} />
             <Route path="/organizer/transactions" element={<ProtectedRoute allowedRoles={['ORGANIZER', 'ADMIN']}><OrganizerTransactions /></ProtectedRoute>} />
-            <Route path="/settings" element={<ProtectedRoute allowedRoles={['ORGANIZER', 'ADMIN', 'NOMINEE', 'VOTER']}><SettingsEventnic /></ProtectedRoute>} />
-            <Route path="/settings/account" element={<ProtectedRoute allowedRoles={['ORGANIZER', 'ADMIN', 'NOMINEE', 'VOTER']}><AccountSettingsEventnic /></ProtectedRoute>} />
+            <Route path="/settings" element={<ProtectedRoute allowedRoles={['ORGANIZER', 'ADMIN', 'NOMINEE', 'VOTER', 'VENDOR']}><SettingsEventnic /></ProtectedRoute>} />
+            <Route path="/settings/account" element={<ProtectedRoute allowedRoles={['ORGANIZER', 'ADMIN', 'NOMINEE', 'VOTER', 'VENDOR']}><AccountSettingsEventnic /></ProtectedRoute>} />
             <Route path="/settings/payout" element={<ProtectedRoute allowedRoles={['ORGANIZER', 'ADMIN']}><PayoutSettingsEventnic /></ProtectedRoute>} />
             <Route path="/payout-settings" element={<ProtectedRoute allowedRoles={['ORGANIZER', 'ADMIN']}><PayoutSettingsEventnic /></ProtectedRoute>} />
 
@@ -194,11 +206,9 @@ export default function App() {
       <BrowserRouter>
         <AuthProvider>
           <EventsProvider>
-            <MarketplaceProvider>
               <NominationsProvider>
                 <Layout />
               </NominationsProvider>
-            </MarketplaceProvider>
           </EventsProvider>
         </AuthProvider>
       </BrowserRouter>

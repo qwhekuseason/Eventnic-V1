@@ -4,7 +4,7 @@ import { getAuth, onAuthStateChanged, signOut } from 'firebase/auth';
 import { getFirestore, doc, getDoc } from 'firebase/firestore';
 import { app } from '../config/firebase';
 
-export type Role = 'ADMIN' | 'ORGANIZER' | 'NOMINEE' | 'VOTER';
+export type Role = 'ADMIN' | 'ORGANIZER' | 'NOMINEE' | 'VOTER' | 'VENDOR';
 
 export interface User {
   id: string;
@@ -38,6 +38,7 @@ export function roleHomePath(role: Role): string {
     case 'ORGANIZER': return '/dashboard';
     case 'NOMINEE': return '/nominee';
     case 'VOTER': return '/voter-dashboard';
+    case 'VENDOR': return '/vendor';
     default: return '/';
   }
 }

@@ -3,9 +3,10 @@ import { app } from '../config/firebase';
 import { apiBaseUrl, secureId } from '../config/api';
 
 export interface OrderResult {
-  type: 'ticket' | 'vote';
+  type: 'ticket' | 'vote' | 'listing';
   ticketIds?: string[];
   voteId?: string;
+  listingId?: string;
 }
 
 export interface CreatedOrder {
@@ -20,6 +21,7 @@ export interface CreatedOrder {
 }
 
 export type OrderRequest =
+  | { type: 'listing'; listingId: string }
   | { type: 'ticket'; eventId: string; tierId: string; qty: number; attendeeNames?: string[]; buyerName?: string; buyerEmail?: string; buyerPhone?: string }
   | { type: 'vote'; eventId: string; categoryId: string; nomineeId: string; qty: number; voterId?: string; buyerName?: string; buyerEmail?: string; buyerPhone?: string };
 

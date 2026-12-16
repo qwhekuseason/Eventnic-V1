@@ -77,6 +77,10 @@ export const createOrderSchema = z.object({
       buyerPhone: trimmed(30).optional(),
     }),
     z.object({
+      type: z.literal('listing'),
+      listingId: z.string().min(1).max(100),
+    }),
+    z.object({
       type: z.literal('vote'),
       eventId: z.string().min(1).max(100),
       categoryId: z.string().min(1).max(100),
@@ -88,4 +92,15 @@ export const createOrderSchema = z.object({
       buyerPhone: trimmed(30).optional(),
     }),
   ]),
+});
+
+export const createEnquirySchema = z.object({
+  body: z.object({
+    listingId: z.string().min(1).max(100),
+    name: z.string().trim().min(2).max(120),
+    email: z.string().trim().email().max(254),
+    phone: z.string().trim().max(30).optional(),
+    eventDate: z.string().trim().max(20).optional(),
+    message: z.string().trim().min(10).max(2000),
+  }),
 });

@@ -13,7 +13,8 @@ import { paystackWebhook } from './modules/webhooks';
 import { lookupTickets, resendTicket } from './modules/tickets';
 import { HttpError, requireCaller, assertCanManageEvent } from './modules/auth';
 import { validate } from './middleware/validate';
-import { createEventSchema, purchaseTicketSchema, castVoteSchema, broadcastSchema, createOrderSchema } from './validators/events';
+import { createEventSchema, purchaseTicketSchema, castVoteSchema, broadcastSchema, createOrderSchema, createEnquirySchema } from './validators/events';
+import { createEnquiry } from './modules/enquiries';
 import { createOrder, completeOrder } from './modules/orders';
 import { config, isAllowedOrigin } from './config/index';
 import { logger } from './lib/logger';
@@ -86,6 +87,9 @@ app.post('/api/nominees/profile', updateNomineeProfile);
 // Ticket lookup emails tickets out, so it gets a tighter limit than the rest of the API.
 const lookupLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many lookups. Please wait a few minutes and try again.' } });
 app.post('/api/tickets/lookup', lookupLimiter, lookupTickets);
+// Vendor enquiries email a real person, so they get their own tight limit.
+const enquiryLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many enquiries. Please wait a few minutes and try again.' } });
+app.post('/api/enquiries', enquiryLimiter, validate(createEnquirySchema, { strip: true }), createEnquiry);
 app.post('/api/tickets/resend', lookupLimiter, resendTicket);
 app.post('/api/broadcasts/send', validate(broadcastSchema), sendBroadcast);
 app.post('/api/webhooks/paystack', paystackWebhook);

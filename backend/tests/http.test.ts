@@ -129,3 +129,19 @@ describe('shutdown', () => {
     expect(firestoreGet).not.toHaveBeenCalled();
   });
 });
+
+describe('vendor enquiries', () => {
+  it('rejects incomplete enquiries with field issues', async () => {
+    const res = await request(app).post('/api/enquiries').send({ listingId: 'l1', name: 'A', email: 'not-an-email', message: 'hi' });
+    expect(res.status).toBe(422);
+    expect(res.body.issues.map((i: { path: string }) => i.path)).toEqual(expect.arrayContaining(['body.name', 'body.email', 'body.message']));
+  });
+});
+
+describe('listing orders', () => {
+  it('require sign-in', async () => {
+    const res = await request(app).post('/api/orders').send({ type: 'listing', listingId: 'l1' });
+    expect(res.status).toBe(401);
+  });
+});
+

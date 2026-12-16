@@ -56,6 +56,7 @@ const Header = memo(function Header() {
     if (user?.role === 'ADMIN') return '/admin';
     if (user?.role === 'NOMINEE') return '/nominee';
     if (user?.role === 'ORGANIZER') return '/dashboard';
+    if (user?.role === 'VENDOR') return '/vendor';
     return '/my-tickets';
   };
 

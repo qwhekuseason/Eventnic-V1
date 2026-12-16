@@ -11,7 +11,7 @@ import { formatEventDate, money } from '../../utils/eventFormat';
 
 /** Live counts for the "Needs attention" panel; null while loading or if the query isn't allowed. */
 function useAttentionCounts() {
-  const [counts, setCounts] = useState<{ unverified: number | null; messages: number | null; withdrawals: number | null }>({ unverified: null, messages: null, withdrawals: null });
+  const [counts, setCounts] = useState<{ unverified: number | null; messages: number | null; withdrawals: number | null; listings: number | null }>({ unverified: null, messages: null, withdrawals: null, listings: null });
   useEffect(() => {
     const db = getFirestore(app);
     const count = (q: ReturnType<typeof query>) => getCountFromServer(q).then((r) => r.data().count).catch(() => null);
@@ -19,7 +19,8 @@ function useAttentionCounts() {
       count(query(collection(db, 'users'), where('verificationStatus', '==', 'PENDING'))),
       count(query(collection(db, 'contactMessages'), where('status', '==', 'new'))),
       count(query(collection(db, 'withdrawalRequests'), where('status', '==', 'PENDING'))),
-    ]).then(([unverified, messages, withdrawals]) => setCounts({ unverified, messages, withdrawals }));
+      count(query(collection(db, 'marketplace'), where('status', '==', 'pending_review'))),
+    ]).then(([unverified, messages, withdrawals, listings]) => setCounts({ unverified, messages, withdrawals, listings }));
   }, []);
   return counts;
 }
@@ -39,6 +40,7 @@ export default function AdminDashboard() {
   const attentionItems = [
     { label: 'Events awaiting approval', count: pending.length, to: '/admin/moderation', icon: 'gavel' },
     { label: 'Organizers awaiting verification', count: attention.unverified, to: '/admin/users', icon: 'verified_user' },
+    { label: 'Vendor listings to review', count: attention.listings, to: '/admin/marketplace', icon: 'storefront' },
     { label: 'Payout requests', count: attention.withdrawals, to: '/settings/payout', icon: 'account_balance_wallet' },
     { label: 'Unread messages', count: attention.messages, to: '/admin/messages', icon: 'mail' },
   ];

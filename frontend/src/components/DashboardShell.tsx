@@ -29,7 +29,7 @@ function useNav(): { title: string; items: NavItem[] }[] {
     { to: '/organizer/scanner', label: 'Check-in scanner', icon: 'qr_code_scanner' },
     { to: '/organizer/broadcasts', label: 'Broadcasts', icon: 'campaign' },
     { to: '/organizer/transactions', label: 'Transactions', icon: 'receipt_long' },
-    { to: '/organizer/marketplace', label: 'Marketplace', icon: 'storefront' },
+    { to: '/marketplace', label: 'Find vendors', icon: 'storefront' },
   ];
   const account: NavItem[] = [
     ...(role === 'ORGANIZER' || role === 'ADMIN' ? [{ to: '/settings/payout', label: 'Payouts', icon: 'account_balance_wallet' }] : []),
@@ -45,6 +45,7 @@ function useNav(): { title: string; items: NavItem[] }[] {
           { to: '/admin/moderation', label: 'Event moderation', icon: 'gavel' },
           { to: '/admin/users', label: 'Users', icon: 'manage_accounts' },
           { to: '/admin/transactions', label: 'Transactions', icon: 'receipt_long' },
+          { to: '/admin/marketplace', label: 'Vendor listings', icon: 'storefront' },
           { to: '/admin/messages', label: 'Inbox', icon: 'mail' },
         ],
       },
@@ -53,6 +54,16 @@ function useNav(): { title: string; items: NavItem[] }[] {
     ];
   }
   if (role === 'ORGANIZER') return [{ title: 'Manage', items: organizer }, { title: 'Account', items: account }];
+  if (role === 'VENDOR') {
+    return [
+      { title: 'Your business', items: [
+        { to: '/vendor', label: 'My listings', icon: 'storefront', end: true },
+        { to: '/vendor/enquiries', label: 'Enquiries', icon: 'forum' },
+        { to: '/marketplace', label: 'View marketplace', icon: 'open_in_new' },
+      ] },
+      { title: 'Account', items: account },
+    ];
+  }
   if (role === 'NOMINEE') {
     return [
       { title: 'Campaign', items: [
@@ -89,6 +100,11 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex fixed top-16 bottom-0 left-0 w-64 flex-col border-r border-outline-variant bg-surface-container-low">
         <div className="p-md">
+          {user?.role === 'VENDOR' && (
+            <Link to="/vendor/listings/new" className="btn-primary w-full">
+              <span className="material-symbols-outlined !text-[20px]">add</span> New listing
+            </Link>
+          )}
           {canCreate && (
             <Link
               to="/create-event/basic-info"

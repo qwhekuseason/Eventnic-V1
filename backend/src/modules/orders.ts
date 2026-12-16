@@ -28,16 +28,19 @@ import { logger } from '../lib/logger';
 export type OrderStatus = 'pending' | 'paid' | 'needs_refund';
 
 export interface OrderResult {
-  type: 'ticket' | 'vote';
+  type: 'ticket' | 'vote' | 'listing';
   ticketIds?: string[];
   voteId?: string;
+  listingId?: string;
 }
 
 export interface OrderDoc {
   reference: string;
-  type: 'ticket' | 'vote';
+  type: 'ticket' | 'vote' | 'listing';
   status: OrderStatus;
+  /** Empty for marketplace listing fees. */
   eventId: string;
+  listingId?: string;
   tierId?: string;
   categoryId?: string;
   nomineeId?: string;
@@ -74,15 +77,20 @@ const pct = (value: unknown, fallback: number) => {
 };
 
 /** Platform fees as configured by admins (platformSettings/finance), with the same defaults as the UI. */
+/** One-time fee (GH₵) a vendor pays to submit a marketplace listing, until an admin changes it. */
+export const DEFAULT_VENDOR_LISTING_FEE = 50;
+
 const loadFees = async () => {
   const data = (await getFirestore().collection('platformSettings').doc('finance').get()).data() || {};
   return {
     ticketFeePercent: pct(data.deductionFeePercent, 2.5),
     voteFeePercent: pct(data.voteFeePercent ?? data.deductionFeePercent, 10),
+    vendorListingFee: Math.max(0, pct(data.vendorListingFee, DEFAULT_VENDOR_LISTING_FEE)),
   };
 };
 
-const newReference = (type: 'ticket' | 'vote') => `${type === 'vote' ? 'vote' : 'tkt'}-${randomBytes(12).toString('hex')}`;
+const REFERENCE_PREFIX = { ticket: 'tkt', vote: 'vote', listing: 'lst' } as const;
+const newReference = (type: keyof typeof REFERENCE_PREFIX) => `${REFERENCE_PREFIX[type]}-${randomBytes(12).toString('hex')}`;
 
 /**
  * POST /api/orders — prices and stores a pending order. Free orders are completed immediately.
@@ -104,6 +112,11 @@ export const createOrder = async (req: Request, res: Response): Promise<void> =>
       buyerEmail?: string;
       buyerPhone?: string;
     };
+
+    if ((body as { type: string }).type === 'listing') {
+      await createListingOrder(req, res, caller);
+      return;
+    }
 
     const event = await loadPublishedEvent(body.eventId);
     const fees = await loadFees();
@@ -211,7 +224,21 @@ export const finalizeOrder = async (reference: string, payment?: VerifiedPayment
       }
 
       let issued: OrderResult;
-      if (fresh.type === 'ticket') {
+      if (fresh.type === 'listing') {
+        const listingRef = db.collection('marketplace').doc(fresh.listingId!);
+        const listingSnap = await t.get(listingRef);
+        if (!listingSnap.exists) throw new HttpError(404, 'This listing no longer exists');
+        // Paid once, forever: submitted for review; later rejections can be fixed and resubmitted free.
+        t.update(listingRef, {
+          paid: true,
+          paymentReference: fresh.total > 0 ? reference : null,
+          paidAt: Date.now(),
+          status: 'pending_review',
+          submittedAt: Date.now(),
+          rejectionReason: null,
+        });
+        issued = { type: 'listing', listingId: fresh.listingId };
+      } else if (fresh.type === 'ticket') {
         const { ticketIds } = await issueTicketsInTxn(t, {
           eventId: fresh.eventId,
           tierId: fresh.tierId!,
@@ -278,4 +305,52 @@ export const completeOrder = async (req: Request, res: Response): Promise<void> 
 };
 
 /** True for references created by createOrder (used by the webhook to route events). */
-export const isOrderReference = (reference: string) => /^(tkt|vote)-[a-f0-9]{24}$/.test(reference);
+export const isOrderReference = (reference: string) => /^(tkt|vote|lst)-[a-f0-9]{24}$/.test(reference);
+
+/**
+ * Listing fee orders: only the listing's owner can pay, only once per listing. A zero fee
+ * (set by an admin) submits the listing for review straight away.
+ */
+const createListingOrder = async (req: Request, res: Response, caller: Awaited<ReturnType<typeof getOptionalCaller>>) => {
+  if (!caller) throw new HttpError(401, 'Please sign in to submit a listing');
+  const { listingId } = req.body as { listingId: string };
+
+  const snap = await getFirestore().collection('marketplace').doc(listingId).get();
+  if (!snap.exists) throw new HttpError(404, 'Listing not found');
+  const listing = snap.data() as { ownerId?: string; paid?: boolean; status?: string; email?: string; businessName?: string };
+  if (listing.ownerId !== caller.uid) throw new HttpError(403, 'You can only pay for your own listings');
+  if (listing.paid) throw new HttpError(409, 'This listing is already paid for — just submit it for review');
+
+  const { vendorListingFee } = await loadFees();
+  const total = round2(vendorListingFee);
+  const buyerEmail = (listing.email || caller.email || '').toLowerCase();
+  if (total > 0 && !buyerEmail) throw new HttpError(422, 'Add a contact email to your listing first');
+
+  const reference = newReference('listing');
+  const order: OrderDoc = {
+    reference,
+    type: 'listing',
+    status: 'pending',
+    eventId: '',
+    listingId,
+    qty: 1,
+    buyerName: listing.businessName || '',
+    buyerEmail,
+    buyerPhone: '',
+    userId: caller.uid,
+    unitPrice: total,
+    subtotal: total,
+    fee: 0,
+    total,
+    currency: 'GHS',
+    createdAt: Date.now(),
+  };
+  await getFirestore().collection('orders').doc(reference).set(order);
+
+  if (total === 0) {
+    const result = await finalizeOrder(reference);
+    res.status(201).location(`/api/orders/${reference}`).json({ reference, status: 'paid', subtotal: 0, fee: 0, total: 0, currency: 'GHS', result });
+    return;
+  }
+  res.status(201).location(`/api/orders/${reference}`).json({ reference, status: 'pending', subtotal: total, fee: 0, total, currency: 'GHS', email: buyerEmail });
+};

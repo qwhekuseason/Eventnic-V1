@@ -344,17 +344,20 @@ button {
   @apply outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background;
 }
 
-.btn-primary,
-.btn-secondary {
-  @apply bg-primary text-on-primary hover:bg-primary-container active:scale-[0.98] shadow-sm px-lg py-base min-h-11 rounded-xl font-semibold text-[15px] flex items-center justify-center gap-sm disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:shadow-none disabled:active:scale-100;
-}
+/* In the components layer so per-use utilities (e.g. inline-flex, w-full) can still override them. */
+@layer components {
+  .btn-primary,
+  .btn-secondary {
+    @apply bg-primary text-on-primary hover:bg-primary-container active:scale-[0.98] shadow-sm px-lg py-base min-h-11 rounded-xl font-semibold text-[15px] flex items-center justify-center gap-sm disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:shadow-none disabled:active:scale-100;
+  }
 
-.btn-ghost {
-  @apply bg-transparent text-primary hover:bg-primary/8 active:scale-[0.98] px-lg py-base min-h-11 rounded-xl font-semibold text-[15px] flex items-center justify-center gap-sm disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:active:scale-100;
-}
+  .btn-ghost {
+    @apply bg-transparent text-primary hover:bg-primary/8 active:scale-[0.98] px-lg py-base min-h-11 rounded-xl font-semibold text-[15px] flex items-center justify-center gap-sm disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:active:scale-100;
+  }
 
-.btn-outline {
-  @apply bg-surface border border-outline-variant text-on-surface shadow-xs hover:bg-surface-container-low hover:border-outline active:scale-[0.98] px-lg py-base min-h-11 rounded-xl font-semibold text-[15px] flex items-center justify-center gap-sm disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:active:scale-100;
+  .btn-outline {
+    @apply bg-surface border border-outline-variant text-on-surface shadow-xs hover:bg-surface-container-low hover:border-outline active:scale-[0.98] px-lg py-base min-h-11 rounded-xl font-semibold text-[15px] flex items-center justify-center gap-sm disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:active:scale-100;
+  }
 }
 
 /* ============================================================

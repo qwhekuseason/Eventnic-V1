@@ -151,4 +151,35 @@ describe('finalizeOrder', () => {
     seed();
     await expect(finalizeOrder('tkt-missing')).rejects.toMatchObject({ status: 404 });
   });
+
+  it('submits a paid vendor listing for review and never charges twice', async () => {
+    seed();
+    store.set('marketplace/l1', { id: 'l1', ownerId: 'vendor1', status: 'draft', paid: false, title: 'Photos' });
+    store.set('orders/lst-abc', {
+      reference: 'lst-abc', type: 'listing', status: 'pending', eventId: '', listingId: 'l1', qty: 1,
+      buyerName: 'Kofi Lens', buyerEmail: 'kofi@example.com', buyerPhone: '', userId: 'vendor1',
+      unitPrice: 50, subtotal: 50, fee: 0, total: 50, currency: 'GHS', createdAt: 1,
+    });
+    verifyPaystackPayment.mockResolvedValue({ ...paid(5000), reference: 'lst-abc' });
+
+    const result = await finalizeOrder('lst-abc');
+    expect(result).toEqual({ type: 'listing', listingId: 'l1' });
+    const listing = store.get('marketplace/l1')!;
+    expect(listing).toMatchObject({ paid: true, status: 'pending_review', paymentReference: 'lst-abc' });
+
+    await finalizeOrder('lst-abc');
+    expect(verifyPaystackPayment).toHaveBeenCalledTimes(1);
+  });
+
+  it('flags a listing fee for refund if the listing was deleted before payment completed', async () => {
+    seed();
+    store.set('orders/lst-gone', {
+      reference: 'lst-gone', type: 'listing', status: 'pending', eventId: '', listingId: 'missing', qty: 1,
+      buyerName: '', buyerEmail: 'kofi@example.com', buyerPhone: '', userId: 'vendor1',
+      unitPrice: 50, subtotal: 50, fee: 0, total: 50, currency: 'GHS', createdAt: 1,
+    });
+    verifyPaystackPayment.mockResolvedValue({ ...paid(5000), reference: 'lst-gone' });
+    await expect(finalizeOrder('lst-gone')).rejects.toMatchObject({ status: 409 });
+    expect(store.get('orders/lst-gone')!.status).toBe('needs_refund');
+  });
 });

@@ -34,6 +34,7 @@ const ProtectedRoute = memo(function ProtectedRoute({ children, allowedRoles, al
     if (user.role === 'ORGANIZER') return <Navigate to="/dashboard" replace />;
     if (user.role === 'NOMINEE') return <Navigate to="/nominee" replace />;
     if (user.role === 'VOTER') return <Navigate to="/voter-dashboard" replace />;
+    if (user.role === 'VENDOR') return <Navigate to="/vendor" replace />;
     
     return <Navigate to="/" replace />;
   }

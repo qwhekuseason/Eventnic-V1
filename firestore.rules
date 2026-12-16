@@ -31,7 +31,7 @@ service cloud.firestore {
 
       // Self sign-up: only non-privileged roles, unverified, with zero balance.
       allow create: if isAuthenticated() && isOwner(userId)
-        && request.resource.data.role in ['ORGANIZER', 'VOTER']
+        && request.resource.data.role in ['ORGANIZER', 'VOTER', 'VENDOR']
         && request.resource.data.get('balance', 0) == 0
         && request.resource.data.get('votePrice', 0) == 0
         && request.resource.data.get('status', 'pending') == 'pending'
@@ -115,12 +115,52 @@ service cloud.firestore {
     }
 
     // Marketplace collection
+    // Lifecycle: draft → (one-time fee, paid by the backend) → pending_review → approved | rejected.
+    // Vendors edit content; payment and approval fields are only ever set by the backend or an admin.
     match /marketplace/{listingId} {
-      allow read: if true;
-      allow create: if isAuthenticated() && isOrganizer() && request.resource.data.organizerId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && (
-        isAdmin() || (isOrganizer() && resource.data.organizerId == request.auth.uid)
+      function ownsListing() {
+        return resource.data.ownerId == request.auth.uid;
+      }
+      function vendorEditableOnly() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'businessName', 'title', 'category', 'description', 'priceFrom', 'location',
+          'email', 'whatsapp', 'phone', 'images', 'updatedAt', 'status', 'submittedAt'
+        ]);
+      }
+      // Editing an approved listing sends it back to review (no bait-and-switch after approval);
+      // a rejected listing can be resubmitted without paying again.
+      function allowedVendorStatus() {
+        let from = resource.data.status;
+        let to = request.resource.data.status;
+        return (to == from && from != 'approved')
+          || (to == 'pending_review' && resource.data.paid == true && from in ['approved', 'rejected']);
+      }
+
+      allow read: if resource.data.status == 'approved'
+        || (isAuthenticated() && (ownsListing() || isAdmin()));
+      allow create: if isAuthenticated() && getRole() == 'VENDOR'
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'draft'
+        && request.resource.data.paid == false
+        && request.resource.data.images.size() <= 4;
+      allow update: if isAuthenticated() && (
+        isAdmin() || (
+          ownsListing()
+          && vendorEditableOnly()
+          && allowedVendorStatus()
+          && request.resource.data.images.size() <= 4
+        )
       );
+      allow delete: if isAuthenticated() && (isAdmin() || ownsListing());
+    }
+
+    // Organizer → vendor enquiries: created by the backend (it also emails the vendor).
+    match /enquiries/{enquiryId} {
+      allow read: if isAuthenticated() && (resource.data.vendorId == request.auth.uid || isAdmin());
+      allow update: if isAuthenticated() && resource.data.vendorId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['new', 'read', 'replied'];
+      allow create, delete: if false;
     }
 
     // Platform settings (finance, etc.)
