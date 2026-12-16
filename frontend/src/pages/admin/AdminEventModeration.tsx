@@ -23,7 +23,7 @@ export default function AdminEventModeration() {
   const statusLabel = (s: string) => (s === 'published' ? 'approved' : s);
 
   return (
-    <div className="min-h-screen bg-surface-container-lowest pt-[100px] pb-xl px-margin">
+    <div className="pt-lg md:pt-xl pb-xl px-margin">
       <div className="max-w-container-max mx-auto">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-xl gap-md">
           <div>
@@ -31,7 +31,7 @@ export default function AdminEventModeration() {
               <Link to="/admin" className="text-secondary hover:text-primary transition-colors">
                 <span className="material-symbols-outlined text-[20px]">arrow_back</span>
               </Link>
-              <h1 className="font-display text-[36px] text-on-surface leading-tight">Event Moderation</h1>
+              <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Event Moderation</h1>
             </div>
             <p className="text-secondary font-body-lg">Review, approve, or inspect all details of event submissions.</p>
           </div>
@@ -42,21 +42,21 @@ export default function AdminEventModeration() {
           <div className="bg-amber-500/10 rounded-2xl p-lg border border-amber-500/30 shadow-sm flex items-center gap-md">
             <div className="w-12 h-12 rounded-xl bg-amber-200 text-amber-600 dark:text-amber-400 flex items-center justify-center"><span className="material-symbols-outlined">hourglass_top</span></div>
             <div>
-              <div className="font-display text-[28px] text-amber-600 dark:text-amber-400">{counts.pending}</div>
+              <div className="text-[26px] font-bold tabular-nums text-amber-600 dark:text-amber-400">{counts.pending}</div>
               <div className="text-amber-600 font-body-sm font-medium">Pending Review</div>
             </div>
           </div>
           <div className="bg-emerald-500/10 rounded-2xl p-lg border border-emerald-500/30 shadow-sm flex items-center gap-md">
             <div className="w-12 h-12 rounded-xl bg-green-200 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><span className="material-symbols-outlined">check_circle</span></div>
             <div>
-              <div className="font-display text-[28px] text-emerald-600 dark:text-emerald-400">{counts.published}</div>
+              <div className="text-[26px] font-bold tabular-nums text-emerald-600 dark:text-emerald-400">{counts.published}</div>
               <div className="text-emerald-600 dark:text-emerald-400 font-body-sm font-medium">Approved</div>
             </div>
           </div>
           <div className="bg-error-container rounded-2xl p-lg border border-error/30 shadow-sm flex items-center gap-md">
             <div className="w-12 h-12 rounded-xl bg-red-200 text-on-error-container flex items-center justify-center"><span className="material-symbols-outlined">cancel</span></div>
             <div>
-              <div className="font-display text-[28px] text-on-error-container">{counts.rejected}</div>
+              <div className="text-[26px] font-bold tabular-nums text-on-error-container">{counts.rejected}</div>
               <div className="text-error font-body-sm font-medium">Rejected</div>
             </div>
           </div>

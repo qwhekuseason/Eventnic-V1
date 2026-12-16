@@ -44,14 +44,14 @@ export default function VoterDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-background pt-[120px] pb-[80px] px-margin">
+    <div className="pt-lg md:pt-xl pb-[80px] px-margin">
       <div className="max-w-container-max mx-auto">
-        <h1 className="font-display text-[40px] text-on-surface mb-xs">Welcome back, {user?.name}</h1>
+        <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight mb-xs">Welcome back, {user?.name}</h1>
         <p className="font-body-lg text-secondary mb-xl">Here is your activity across all events.</p>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-xl">
           {/* Tickets & RSVPs */}
-          <div className="bg-surface border border-outline-variant rounded-[24px] p-xl shadow-sm">
+          <div className="bg-surface border border-outline-variant rounded-2xl p-xl shadow-sm">
             <div className="flex items-center gap-sm mb-lg border-b border-outline-variant pb-sm">
               <span className="material-symbols-outlined text-[32px] text-primary">local_activity</span>
               <h2 className="font-headline-md font-bold text-on-surface">My Tickets & RSVPs</h2>
@@ -84,7 +84,7 @@ export default function VoterDashboard() {
           </div>
 
           {/* Voting History */}
-          <div className="bg-surface border border-outline-variant rounded-[24px] p-xl shadow-sm">
+          <div className="bg-surface border border-outline-variant rounded-2xl p-xl shadow-sm">
             <div className="flex items-center gap-sm mb-lg border-b border-outline-variant pb-sm">
               <span className="material-symbols-outlined text-[32px] text-tertiary">how_to_vote</span>
               <h2 className="font-headline-md font-bold text-on-surface">My Votes</h2>

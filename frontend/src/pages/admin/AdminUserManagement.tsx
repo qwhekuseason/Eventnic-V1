@@ -66,7 +66,7 @@ export default function AdminUserManagement() {
   });
 
   return (
-    <div className="min-h-screen bg-surface-container-lowest pt-[100px] pb-xl px-margin">
+    <div className="pt-lg md:pt-xl pb-xl px-margin">
       <div className="max-w-container-max mx-auto">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-xl gap-md">
           <div>
@@ -74,7 +74,7 @@ export default function AdminUserManagement() {
               <Link to="/admin" className="text-secondary hover:text-primary transition-colors">
                 <span className="material-symbols-outlined text-[20px]">arrow_back</span>
               </Link>
-              <h1 className="font-display text-[36px] text-on-surface leading-tight">User Management</h1>
+              <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">User Management</h1>
             </div>
             <p className="text-secondary font-body-lg">Manage platform users, roles, and permissions.</p>
           </div>

@@ -5,6 +5,7 @@ import { getFirestore, collection, query, where, getDocs, orderBy, limit } from 
 import { useEvents } from '../../contexts/EventsContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { apiBaseUrl } from '../../config/api';
+import toast from 'react-hot-toast';
 import { app } from '../../config/firebase';
 
 type Channel = 'whatsapp' | 'sms' | 'email' | 'all';
@@ -54,7 +55,7 @@ export default function OrganizerEmailBroadcasts() {
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!eventId) {
-      alert("Please select an event");
+      toast.error("Please select an event");
       return;
     }
     
@@ -119,7 +120,7 @@ export default function OrganizerEmailBroadcasts() {
   const smsSegments = Math.ceil(smsChars / 160) || 1;
 
   return (
-    <div className="min-h-screen bg-surface-container-lowest pt-[100px] pb-xl px-margin">
+    <div className="pt-lg md:pt-xl pb-xl px-margin">
       <div className="max-w-container-max mx-auto">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-xl gap-md">
           <div>
@@ -127,7 +128,7 @@ export default function OrganizerEmailBroadcasts() {
               <Link to="/dashboard" className="text-secondary hover:text-primary transition-colors">
                 <span className="material-symbols-outlined text-[20px]">arrow_back</span>
               </Link>
-              <h1 className="font-display text-[36px] text-on-surface leading-tight">Attendee Broadcasts</h1>
+              <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Attendee Broadcasts</h1>
             </div>
             <p className="text-secondary font-body-lg">
               Reach students and attendees instantly via WhatsApp, SMS, or Email.
@@ -170,7 +171,7 @@ export default function OrganizerEmailBroadcasts() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-xl">
           <div className="lg:col-span-2">
-            <div className="bg-surface rounded-3xl border border-outline-variant shadow-sm p-lg md:p-xl">
+            <div className="bg-surface rounded-2xl border border-outline-variant shadow-sm p-lg md:p-xl">
               {sentStatus?.type === 'success' && (
                 <div className="mb-lg p-md bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 rounded-2xl border border-emerald-500/30 space-y-sm">
                   <div className="flex items-center gap-sm">
@@ -207,7 +208,7 @@ export default function OrganizerEmailBroadcasts() {
                     <select 
                       value={eventId} 
                       onChange={(e) => setEventId(e.target.value)}
-                      className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-md text-on-surface font-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                      className="w-full bg-surface border border-outline-variant rounded-xl p-md text-on-surface font-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                     >
                       <option value="" disabled>Select an event</option>
                       {organizerEvents.map(e => (
@@ -221,7 +222,7 @@ export default function OrganizerEmailBroadcasts() {
                     <select 
                       value={targetAudience} 
                       onChange={(e) => setTargetAudience(e.target.value)}
-                      className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-md text-on-surface font-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                      className="w-full bg-surface border border-outline-variant rounded-xl p-md text-on-surface font-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                     >
                       <option value="all_attendees">All Registered Attendees</option>
                       <option value="checked_in">Checked-In Attendees Only</option>
@@ -239,7 +240,7 @@ export default function OrganizerEmailBroadcasts() {
                       value={subject}
                       onChange={(e) => setSubject(e.target.value)}
                       placeholder="e.g., Important update about tomorrow's event!"
-                      className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-md text-on-surface font-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                      className="w-full bg-surface border border-outline-variant rounded-xl p-md text-on-surface font-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                     />
                   </div>
                 )}
@@ -266,7 +267,7 @@ export default function OrganizerEmailBroadcasts() {
                         ? "Event update: Doors open at 6:00 PM. Have your QR code ready!"
                         : "Type your announcement or reminder here..."
                     }
-                    className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-md text-on-surface font-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary min-h-[180px]"
+                    className="w-full bg-surface border border-outline-variant rounded-xl p-md text-on-surface font-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary min-h-[180px]"
                   ></textarea>
                 </div>
 
@@ -299,7 +300,7 @@ export default function OrganizerEmailBroadcasts() {
 
           {/* Sidebar Insights */}
           <div className="lg:col-span-1 space-y-lg">
-            <div className="bg-gradient-premium text-white rounded-3xl p-lg shadow-md">
+            <div className="bg-gradient-premium text-white rounded-2xl p-lg shadow-md">
               <h3 className="font-bold text-lg mb-sm flex items-center gap-xs">
                 <span className="material-symbols-outlined">chat</span> Why WhatsApp &amp; SMS?
               </h3>
@@ -312,7 +313,7 @@ export default function OrganizerEmailBroadcasts() {
               </div>
             </div>
 
-            <div className="bg-surface rounded-3xl border border-outline-variant shadow-sm p-lg">
+            <div className="bg-surface rounded-2xl border border-outline-variant shadow-sm p-lg">
               <h3 className="font-bold text-on-surface mb-md flex items-center gap-xs">
                 <span className="material-symbols-outlined text-primary text-[20px]">history</span>
                 Recent Broadcasts

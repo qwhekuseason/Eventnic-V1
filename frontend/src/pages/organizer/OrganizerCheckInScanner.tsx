@@ -177,7 +177,7 @@ export default function OrganizerCheckInScanner() {
   };
 
   return (
-    <div className="min-h-screen bg-background pt-[100px] pb-xl px-margin">
+    <div className="pt-lg md:pt-xl pb-xl px-margin">
       <div className="max-w-container-max mx-auto">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-xl gap-md">
           <div>
@@ -187,14 +187,14 @@ export default function OrganizerCheckInScanner() {
                 Dashboard
               </Link>
             </div>
-            <h1 className="font-display text-[32px] md:text-[40px] text-on-surface leading-tight">Check-In Scanner</h1>
+            <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Check-In Scanner</h1>
             <p className="text-secondary font-body-md mt-0.5">Scan attendee QR codes or enter Ticket IDs for entry verification.</p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl max-w-5xl mx-auto">
           {/* Scanner Video Area */}
-          <div className="lg:col-span-7 bg-surface rounded-3xl border border-outline-variant shadow-lg p-lg md:p-xl flex flex-col items-center justify-center relative overflow-hidden">
+          <div className="lg:col-span-7 bg-surface rounded-2xl border border-outline-variant shadow-lg p-lg md:p-xl flex flex-col items-center justify-center relative overflow-hidden">
             <div className="w-full relative z-10" id="reader"></div>
 
             <div className="relative z-10 w-full mt-4 min-h-[120px]">
@@ -224,7 +224,7 @@ export default function OrganizerCheckInScanner() {
               {scanStatus === 'success' && (
                 <div className="text-center bg-emerald-500/10 text-emerald-900 dark:text-emerald-300 p-md rounded-2xl border border-emerald-500/30 shadow-lg animate-in zoom-in">
                   <span className="material-symbols-outlined text-[48px] text-emerald-600 dark:text-emerald-400 block mb-xs">check_circle</span>
-                  <h3 className="font-display text-xl font-bold mb-xs">Valid Ticket!</h3>
+                  <h3 className="text-[16px] font-bold mb-xs">Valid Ticket!</h3>
                   <p className="font-bold text-base">{lastScanned?.name}</p>
                   <p className="text-xs opacity-90 mt-0.5">{lastScanned?.ticketType} · Pass verified</p>
                 </div>
@@ -233,7 +233,7 @@ export default function OrganizerCheckInScanner() {
               {scanStatus === 'already_checked_in' && (
                 <div className="text-center bg-amber-500/10 text-amber-900 dark:text-amber-300 p-md rounded-2xl border border-amber-500/30 shadow-lg animate-in zoom-in">
                   <span className="material-symbols-outlined text-[48px] text-amber-600 block mb-xs">warning</span>
-                  <h3 className="font-display text-xl font-bold mb-xs">Already Checked In!</h3>
+                  <h3 className="text-[16px] font-bold mb-xs">Already Checked In!</h3>
                   <p className="font-bold text-base">{lastScanned?.name}</p>
                   <p className="text-xs opacity-90 mt-0.5">Prior check-in recorded at {lastScanned?.time}</p>
                 </div>
@@ -242,7 +242,7 @@ export default function OrganizerCheckInScanner() {
               {scanStatus === 'error' && (
                 <div className="text-center bg-red-100 dark:bg-red-900/20 text-red-900 dark:text-red-300 p-md rounded-2xl border border-red-500/30 shadow-lg animate-in zoom-in">
                   <span className="material-symbols-outlined text-[48px] text-red-600 block mb-xs">cancel</span>
-                  <h3 className="font-display text-xl font-bold mb-xs">Invalid Ticket</h3>
+                  <h3 className="text-[16px] font-bold mb-xs">Invalid Ticket</h3>
                   <p className="text-xs opacity-90">This pass is not recognized in the event registration list.</p>
                 </div>
               )}
@@ -252,10 +252,10 @@ export default function OrganizerCheckInScanner() {
           {/* Stats & Manual Entry Area */}
           <div className="lg:col-span-5 space-y-md">
             {/* Counter Card */}
-            <div className="bg-gradient-premium text-white rounded-3xl p-lg shadow-md flex items-center justify-between">
+            <div className="bg-gradient-premium text-white rounded-2xl p-lg shadow-md flex items-center justify-between">
               <div>
                 <span className="text-xs uppercase tracking-wider font-bold opacity-80 block">Verified Entries</span>
-                <div className="font-display text-[44px] font-bold leading-tight">{recentCheckIns.length}</div>
+                <div className="text-[26px] font-bold tabular-nums leading-tight">{recentCheckIns.length}</div>
                 <span className="text-xs opacity-80">This session</span>
               </div>
               <div className="w-16 h-16 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20">
@@ -264,8 +264,8 @@ export default function OrganizerCheckInScanner() {
             </div>
 
             {/* Manual Entry Lookup Form */}
-            <div className="bg-surface rounded-3xl border border-outline-variant shadow-sm p-lg">
-              <h3 className="font-display text-lg text-on-surface mb-1 flex items-center gap-1.5">
+            <div className="bg-surface rounded-2xl border border-outline-variant shadow-sm p-lg">
+              <h3 className="text-[16px] font-bold text-on-surface mb-1 flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-primary text-[20px]">keyboard</span>
                 Manual Ticket Lookup
               </h3>
@@ -277,7 +277,7 @@ export default function OrganizerCheckInScanner() {
                   value={lookupId}
                   onChange={(e) => setLookupId(e.target.value)}
                   placeholder="e.g. TKT-ABC123"
-                  className="flex-1 bg-surface-container-lowest border border-outline-variant rounded-xl px-md py-2.5 text-on-surface font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="flex-1 bg-surface border border-outline-variant rounded-xl px-md py-2.5 text-on-surface font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 />
                 <button
                   type="submit"
@@ -290,8 +290,8 @@ export default function OrganizerCheckInScanner() {
             </div>
 
             {/* Recent Check-Ins List */}
-            <div className="bg-surface rounded-3xl border border-outline-variant shadow-sm p-lg">
-              <h3 className="font-display text-lg text-on-surface mb-md flex items-center justify-between">
+            <div className="bg-surface rounded-2xl border border-outline-variant shadow-sm p-lg">
+              <h3 className="text-[16px] font-bold text-on-surface mb-md flex items-center justify-between">
                 <span>Recent Check-Ins</span>
                 <span className="text-xs font-normal text-secondary">{recentCheckIns.length} scanned</span>
               </h3>
@@ -304,7 +304,7 @@ export default function OrganizerCheckInScanner() {
               ) : (
                 <div className="space-y-sm max-h-[260px] overflow-y-auto pr-1">
                   {recentCheckIns.map((r, i) => (
-                    <div key={i} className="flex justify-between items-center p-sm bg-surface-container-lowest rounded-xl border border-outline-variant">
+                    <div key={i} className="flex justify-between items-center p-sm bg-surface rounded-xl border border-outline-variant">
                       <div className="flex items-center gap-sm">
                         <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                         <div>

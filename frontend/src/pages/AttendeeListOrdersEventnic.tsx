@@ -3,6 +3,7 @@ import { getFirestore, collection, query, getDocs, where } from 'firebase/firest
 import { app } from '../config/firebase';
 import { useEvents } from '../contexts/EventsContext';
 import { useAuth } from '../contexts/AuthContext';
+import toast from 'react-hot-toast';
 import { motion } from 'framer-motion';
 
 export default function AttendeeListOrdersEventnic() {
@@ -95,7 +96,7 @@ export default function AttendeeListOrdersEventnic() {
   // Export CSV
   const handleExportCSV = () => {
     if (filteredAttendees.length === 0) {
-      alert('No attendee records to export.');
+      toast.error('No attendee records to export.');
       return;
     }
     const headers = ['Ticket ID', 'Attendee Name', 'Email', 'Phone', 'Event', 'Tier', 'Status', 'Order Date'];
@@ -124,16 +125,16 @@ export default function AttendeeListOrdersEventnic() {
   };
 
   return (
-    <main className="min-h-screen bg-background pt-[120px] pb-xxl">
+    <main className="pt-lg md:pt-xl pb-xxl">
       <div className="max-w-container-max mx-auto px-margin">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-md mb-xl">
           <div>
             <div className="flex items-center gap-xs">
               <span className="material-symbols-outlined text-primary text-[28px]">group</span>
-              <h1 className="font-display text-[32px] md:text-[40px] text-on-surface leading-tight">Attendee Management</h1>
+              <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Attendee Management</h1>
             </div>
-            <p className="font-body-md text-secondary mt-1 max-w-xl">
+            <p className="font-body-md text-secondary mt-1 max-w-[36rem]">
               Track real-time registrations, check-in statuses, and export your guest lists.
             </p>
           </div>
@@ -156,7 +157,7 @@ export default function AttendeeListOrdersEventnic() {
               <span className="text-xs uppercase tracking-wider font-semibold font-label-sm">Total Attendees</span>
               <span className="material-symbols-outlined text-primary text-[22px]">confirmation_number</span>
             </div>
-            <div className="text-[32px] font-display font-bold text-on-surface">{totalCount.toLocaleString()}</div>
+            <div className="text-[26px] font-bold tabular-nums text-on-surface">{totalCount.toLocaleString()}</div>
             <div className="text-xs text-secondary mt-1">Across {myEvents.length} event{myEvents.length === 1 ? '' : 's'}</div>
           </motion.div>
 
@@ -165,7 +166,7 @@ export default function AttendeeListOrdersEventnic() {
               <span className="text-xs uppercase tracking-wider font-semibold font-label-sm">Checked In</span>
               <span className="material-symbols-outlined text-emerald-500 text-[22px]">how_to_reg</span>
             </div>
-            <div className="text-[32px] font-display font-bold text-emerald-600 dark:text-emerald-400">{checkedInCount.toLocaleString()}</div>
+            <div className="text-[26px] font-bold tabular-nums text-emerald-600 dark:text-emerald-400">{checkedInCount.toLocaleString()}</div>
             <div className="text-xs text-secondary mt-1">Verified at venue gates</div>
           </motion.div>
 
@@ -174,7 +175,7 @@ export default function AttendeeListOrdersEventnic() {
               <span className="text-xs uppercase tracking-wider font-semibold font-label-sm">Not Checked In</span>
               <span className="material-symbols-outlined text-amber-500 text-[22px]">pending</span>
             </div>
-            <div className="text-[32px] font-display font-bold text-amber-600 dark:text-amber-400">{pendingCount.toLocaleString()}</div>
+            <div className="text-[26px] font-bold tabular-nums text-amber-600 dark:text-amber-400">{pendingCount.toLocaleString()}</div>
             <div className="text-xs text-secondary mt-1">Awaiting arrival</div>
           </motion.div>
 
@@ -183,7 +184,7 @@ export default function AttendeeListOrdersEventnic() {
               <span className="text-xs uppercase tracking-wider font-semibold font-label-sm">Check-In Rate</span>
               <span className="material-symbols-outlined text-purple-500 text-[22px]">donut_large</span>
             </div>
-            <div className="text-[32px] font-display font-bold text-purple-600 dark:text-purple-400">{checkInRate}%</div>
+            <div className="text-[26px] font-bold tabular-nums text-purple-600 dark:text-purple-400">{checkInRate}%</div>
             <div className="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden mt-2">
               <div className="bg-purple-500 h-full rounded-full transition-all duration-500" style={{ width: `${checkInRate}%` }}></div>
             </div>
@@ -194,14 +195,14 @@ export default function AttendeeListOrdersEventnic() {
         <div className="bg-surface border border-outline-variant rounded-2xl p-md mb-lg shadow-sm flex flex-col md:flex-row gap-md items-center justify-between">
           <div className="flex flex-col sm:flex-row gap-sm w-full md:w-auto flex-grow">
             {/* Search Input */}
-            <div className="relative flex-grow max-w-md">
+            <div className="relative flex-grow max-w-[28rem]">
               <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-secondary text-[20px]">search</span>
               <input
                 type="text"
                 placeholder="Search by name, email, phone, ticket ID..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl pl-10 pr-md py-2.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-medium"
+                className="w-full bg-surface border border-outline-variant rounded-xl pl-10 pr-md py-2.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-medium"
               />
               {searchQuery && (
                 <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary hover:text-on-surface">
@@ -214,7 +215,7 @@ export default function AttendeeListOrdersEventnic() {
             <select
               value={selectedEventId}
               onChange={(e) => setSelectedEventId(e.target.value)}
-              className="bg-surface-container-lowest border border-outline-variant rounded-xl px-md py-2.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-medium"
+              className="bg-surface border border-outline-variant rounded-xl px-md py-2.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-medium"
             >
               <option value="all">All Events ({myEvents.length})</option>
               {myEvents.map((e) => (
@@ -224,7 +225,7 @@ export default function AttendeeListOrdersEventnic() {
           </div>
 
           {/* Status Tabs */}
-          <div className="flex rounded-xl bg-surface-container-lowest border border-outline-variant p-1 w-full sm:w-auto shrink-0">
+          <div className="flex rounded-xl bg-surface border border-outline-variant p-1 w-full sm:w-auto shrink-0">
             <button
               onClick={() => setStatusFilter('all')}
               className={`flex-1 sm:flex-none px-md py-1.5 rounded-lg text-xs font-bold transition-all ${
@@ -264,8 +265,8 @@ export default function AttendeeListOrdersEventnic() {
               <div className="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center mx-auto mb-md text-secondary">
                 <span className="material-symbols-outlined text-[32px]">person_off</span>
               </div>
-              <h3 className="font-display text-lg text-on-surface mb-1">No attendees found</h3>
-              <p className="text-secondary text-sm max-w-md mx-auto">
+              <h3 className="text-[16px] font-bold text-on-surface mb-1">No attendees found</h3>
+              <p className="text-secondary text-sm max-w-[28rem] mx-auto">
                 {searchQuery ? 'No attendee matches your search filter. Try clearing the search box.' : 'No attendees have registered for your events yet.'}
               </p>
               {searchQuery && (
@@ -278,7 +279,7 @@ export default function AttendeeListOrdersEventnic() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-surface-container-lowest text-secondary uppercase font-label-sm tracking-wider text-xs border-b border-outline-variant">
+                  <tr className="bg-surface text-secondary uppercase font-label-sm tracking-wider text-xs border-b border-outline-variant">
                     <th className="px-lg py-md font-bold">Attendee</th>
                     <th className="px-lg py-md font-bold">Event</th>
                     <th className="px-lg py-md font-bold">Ticket Tier</th>

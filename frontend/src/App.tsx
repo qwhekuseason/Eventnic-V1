@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Toaster } from 'react-hot-toast';
 import Header from './components/Header';
 import Footer from './components/Footer';
@@ -9,18 +9,27 @@ import { EventsProvider } from './contexts/EventsContext';
 import { MarketplaceProvider } from './contexts/MarketplaceContext';
 import { NominationsProvider } from './contexts/NominationsContext';
 import { ThemeProvider } from './contexts/ThemeContext';
-// Loading fallback component
+import { useAuth } from './contexts/AuthContext';
+import DashboardShell from './components/DashboardShell';
+import { isDashboardPath } from './utils/dashboard';
+// Shown while a page's code chunk loads: a slim progress bar, not a full-screen takeover.
 function LoadingFallback() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-background">
-      <div className="relative flex items-center justify-center">
-        <div className="absolute inset-0 w-24 h-24 bg-primary/20 rounded-full blur-xl animate-pulse"></div>
-        <div className="w-16 h-16 border-4 border-surface-variant border-t-primary rounded-full animate-spin relative z-10"></div>
-        <img src="/eventnic.png" alt="Eventnic" className="absolute w-8 h-8 object-contain z-20 animate-pulse opacity-50" style={{ filter: 'brightness(0) saturate(100%) invert(21%) sepia(85%) saturate(2258%) hue-rotate(248deg) brightness(85%) contrast(101%)' }} />
+    <div className="min-h-[60vh]" aria-busy="true" aria-label="Loading">
+      <div className="fixed top-0 inset-x-0 h-0.5 z-[60] overflow-hidden bg-primary/15">
+        <div className="h-full w-1/3 bg-primary animate-[loading-bar_1s_ease-in-out_infinite]" />
       </div>
-      <p className="mt-lg font-label-md text-primary tracking-widest uppercase animate-pulse">Loading Eventnic...</p>
     </div>
   );
+}
+
+// New page → start at the top (but keep in-page #anchor jumps working).
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (!hash) window.scrollTo(0, 0);
+  }, [pathname, hash]);
+  return null;
 }
 
 // Lazy load all page components
@@ -72,17 +81,18 @@ const PublicNominationForm = lazy(() => import('./pages/PublicNominationForm'));
 const Marketplace = lazy(() => import('./pages/Marketplace'));
 const VoterDashboard = lazy(() => import('./pages/VoterDashboard'));
 const AdminTransactions = lazy(() => import('./pages/admin/AdminTransactions'));
+const AdminMessages = lazy(() => import('./pages/admin/AdminMessages'));
 const OrganizerTransactions = lazy(() => import('./pages/organizer/OrganizerTransactions'));
 const SettingsEventnic = lazy(() => import('./pages/SettingsEventnic'));
 
 function Layout() {
   const location = useLocation();
+  const { isAuthenticated } = useAuth();
   const hideHeaderFooter = ['/login', '/signup', '/signup/verification', '/forgot-password'].includes(location.pathname);
+  // Signed-in app screens get the sidebar shell and no marketing footer.
+  const inDashboard = isAuthenticated && isDashboardPath(location.pathname);
 
-  return (
-    <div className="bg-background text-on-background min-h-screen flex flex-col w-full">
-      {!hideHeaderFooter && <Header />}
-      <div className="flex-grow flex flex-col w-full">
+  const routes = (
         <Suspense fallback={<LoadingFallback />}>
           <Routes>
             {/* Public Routes */}
@@ -118,6 +128,7 @@ function Layout() {
             <Route path="/admin/users" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminUserManagement /></ProtectedRoute>} />
             <Route path="/admin/moderation" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminEventModeration /></ProtectedRoute>} />
             <Route path="/admin/transactions" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminTransactions /></ProtectedRoute>} />
+            <Route path="/admin/messages" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminMessages /></ProtectedRoute>} />
 
             {/* Organizer Routes */}
             <Route path="/dashboard" element={<ProtectedRoute allowedRoles={['ORGANIZER', 'ADMIN']}><OrganizerDashboardEventnic /></ProtectedRoute>} />
@@ -150,9 +161,29 @@ function Layout() {
             <Route path="*" element={<Page404PageNotFoundEventnic />} />
           </Routes>
         </Suspense>
+  );
+
+  return (
+    <div className="bg-background text-on-background min-h-screen flex flex-col w-full">
+      <ScrollToTop />
+      {!hideHeaderFooter && <Header />}
+      <div className="flex-grow flex flex-col w-full">
+        {inDashboard ? <DashboardShell>{routes}</DashboardShell> : routes}
       </div>
-      {!hideHeaderFooter && <Footer />}
-      <Toaster position="bottom-right" />
+      {!hideHeaderFooter && !inDashboard && <Footer />}
+      <Toaster
+        position="top-center"
+        toastOptions={{
+          style: {
+            background: 'var(--color-inverse-surface)',
+            color: 'var(--color-inverse-on-surface)',
+            borderRadius: '12px',
+            fontSize: '14px',
+            padding: '10px 14px',
+            boxShadow: 'var(--shadow-lg)',
+          },
+        }}
+      />
     </div>
   );
 }

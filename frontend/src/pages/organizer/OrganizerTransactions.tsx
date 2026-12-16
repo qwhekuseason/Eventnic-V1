@@ -52,17 +52,17 @@ export default function OrganizerTransactions() {
   const { getEvent } = useEvents();
 
   return (
-    <div className="min-h-screen bg-background pt-[100px] pb-xl px-margin">
+    <div className="pt-lg md:pt-xl pb-xl px-margin">
       <div className="max-w-container-max mx-auto">
         <div className="flex justify-between items-center mb-xl">
           <div>
-            <h1 className="font-display text-[40px] text-on-surface">Event Transactions</h1>
+            <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Event Transactions</h1>
             <p className="text-secondary">View ticket purchases for your events.</p>
           </div>
           <Link to="/dashboard" className="text-primary font-bold hover:underline">Back to Dashboard</Link>
         </div>
 
-        <div className="bg-surface rounded-3xl border border-outline-variant shadow-sm overflow-hidden">
+        <div className="bg-surface rounded-2xl border border-outline-variant shadow-sm overflow-hidden">
           {loading ? (
             <div className="p-xl text-center text-secondary">Loading transactions...</div>
           ) : transactions.length === 0 ? (
@@ -71,7 +71,7 @@ export default function OrganizerTransactions() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-surface-container-lowest border-b border-outline-variant">
+                  <tr className="bg-surface border-b border-outline-variant">
                     <th className="p-md font-label-md text-secondary">Date</th>
                     <th className="p-md font-label-md text-secondary">Transaction ID</th>
                     <th className="p-md font-label-md text-secondary">Event</th>

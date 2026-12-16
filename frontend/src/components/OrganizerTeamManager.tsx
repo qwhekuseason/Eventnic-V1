@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { getFirestore, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { app } from '../config/firebase';
 import { useAuth } from '../contexts/AuthContext';
+import toast from 'react-hot-toast';
 import { useEvents } from '../contexts/EventsContext';
 
 export interface SubAdmin {
@@ -80,7 +81,7 @@ export default function OrganizerTeamManager() {
   const handleAddSubAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!adminEmail.trim()) {
-      alert('Email is required');
+      toast.error('Email is required');
       return;
     }
 
@@ -129,7 +130,7 @@ export default function OrganizerTeamManager() {
       setTimeout(() => setFeedback(''), 4000);
     } catch (err: any) {
       console.error('Error adding sub-admin:', err);
-      alert(err.message || 'Failed to add sub-admin');
+      toast.error(err.message || 'Failed to add sub-admin');
     } finally {
       setSaving(false);
     }
@@ -158,17 +159,17 @@ export default function OrganizerTeamManager() {
       setSubAdmins(updated);
     } catch (err) {
       console.error('Error removing sub-admin:', err);
-      alert('Failed to remove sub-admin');
+      toast.error('Failed to remove sub-admin');
     }
   };
 
   return (
-    <div className="bg-surface rounded-3xl border border-outline-variant shadow-sm overflow-hidden p-xl">
+    <div className="bg-surface rounded-2xl border border-outline-variant shadow-sm overflow-hidden p-xl">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-md mb-xl pb-lg border-b border-outline-variant">
         <div>
           <div className="flex items-center gap-xs">
             <span className="material-symbols-outlined text-primary text-[24px]">manage_accounts</span>
-            <h2 className="font-display text-[24px] text-on-surface">Team &amp; Sub-Admins</h2>
+            <h2 className="text-[18px] font-bold text-on-surface">Team &amp; Sub-Admins</h2>
           </div>
           <p className="text-secondary font-body-sm mt-0.5">
             Add smaller admins under your account to help scan tickets, manage events, or view financial reports.
@@ -195,12 +196,12 @@ export default function OrganizerTeamManager() {
       {loading ? (
         <div className="text-center py-xl text-secondary text-sm">Loading team...</div>
       ) : subAdmins.length === 0 ? (
-        <div className="text-center py-xl bg-surface-container-lowest border border-dashed border-outline-variant rounded-2xl p-lg">
+        <div className="text-center py-xl bg-surface border border-dashed border-outline-variant rounded-2xl p-lg">
           <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center text-primary mx-auto mb-sm">
             <span className="material-symbols-outlined text-[28px]">group_add</span>
           </div>
           <h3 className="font-bold text-on-surface text-base mb-xs">No Sub-Admins Added Yet</h3>
-          <p className="text-secondary text-sm max-w-md mx-auto mb-md">
+          <p className="text-secondary text-sm max-w-[28rem] mx-auto mb-md">
             Assign team members like ticket scanners at the entrance, assistant co-organizers, or finance managers under you.
           </p>
           <button
@@ -219,7 +220,7 @@ export default function OrganizerTeamManager() {
             return (
               <div
                 key={admin.id}
-                className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-lg flex flex-col justify-between hover:border-primary/40 transition-colors shadow-sm"
+                className="bg-surface border border-outline-variant rounded-2xl p-lg flex flex-col justify-between hover:border-primary/40 transition-colors shadow-sm"
               >
                 <div>
                   <div className="flex items-start justify-between gap-sm mb-sm">
@@ -265,11 +266,11 @@ export default function OrganizerTeamManager() {
       {/* Add Sub-Admin Modal */}
       {showAddModal && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-margin">
-          <div className="bg-surface rounded-3xl border border-outline-variant shadow-2xl max-w-lg w-full p-xl relative">
+          <div className="bg-surface rounded-2xl border border-outline-variant shadow-2xl max-w-[32rem] w-full p-xl relative">
             <div className="flex justify-between items-center mb-lg pb-sm border-b border-outline-variant">
               <div className="flex items-center gap-sm">
                 <span className="material-symbols-outlined text-primary text-[24px]">person_add</span>
-                <h3 className="font-display text-[22px] text-on-surface">Add Sub-Admin</h3>
+                <h3 className="text-[18px] font-bold text-on-surface">Add Sub-Admin</h3>
               </div>
               <button
                 type="button"
@@ -289,7 +290,7 @@ export default function OrganizerTeamManager() {
                   placeholder="e.g. Kwame Mensah"
                   value={adminName}
                   onChange={(e) => setAdminName(e.target.value)}
-                  className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-md text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  className="w-full bg-surface border border-outline-variant rounded-xl p-md text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               </div>
 
@@ -301,7 +302,7 @@ export default function OrganizerTeamManager() {
                   placeholder="admin@example.com"
                   value={adminEmail}
                   onChange={(e) => setAdminEmail(e.target.value)}
-                  className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-md text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  className="w-full bg-surface border border-outline-variant rounded-xl p-md text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               </div>
 
@@ -310,7 +311,7 @@ export default function OrganizerTeamManager() {
                 <select
                   value={adminRole}
                   onChange={(e) => setAdminRole(e.target.value as any)}
-                  className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-md text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  className="w-full bg-surface border border-outline-variant rounded-xl p-md text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                 >
                   <option value="co_organizer">Co-Organizer (Full event edit &amp; broadcasts)</option>
                   <option value="scanner">Check-In Scanner (Door QR verification)</option>
@@ -325,7 +326,7 @@ export default function OrganizerTeamManager() {
                 <select
                   value={assignedEventId}
                   onChange={(e) => setAssignedEventId(e.target.value)}
-                  className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-md text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  className="w-full bg-surface border border-outline-variant rounded-xl p-md text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                 >
                   <option value="all">All My Events</option>
                   {myEvents.map((e) => (

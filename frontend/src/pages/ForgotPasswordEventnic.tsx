@@ -1,68 +1,87 @@
-// @ts-nocheck
-import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { getAuth, sendPasswordResetEmail } from 'firebase/auth';
+import { app } from '../config/firebase';
 import Logo from '../components/Logo';
-import { motion } from 'framer-motion';
 
 export default function ForgotPasswordEventnic() {
-  const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setStatus('sending');
+    try {
+      await sendPasswordResetEmail(getAuth(app), email.trim(), { url: `${window.location.origin}/login` });
+      setStatus('sent');
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      if (code === 'auth/user-not-found') {
+        // Don't reveal which emails have accounts — show the same confirmation.
+        setStatus('sent');
+      } else if (code === 'auth/invalid-email') {
+        setError('Enter a valid email address.');
+        setStatus('idle');
+      } else if (code === 'auth/too-many-requests') {
+        setError('Too many attempts. Please wait a few minutes and try again.');
+        setStatus('idle');
+      } else {
+        setError('We could not send the reset email. Please try again.');
+        setStatus('idle');
+      }
+    }
+  };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-background relative overflow-hidden">
-      {/* Decorative background */}
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <div className="absolute top-[-20%] right-[-10%] w-[600px] h-[600px] rounded-full bg-primary/5 blur-[100px]" />
-        <div className="absolute bottom-[-20%] left-[-10%] w-[500px] h-[500px] rounded-full bg-tertiary/5 blur-[80px]" />
-      </div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="relative z-10 w-full max-w-[448px] mx-auto px-md"
-      >
-        <div className="bg-surface rounded-[24px] border border-outline-variant shadow-xl p-xl md:p-xxl">
-          <div className="text-center mb-xl">
-            <Link to="/" className="inline-block mb-lg">
-              <Logo />
-            </Link>
-            <div className="w-16 h-16 rounded-full bg-primary-fixed flex items-center justify-center mx-auto mb-lg">
-              <span className="material-symbols-outlined text-primary text-[32px]">lock_reset</span>
+    <main className="min-h-screen w-full flex items-center justify-center bg-surface-container-low px-margin py-xxl">
+      <div className="w-full max-w-[420px]">
+        <Link to="/" className="flex justify-center mb-xl" aria-label="Eventnic home">
+          <Logo />
+        </Link>
+        <div className="bg-surface rounded-2xl border border-outline-variant shadow-lg p-lg sm:p-xl">
+          {status === 'sent' ? (
+            <div className="text-center">
+              <span className="w-14 h-14 rounded-full bg-emerald-500/12 text-emerald-600 inline-flex items-center justify-center mb-md">
+                <span className="material-symbols-outlined">mark_email_read</span>
+              </span>
+              <h1 className="text-[24px] font-bold text-on-surface">Check your email</h1>
+              <p className="text-on-surface-variant mt-sm">
+                If an account exists for <strong className="text-on-surface">{email.trim()}</strong>, we've sent a link to reset your password. It may take a minute — check spam too.
+              </p>
+              <button onClick={() => setStatus('idle')} className="btn-ghost w-full mt-lg">Use a different email</button>
             </div>
-            <h1 className="font-display text-[28px] text-on-surface mb-xs">Forgot your password?</h1>
-            <p className="text-secondary font-body-md">
-              No worries! Enter your email and we'll send you a reset link.
-            </p>
-          </div>
-
-          <form className="space-y-lg" onSubmit={(e) => { e.preventDefault(); navigate('/login'); }}>
-            <div className="space-y-xs">
-              <label htmlFor="reset-email" className="font-label-md text-on-surface">Email address</label>
-              <input
-                id="reset-email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                placeholder="you@example.com"
-                className="w-full h-12 px-md rounded-xl border border-outline-variant focus:ring-2 focus:ring-primary outline-none transition-all font-body-md"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full h-14 bg-gradient-premium text-white rounded-xl font-bold font-label-md shadow-lg hover:shadow-xl hover:scale-[1.01] active:scale-[0.99] transition-all"
-            >
-              Send Reset Link
-            </button>
-          </form>
-
-          <div className="mt-xl text-center">
-            <Link to="/login" className="text-primary font-label-md hover:underline flex items-center justify-center gap-xs">
-              <span className="material-symbols-outlined text-[18px]">arrow_back</span> Back to Sign In
-            </Link>
-          </div>
+          ) : (
+            <>
+              <h1 className="text-[24px] font-bold text-on-surface">Reset your password</h1>
+              <p className="text-on-surface-variant mt-1 mb-lg">Enter the email you signed up with and we'll send you a reset link.</p>
+              {error && <p className="mb-md rounded-xl bg-error-container text-on-error-container text-[14px] px-md py-sm">{error}</p>}
+              <form className="space-y-md" onSubmit={handleSubmit}>
+                <div>
+                  <label htmlFor="reset-email" className="block text-[14px] font-medium text-on-surface mb-1.5">Email address</label>
+                  <input
+                    id="reset-email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full h-11"
+                  />
+                </div>
+                <button type="submit" disabled={status === 'sending'} className="btn-primary w-full !min-h-12 text-[16px]">
+                  {status === 'sending' ? 'Sending…' : 'Send reset link'}
+                </button>
+              </form>
+            </>
+          )}
         </div>
-      </motion.div>
-    </div>
+        <p className="text-center mt-lg text-[14px] text-on-surface-variant">
+          Remembered it? <Link to="/login" className="text-primary font-semibold hover:underline">Back to sign in</Link>
+        </p>
+      </div>
+    </main>
   );
 }

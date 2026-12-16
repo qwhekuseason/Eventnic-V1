@@ -78,7 +78,7 @@ export default function AdminTransactions() {
   };
 
   return (
-    <div className="min-h-screen bg-background pt-[110px] pb-xxl px-margin">
+    <div className="pt-lg md:pt-xl pb-xxl px-margin">
       <div className="max-w-container-max mx-auto">
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-xl gap-md">
@@ -89,7 +89,7 @@ export default function AdminTransactions() {
                 Admin Hub
               </Link>
             </div>
-            <h1 className="font-display text-[32px] md:text-[40px] text-on-surface leading-tight">Global Transactions</h1>
+            <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Global Transactions</h1>
             <p className="text-secondary font-body-md mt-0.5">Platform-wide financial audit logs and sales receipts.</p>
           </div>
 
@@ -109,33 +109,33 @@ export default function AdminTransactions() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-md mb-xl">
           <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="bg-surface border border-outline-variant rounded-2xl p-lg shadow-sm">
             <div className="text-xs uppercase tracking-wider font-bold text-secondary mb-1">Processed Volume</div>
-            <div className="font-display text-[32px] font-bold text-primary">{money(totalVolume)}</div>
+            <div className="text-[26px] font-bold tabular-nums text-primary">{money(totalVolume)}</div>
             <div className="text-xs text-secondary mt-1">Across active filtered transactions</div>
           </motion.div>
 
           <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="bg-surface border border-outline-variant rounded-2xl p-lg shadow-sm">
             <div className="text-xs uppercase tracking-wider font-bold text-secondary mb-1">Total Orders</div>
-            <div className="font-display text-[32px] font-bold text-on-surface">{filtered.length}</div>
+            <div className="text-[26px] font-bold tabular-nums text-on-surface">{filtered.length}</div>
             <div className="text-xs text-secondary mt-1">Recorded sales &amp; admissions</div>
           </motion.div>
 
           <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-surface border border-outline-variant rounded-2xl p-lg shadow-sm">
             <div className="text-xs uppercase tracking-wider font-bold text-secondary mb-1">Average Order Value</div>
-            <div className="font-display text-[32px] font-bold text-emerald-600 dark:text-emerald-400">{money(avgOrder)}</div>
+            <div className="text-[26px] font-bold tabular-nums text-emerald-600 dark:text-emerald-400">{money(avgOrder)}</div>
             <div className="text-xs text-secondary mt-1">Per transaction ticket checkout</div>
           </motion.div>
         </div>
 
         {/* Search Bar */}
         <div className="bg-surface border border-outline-variant rounded-2xl p-md mb-lg shadow-sm flex flex-col md:flex-row gap-md items-center justify-between">
-          <div className="relative w-full md:max-w-md">
+          <div className="relative w-full md:max-w-[28rem]">
             <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-secondary text-[20px]">search</span>
             <input
               type="text"
               placeholder="Search by transaction ID, buyer, or event..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl pl-10 pr-md py-2.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-medium"
+              className="w-full bg-surface border border-outline-variant rounded-xl pl-10 pr-md py-2.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-medium"
             />
           </div>
           <div className="text-xs text-secondary font-medium">
@@ -144,7 +144,7 @@ export default function AdminTransactions() {
         </div>
 
         {/* Transactions Table */}
-        <div className="bg-surface rounded-3xl border border-outline-variant shadow-sm overflow-hidden">
+        <div className="bg-surface rounded-2xl border border-outline-variant shadow-sm overflow-hidden">
           {loading ? (
             <div className="py-20 flex flex-col items-center justify-center text-secondary">
               <span className="inline-block w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mb-sm"></span>
@@ -159,7 +159,7 @@ export default function AdminTransactions() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-surface-container-lowest text-secondary uppercase font-label-sm text-xs border-b border-outline-variant">
+                  <tr className="bg-surface text-secondary uppercase font-label-sm text-xs border-b border-outline-variant">
                     <th className="px-lg py-md font-bold">Transaction / Ref</th>
                     <th className="px-lg py-md font-bold">Event</th>
                     <th className="px-lg py-md font-bold">Customer</th>

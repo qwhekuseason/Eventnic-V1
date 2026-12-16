@@ -11,9 +11,11 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  // Light is the default look. Only an explicit choice (stored under a new key, so the old
+  // automatic 'system' value saved for every visitor is ignored) switches the site to dark.
   const [theme, setTheme] = useState<Theme>(() => {
-    const saved = localStorage.getItem('theme') as Theme;
-    return saved || 'system';
+    const saved = localStorage.getItem('eventnic-theme') as Theme | null;
+    return saved || 'light';
   });
 
   const [isDark, setIsDark] = useState(false);
@@ -36,7 +38,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       root.classList.add('light');
     }
 
-    localStorage.setItem('theme', theme);
+    localStorage.setItem('eventnic-theme', theme);
   }, [theme]);
 
   // Listen for system theme changes if set to 'system'

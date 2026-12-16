@@ -1,30 +1,107 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { getAuth } from 'firebase/auth';
 import { useAuth } from '../../contexts/AuthContext';
-import { useEvents } from '../../contexts/EventsContext';
+import { useEvents, type NomineeStanding } from '../../contexts/EventsContext';
+import { app } from '../../config/firebase';
+import { apiBaseUrl } from '../../config/api';
+import { compressImage } from '../../utils/imageCompressor';
+
+const voteLink = (s: NomineeStanding) => `${window.location.origin}/event/${s.eventSlug}/vote/${s.categoryId}/${s.nomineeId}`;
+
+/** Uses the native share sheet on phones, otherwise copies the link. */
+const shareLink = async (url: string, title: string) => {
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text: `Vote for me: ${title}`, url });
+      return;
+    } catch {
+      // user dismissed the share sheet — fall back to copying
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast.success('Voting link copied to clipboard!');
+  } catch {
+    toast.error(`Could not copy the link: ${url}`);
+  }
+};
 
 export default function NomineeDashboard() {
-  const { user } = useAuth();
+  const { user, login } = useAuth();
   const { nomineeStandings } = useEvents();
-  const [bio, setBio] = useState('Passionate builder and creator. Thank you for your support!');
 
   const standings = nomineeStandings(user?.name || '');
   const totalVotes = standings.reduce((n, s) => n + s.votes, 0);
   const bestRank = standings.length ? Math.min(...standings.map((s) => s.rank)) : null;
 
+  const [bio, setBio] = useState(user?.bio ?? standings[0]?.description ?? '');
+  const [socialLink, setSocialLink] = useState(user?.socialLink ?? standings[0]?.socialLink ?? '');
+  const [photo, setPhoto] = useState<string | undefined>(user?.imageUrl ?? standings[0]?.imageUrl);
+  const [photoChanged, setPhotoChanged] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const handlePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please choose an image file.');
+      return;
+    }
+    try {
+      setPhoto(await compressImage(file, 400, 400, 0.8));
+      setPhotoChanged(true);
+    } catch {
+      toast.error('Could not read that image.');
+    }
+  };
+
+  const handleSave = async () => {
+    if (socialLink && !/^https?:\/\//i.test(socialLink)) {
+      toast.error('Social link must start with https://');
+      return;
+    }
+    setSaving(true);
+    try {
+      const token = await getAuth(app).currentUser?.getIdToken();
+      const newPhoto = photoChanged && photo ? { imageUrl: photo } : {};
+      const res = await fetch(`${apiBaseUrl}/api/nominees/profile`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ bio, socialLink, ...newPhoto }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Failed to save profile');
+      if (user) login({ ...user, bio, socialLink, ...newPhoto });
+      setPhotoChanged(false);
+      toast.success(data.updatedEntries ? 'Profile saved — your voting page is updated.' : 'Profile saved.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save profile');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-surface-container-lowest pt-[100px] pb-xl px-margin">
+    <div className="pt-lg md:pt-xl pb-xl px-margin">
       <div className="max-w-container-max mx-auto">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-xl gap-md">
           <div>
-            <h1 className="font-display text-[40px] text-on-surface leading-tight">Nominee Dashboard</h1>
+            <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Nominee Dashboard</h1>
             <p className="text-secondary font-body-lg">Manage your campaign, {user?.name}.</p>
           </div>
           <div className="flex gap-sm flex-wrap">
             <Link to="/nominee/results" className="bg-surface border border-outline-variant text-on-surface font-bold px-lg py-sm rounded-full hover:bg-surface-container-low transition-colors shadow-sm flex items-center gap-xs">
               <span className="material-symbols-outlined text-[18px]">bar_chart</span> View Results
             </Link>
-            <button onClick={() => { alert('Campaign link copied to clipboard!'); }} className="bg-primary text-white font-bold px-lg py-sm rounded-full hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-md flex items-center gap-xs">
+            <button
+              disabled={!standings.length}
+              onClick={() => standings[0] && shareLink(voteLink(standings[0]), `${user?.name} — ${standings[0].category}`)}
+              title={standings.length ? 'Share your voting link' : 'You need a nomination before you can share'}
+              className="disabled:opacity-50 disabled:cursor-not-allowed bg-primary text-white font-bold px-lg py-sm rounded-full hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-md flex items-center gap-xs">
               <span className="material-symbols-outlined text-[18px]">share</span> Share Campaign
             </button>
           </div>
@@ -54,7 +131,12 @@ export default function NomineeDashboard() {
                         <div className="font-bold text-on-surface text-sm">{s.category}</div>
                         <div className="text-secondary text-xs">{s.eventTitle}</div>
                       </div>
-                      <span className={`text-xs font-bold px-sm py-xs rounded-full ${s.rank === 1 ? 'bg-emerald-100 text-emerald-700' : 'bg-secondary-container text-on-secondary-container'}`}>#{s.rank} of {s.totalNominees}</span>
+                      <div className="flex items-center gap-xs">
+                        <span className={`text-xs font-bold px-sm py-xs rounded-full ${s.rank === 1 ? 'bg-emerald-100 text-emerald-700' : 'bg-secondary-container text-on-secondary-container'}`}>#{s.rank} of {s.totalNominees}</span>
+                        <button onClick={() => shareLink(voteLink(s), `${user?.name} — ${s.category}`)} title="Copy voting link" className="text-secondary hover:text-primary">
+                          <span className="material-symbols-outlined text-[18px]">link</span>
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -69,14 +151,16 @@ export default function NomineeDashboard() {
 
               <div className="flex flex-col sm:flex-row gap-lg mb-xl">
                 <div className="w-32 h-32 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center flex-shrink-0 text-[40px] font-bold overflow-hidden">
-                  {user?.name?.charAt(0) || 'N'}
+                  {photo ? <img src={photo} alt={user?.name} className="w-full h-full object-cover" /> : user?.name?.charAt(0) || 'N'}
                 </div>
                 <div>
                   <h3 className="font-bold text-on-surface text-lg">{user?.name}</h3>
                   <p className="text-secondary font-body-sm mb-md">{user?.email}</p>
-                  <button onClick={() => { alert('Photo upload coming soon.'); }} className="text-primary font-bold font-label-md border border-primary px-md py-sm rounded-full hover:bg-primary-container">
-                    Upload New Photo
+                  <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={handlePhoto} />
+                  <button onClick={() => fileInput.current?.click()} className="text-primary font-bold font-label-md border border-primary px-md py-sm rounded-full hover:bg-primary-container">
+                    {photo ? 'Change Photo' : 'Upload Photo'}
                   </button>
+                  {photoChanged && <p className="text-xs text-secondary mt-xs">Click Save Profile to publish your new photo.</p>}
                 </div>
               </div>
 
@@ -84,8 +168,10 @@ export default function NomineeDashboard() {
                 <div>
                   <label className="block text-on-surface font-bold font-label-md mb-xs">Campaign Bio / Message</label>
                   <textarea
-                    className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-md text-on-surface font-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary min-h-[120px]"
+                    className="w-full bg-surface border border-outline-variant rounded-xl p-md text-on-surface font-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary min-h-[120px]"
                     value={bio}
+                    maxLength={1000}
+                    placeholder="Tell voters why they should support you…"
                     onChange={(e) => setBio(e.target.value)}
                   ></textarea>
                   <p className="text-secondary text-xs mt-xs">This message will be visible to everyone on the voting page.</p>
@@ -93,12 +179,12 @@ export default function NomineeDashboard() {
 
                 <div>
                   <label className="block text-on-surface font-bold font-label-md mb-xs">Social Links</label>
-                  <input type="text" placeholder="https://twitter.com/yourhandle" className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-md text-on-surface font-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" />
+                  <input type="url" value={socialLink} onChange={(e) => setSocialLink(e.target.value)} placeholder="https://instagram.com/yourhandle" className="w-full bg-surface border border-outline-variant rounded-xl p-md text-on-surface font-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" />
                 </div>
 
                 <div className="pt-sm">
-                  <button onClick={() => { alert('Profile saved!'); }} className="bg-primary text-white font-bold px-xl py-sm rounded-full shadow-md hover:scale-105 transition-transform w-full sm:w-auto">
-                    Save Profile
+                  <button onClick={handleSave} disabled={saving} className="bg-primary text-white font-bold px-xl py-sm rounded-full shadow-md hover:scale-105 transition-transform w-full sm:w-auto disabled:opacity-60 disabled:hover:scale-100">
+                    {saving ? 'Saving…' : 'Save Profile'}
                   </button>
                 </div>
               </div>

@@ -6,6 +6,8 @@ import type { NominationSubmission } from '../contexts/NominationsContext';
 import { app } from '../config/firebase';
 import { getAuth } from 'firebase/auth';
 import { getFirestore, collection, query, where, getDocs } from 'firebase/firestore';
+import { showCredentials } from '../utils/credentialsDialog';
+import toast from 'react-hot-toast';
 import { apiBaseUrl, securePassword } from '../config/api';
 
 type TabFilter = 'pending' | 'approved' | 'rejected' | 'all';
@@ -120,13 +122,13 @@ export default function EventNominationsTab({ eventId }: { eventId: string }) {
       await loadGeneratedNominees(selectedEvent.id);
 
       if (accountCreated) {
-        alert(`✅ Nominee Approved & Account Created!\n\nName: ${nomination.nomineeName}\nEmail: ${email}\nPassword: ${password}\n\nPlease copy and share these credentials with the nominee.`);
+        showCredentials({ title: 'Nominee approved', description: `${nomination.nomineeName} is now on the voting page. Share their login details below.`, accounts: [{ name: nomination.nomineeName, email, password }] });
       } else {
-        alert(`✅ Nominee Approved!\n\n${nomination.nomineeName} has been added to the voting page.\n\n⚠️ The nominee account could not be created automatically (backend may be offline). You can create it manually later.`);
+        toast.success(`${nomination.nomineeName} was added to the voting page. Their login couldn't be created automatically — you can create it later.`, { duration: 6000 });
       }
     } catch (err) {
       console.error(err);
-      alert('Failed to approve nomination. Please try again.');
+      toast.error('Failed to approve nomination. Please try again.');
     } finally {
       setApproving(null);
     }
@@ -137,7 +139,7 @@ export default function EventNominationsTab({ eventId }: { eventId: string }) {
       await updateNominationStatus(id, 'rejected');
     } catch (err) {
       console.error(err);
-      alert('Failed to reject nomination.');
+      toast.error('Failed to reject nomination.');
     }
   };
 
@@ -166,10 +168,10 @@ export default function EventNominationsTab({ eventId }: { eventId: string }) {
         throw new Error(err.error || 'Failed to reset password');
       }
 
-      alert(`Password Reset Successful!\n\nNominee: ${nominee.name}\nEmail: ${nominee.email}\nNew Password: ${newPassword}\n\nPlease share this with the nominee.`);
+      showCredentials({ title: 'Password reset', description: `New login details for ${nominee.name}.`, accounts: [{ name: nominee.name, email: nominee.email, password: newPassword }] });
     } catch (err: any) {
       console.error(err);
-      alert(`Failed to reset password: ${err.message}`);
+      toast.error(`Failed to reset password: ${err.message}`);
     }
   };
 
@@ -182,7 +184,7 @@ export default function EventNominationsTab({ eventId }: { eventId: string }) {
 
   if (!selectedEvent.votingEnabled) {
     return (
-      <div className="bg-surface-container-lowest border border-outline-variant p-xl rounded-xl shadow-sm text-center">
+      <div className="bg-surface border border-outline-variant p-xl rounded-xl shadow-sm text-center">
         <span className="material-symbols-outlined text-[48px] text-secondary mb-md">how_to_vote</span>
         <h2 className="font-headline-sm text-on-surface mb-sm">Voting is Disabled</h2>
         <p className="text-secondary">Enable voting in event settings to receive nominations.</p>
@@ -293,10 +295,10 @@ export default function EventNominationsTab({ eventId }: { eventId: string }) {
         )}
       </div>
 
-      <div className="bg-surface border border-outline-variant rounded-3xl p-xl shadow-sm">
+      <div className="bg-surface border border-outline-variant rounded-2xl p-xl shadow-sm">
         <div className="flex items-center gap-sm mb-lg">
           <span className="material-symbols-outlined text-tertiary">group</span>
-          <h2 className="font-display text-[24px] text-on-surface">Generated Nominee Accounts</h2>
+          <h2 className="text-[18px] font-bold text-on-surface">Generated Nominee Accounts</h2>
         </div>
 
         {loadingNominees ? (

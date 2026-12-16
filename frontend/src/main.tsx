@@ -18,7 +18,7 @@ if (missing.length > 0) {
   const human = missing.join(', ');
   root.render(
     <div className="min-h-screen flex items-center justify-center p-8">
-      <div className="max-w-xl text-center bg-white/90 p-8 rounded-lg shadow">
+      <div className="max-w-[36rem] text-center bg-white/90 p-8 rounded-lg shadow">
         <h1 className="text-2xl font-bold mb-4">Missing Firebase configuration</h1>
         <p className="mb-4">The app was built without the required Firebase environment variables.</p>
         <p className="text-sm text-left mb-4">Missing: <strong>{human}</strong></p>
@@ -44,7 +44,7 @@ if (missing.length > 0) {
       console.error('Failed to initialize app:', err);
       root.render(
         <div className="min-h-screen flex items-center justify-center p-8">
-          <div className="max-w-xl text-center bg-white/90 p-8 rounded-lg shadow">
+          <div className="max-w-[36rem] text-center bg-white/90 p-8 rounded-lg shadow">
             <h1 className="text-2xl font-bold mb-4">Application initialization failed</h1>
             <pre className="text-left text-sm break-words">{String(err?.message || err)}</pre>
           </div>

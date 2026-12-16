@@ -5,6 +5,7 @@ import { useEvents, uid } from '../contexts/EventsContext';
 import LocationInput from '../components/LocationInput';
 import { GoogleMap, Marker } from '@react-google-maps/api';
 import { compressImage } from '../utils/imageCompressor';
+import toast from 'react-hot-toast';
 import { EVENT_TYPES } from '../utils/eventTypes';
 
 function Stepper() {
@@ -88,7 +89,7 @@ export default function CreateEventBasicInfoEventnic() {
 
   const saveDraft = () => {
     if (!draft.title.trim()) {
-      alert('Please add an event title before saving.');
+      toast.error('Please add an event title before saving.');
       return;
     }
     createEvent(draft, 'draft', user?.email || 'unknown', user?.name || 'Organizer');
@@ -99,7 +100,7 @@ export default function CreateEventBasicInfoEventnic() {
   const toggleVoting = () => set({ votingEnabled: !draft.votingEnabled, votingCategories: !draft.votingEnabled && draft.votingCategories.length === 0 ? [{ id: uid(), name: '', nominees: [{ id: uid(), name: '', description: '', votes: 0 }] }] : draft.votingCategories });
 
   return (
-    <main className="flex-grow max-w-container-max mx-auto px-margin pt-[120px] pb-xxl w-full">
+    <main className="flex-grow max-w-container-max mx-auto px-margin pt-lg md:pt-xl pb-xxl w-full">
       <Stepper />
       <div className="max-w-4xl mx-auto">
         <div className="mb-xl flex items-center gap-md">
@@ -112,7 +113,7 @@ export default function CreateEventBasicInfoEventnic() {
         <p className="text-body-lg text-secondary mb-xl">Tell us the core details about your event to get started.</p>
 
         <div className="space-y-xl">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-lg bg-surface-container-lowest p-xl rounded-xl border border-outline-variant shadow-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-lg bg-surface p-xl rounded-xl border border-outline-variant shadow-sm">
 
             <div className="md:col-span-2 space-y-xs">
               <label className="font-label-md text-label-md text-on-surface">Event Title</label>

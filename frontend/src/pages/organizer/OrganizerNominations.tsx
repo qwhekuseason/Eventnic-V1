@@ -6,6 +6,8 @@ import type { NominationSubmission } from '../../contexts/NominationsContext';
 import { app } from '../../config/firebase';
 import { getAuth } from 'firebase/auth';
 import { getFirestore, collection, query, where, getDocs } from 'firebase/firestore';
+import { showCredentials } from '../../utils/credentialsDialog';
+import toast from 'react-hot-toast';
 import { apiBaseUrl, securePassword } from '../../config/api';
 
 type TabFilter = 'pending' | 'approved' | 'rejected' | 'all';
@@ -133,13 +135,13 @@ export default function OrganizerNominations() {
       await loadGeneratedNominees(selectedEvent.id);
 
       if (accountCreated) {
-        alert(`✅ Nominee Approved & Account Created!\n\nName: ${nomination.nomineeName}\nEmail: ${email}\nPassword: ${password}\n\nPlease copy and share these credentials with the nominee.`);
+        showCredentials({ title: 'Nominee approved', description: `${nomination.nomineeName} is now on the voting page. Share their login details below.`, accounts: [{ name: nomination.nomineeName, email, password }] });
       } else {
-        alert(`✅ Nominee Approved!\n\n${nomination.nomineeName} has been added to the voting page.\n\n⚠️ The nominee account could not be created automatically (backend may be offline). You can create it manually later.`);
+        toast.success(`${nomination.nomineeName} was added to the voting page. Their login couldn't be created automatically — you can create it later.`, { duration: 6000 });
       }
     } catch (err) {
       console.error(err);
-      alert('Failed to approve nomination. Please try again.');
+      toast.error('Failed to approve nomination. Please try again.');
     } finally {
       setApproving(null);
     }
@@ -150,7 +152,7 @@ export default function OrganizerNominations() {
       await updateNominationStatus(id, 'rejected');
     } catch (err) {
       console.error(err);
-      alert('Failed to reject nomination.');
+      toast.error('Failed to reject nomination.');
     }
   };
 
@@ -164,7 +166,7 @@ export default function OrganizerNominations() {
       const auth = getAuth(app);
       const token = await auth.currentUser?.getIdToken();
       if (!token) {
-        alert('Please log in again to perform this action.');
+        toast.error('Please log in again to perform this action.');
         return;
       }
 
@@ -216,16 +218,13 @@ export default function OrganizerNominations() {
       await loadGeneratedNominees(selectedEvent.id);
 
       if (created.length > 0) {
-        const text = created
-          .map((a) => `• ${a.name}\n  Email: ${a.email}\n  Password: ${a.password}`)
-          .join('\n\n');
-        alert(`✅ Auto-Generated ${created.length} Nominee Account(s)!\n\n${text}\n\nPlease copy and share these login credentials with your nominees.`);
+        showCredentials({ title: `${created.length} nominee account${created.length === 1 ? '' : 's'} created`, description: 'Share each login privately with the nominee.', accounts: created });
       } else {
-        alert('All pre-set nominees for this event already have accounts generated!');
+        toast.success('All pre-set nominees for this event already have accounts generated!');
       }
     } catch (err) {
       console.error(err);
-      alert('Failed to auto-generate nominee accounts.');
+      toast.error('Failed to auto-generate nominee accounts.');
     } finally {
       setSyncingPreset(false);
     }
@@ -256,10 +255,10 @@ export default function OrganizerNominations() {
         throw new Error(err.error || 'Failed to reset password');
       }
 
-      alert(`Password Reset Successful!\n\nNominee: ${nominee.name}\nEmail: ${nominee.email}\nNew Password: ${newPassword}\n\nPlease share this with the nominee.`);
+      showCredentials({ title: 'Password reset', description: `New login details for ${nominee.name}.`, accounts: [{ name: nominee.name, email: nominee.email, password: newPassword }] });
     } catch (err: any) {
       console.error(err);
-      alert(`Failed to reset password: ${err.message}`);
+      toast.error(`Failed to reset password: ${err.message}`);
     }
   };
 
@@ -271,9 +270,9 @@ export default function OrganizerNominations() {
   ];
 
   return (
-    <div className="min-h-screen bg-background pt-[120px] pb-[80px] px-margin">
+    <div className="pt-lg md:pt-xl pb-[80px] px-margin">
       <div className="max-w-container-max mx-auto">
-        <h1 className="font-display text-[40px] text-on-surface mb-lg">Manage Nominations</h1>
+        <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight mb-lg">Manage Nominations</h1>
         
         {myEvents.length === 0 ? (
           <div className="bg-surface border border-outline-variant rounded-2xl p-xl text-center">
@@ -327,7 +326,7 @@ export default function OrganizerNominations() {
                         onClick={() => {
                           const url = `${window.location.origin}/event/${selectedEvent.slug}/nominate`;
                           navigator.clipboard.writeText(url);
-                          alert('Nomination link copied to clipboard!');
+                          toast.success('Nomination link copied to clipboard!');
                         }}
                         className="bg-primary/10 text-primary hover:bg-primary/20 px-md py-sm rounded-lg font-label-md transition-colors flex items-center gap-xs"
                       >
@@ -442,11 +441,11 @@ export default function OrganizerNominations() {
                   </div>
 
                   {/* Generated Nominee Accounts */}
-                  <div className="bg-surface border border-outline-variant rounded-3xl p-xl shadow-sm">
+                  <div className="bg-surface border border-outline-variant rounded-2xl p-xl shadow-sm">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-md mb-lg">
                       <div className="flex items-center gap-sm">
                         <span className="material-symbols-outlined text-tertiary">group</span>
-                        <h2 className="font-display text-[24px] text-on-surface">Generated Nominee Accounts</h2>
+                        <h2 className="text-[18px] font-bold text-on-surface">Generated Nominee Accounts</h2>
                       </div>
                       {selectedEvent.votingCategories && selectedEvent.votingCategories.some(c => c.nominees && c.nominees.length > 0) && (
                         <button

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import AuthBrandPanel from '../components/AuthBrandPanel';
 import Logo from '../components/Logo';
 import { useAuth, roleHomePath } from '../contexts/AuthContext';
 import type { User, Role } from '../contexts/AuthContext';
@@ -80,11 +81,11 @@ export default function LoginEventnic() {
               <Logo />
             </Link>
             <Link to="/" className="flex items-center gap-1 text-sm font-medium text-secondary hover:text-primary transition-colors">
-              <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-              Back to Home
+              <span className="material-symbols-outlined !text-[18px]">arrow_back</span>
+              Home
             </Link>
           </div>
-          <h2 className="mt-6 text-3xl font-display font-bold tracking-tight text-on-surface">Sign in to your account</h2>
+          <h1 className="mt-6 text-[30px] font-bold text-on-surface">Sign in to your account</h1>
           <p className="mt-2 text-sm text-secondary">
             Or{' '}
             <Link to="/signup" className="font-medium text-primary hover:text-primary-container transition-colors">
@@ -103,30 +104,23 @@ export default function LoginEventnic() {
               <div>
                 <label htmlFor="email" className="block text-sm font-medium text-on-surface">Email address</label>
                 <div className="mt-1">
-                  <input id="email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@example.com" className="block w-full appearance-none rounded-lg border border-outline-variant px-3 py-2 text-on-surface placeholder-secondary focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm transition-all" />
+                  <input id="email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@example.com" className="block w-full h-11" />
                 </div>
               </div>
 
               <div>
                 <label htmlFor="password" className="block text-sm font-medium text-on-surface">Password</label>
                 <div className="mt-1">
-                  <input id="password" name="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="••••••••" className="block w-full appearance-none rounded-lg border border-outline-variant px-3 py-2 text-on-surface placeholder-secondary focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm transition-all" />
+                  <input id="password" name="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="••••••••" className="block w-full h-11" />
                 </div>
               </div>
 
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <input id="remember-me" name="remember-me" type="checkbox" defaultChecked className="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary" />
-                  <label htmlFor="remember-me" className="ml-2 block text-sm text-secondary">Remember me</label>
-                </div>
-
-                <div className="text-sm">
-                  <Link to="/forgot-password" className="font-medium text-primary hover:text-primary-container transition-colors">Forgot your password?</Link>
-                </div>
+              <div className="flex justify-end text-sm -mt-2">
+                <Link to="/forgot-password" className="font-medium text-primary hover:text-primary-container transition-colors">Forgot password?</Link>
               </div>
 
               <div>
-                <button type="submit" disabled={loading} className="flex w-full justify-center rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-primary-container hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-all disabled:opacity-50">
+                <button type="submit" disabled={loading} className="btn-primary w-full !min-h-12 text-[16px]">
                   {loading ? 'Signing in...' : 'Sign in'}
                 </button>
               </div>
@@ -135,20 +129,7 @@ export default function LoginEventnic() {
         </div>
       </div>
 
-      {/* Right side - Image */}
-      <div className="relative hidden w-0 flex-1 lg:block hero-section overflow-hidden">
-        <div className="absolute inset-0 bg-[url('/images/stitch-9bf3cc8257fe8d98.png')] bg-cover bg-center mix-blend-overlay opacity-40"></div>
-        
-        <div className="absolute -top-[20%] -right-[10%] w-[500px] h-[500px] rounded-full bg-tertiary/20 blur-[80px]"></div>
-        <div className="absolute -bottom-[20%] -left-[10%] w-[500px] h-[500px] rounded-full bg-primary/40 blur-[80px]"></div>
-
-        <div className="absolute inset-0 flex flex-col items-center justify-center p-12 text-center text-white z-10">
-          <div className="max-w-[512px] w-full space-y-6">
-            <h2 className="text-4xl md:text-5xl font-display font-bold mb-4">Manage Events <br/> <span className="text-tertiary">Like a Pro</span></h2>
-            <p className="text-lg font-medium text-white/80">Join thousands of organizers running seamless events globally.</p>
-          </div>
-        </div>
-      </div>
+      <AuthBrandPanel title="Welcome back" subtitle="Pick up where you left off — your events, sales and votes are waiting." />
     </div>
   );
 }

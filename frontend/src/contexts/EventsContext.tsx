@@ -3,7 +3,16 @@ import type { ReactNode } from 'react';
 import { getFirestore, collection, doc, updateDoc, deleteDoc, onSnapshot } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import { app } from '../config/firebase';
+import { showCredentials } from '../utils/credentialsDialog';
 import { apiBaseUrl, secureId, securePassword } from '../config/api';
+
+/** Paystack reference plus buyer contact details, sent so the backend can verify the charge and send/look up tickets. */
+export interface PurchasePayment {
+  reference?: string;
+  buyerName?: string;
+  buyerEmail?: string;
+  buyerPhone?: string;
+}
 
 export type EventStatus = 'draft' | 'pending' | 'published' | 'rejected';
 
@@ -165,6 +174,10 @@ export interface NomineeStanding {
   eventTitle: string;
   categoryId: string;
   category: string;
+  nomineeId: string;
+  description?: string;
+  imageUrl?: string;
+  socialLink?: string;
   votes: number;
   rank: number;
   totalNominees: number;
@@ -173,6 +186,7 @@ export interface NomineeStanding {
 
 interface EventsContextType {
   events: EventRecord[];
+  eventsLoaded: boolean;
   draft: DraftEvent;
   // queries
   getEvent: (idOrSlug: string) => EventRecord | undefined;
@@ -189,8 +203,8 @@ interface EventsContextType {
   deleteEvent: (id: string) => Promise<void>;
   approveEvent: (id: string) => Promise<void>;
   rejectEvent: (id: string) => Promise<void>;
-  castVote: (eventId: string, categoryId: string, nomineeId: string, qty?: number) => Promise<boolean>;
-  recordPurchase: (eventId: string, tierId: string, qty: number, attendeeNames?: string[]) => Promise<void>;
+  castVote: (eventId: string, categoryId: string, nomineeId: string, qty?: number, reference?: string) => Promise<boolean>;
+  recordPurchase: (eventId: string, tierId: string, qty: number, attendeeNames?: string[], payment?: PurchasePayment) => Promise<string[]>;
   // draft
   updateDraft: (patch: Partial<DraftEvent>) => void;
   resetDraft: () => void;
@@ -223,6 +237,9 @@ const auth = getAuth(app);
 
 export function EventsProvider({ children }: { children: ReactNode }) {
   const [events, setEvents] = useState<EventRecord[]>([]);
+  // False until the first Firestore snapshot arrives, so pages can show a skeleton
+  // instead of "not found" while events are still loading.
+  const [eventsLoaded, setEventsLoaded] = useState(false);
   const [draft, setDraft] = useState<DraftEvent>(loadDraft);
   const [votes, setVotes] = useState<string[]>(loadVotes);
 
@@ -235,8 +252,10 @@ export function EventsProvider({ children }: { children: ReactNode }) {
       });
       // Sort by creation date descending
       setEvents(liveEvents.sort((a, b) => b.createdAt - a.createdAt));
+      setEventsLoaded(true);
     }, (error) => {
       console.error("Error fetching live events:", error);
+      setEventsLoaded(true);
     });
 
     return () => unsubscribe();
@@ -322,6 +341,10 @@ export function EventsProvider({ children }: { children: ReactNode }) {
             eventTitle: e.title,
             categoryId: cat.id,
             category: cat.name,
+            nomineeId: sorted[idx].id,
+            description: sorted[idx].description,
+            imageUrl: sorted[idx].imageUrl,
+            socialLink: (sorted[idx] as Nominee & { socialLink?: string }).socialLink,
             votes: sorted[idx].votes,
             rank: idx + 1,
             totalNominees: sorted.length,
@@ -363,7 +386,22 @@ export function EventsProvider({ children }: { children: ReactNode }) {
   );
 
   const updateEvent = useCallback(async (id: string, patch: Partial<EventRecord>) => {
-    await updateDoc(doc(db, 'events', id), patch);
+    // Tiers and categories carry sold/vote counters, so they are saved through the backend,
+    // which keeps the server's counts. Everything else is written directly.
+    const { ticketTiers, votingCategories, ...rest } = patch;
+    if (ticketTiers || votingCategories) {
+      const token = await getAuth(app).currentUser?.getIdToken();
+      const res = await fetch(`${apiBaseUrl}/api/events/${id}/structure`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ ticketTiers, votingCategories }),
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to update event');
+      }
+    }
+    if (Object.keys(rest).length) await updateDoc(doc(db, 'events', id), rest);
   }, []);
 
   const deleteEvent = useCallback(async (id: string) => {
@@ -432,15 +470,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
       }
 
       if (createdAccounts.length > 0) {
-        const lines = createdAccounts
-          .map((a) => `• ${a.name}\n  Email: ${a.email}\n  Password: ${a.password}`)
-          .join('\n\n');
-        alert(
-          `✅ Event Approved!\n\n` +
-          `${createdAccounts.length} nominee account(s) were automatically created:\n\n` +
-          lines +
-          `\n\nPlease share these credentials with the respective nominees.`
-        );
+        showCredentials({ title: 'Event approved', description: `${createdAccounts.length} nominee account${createdAccounts.length === 1 ? ' was' : 's were'} created. Share each login privately with the nominee.`, accounts: createdAccounts });
       }
     } catch (err) {
       // Non-fatal: event is already approved, account creation is best-effort
@@ -453,8 +483,9 @@ export function EventsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const castVote = useCallback(
-    async (eventId: string, categoryId: string, nomineeId: string, qty: number = 1): Promise<boolean> => {
-      let voterId = localStorage.getItem('anonVoterId');
+    async (eventId: string, categoryId: string, nomineeId: string, qty: number = 1, reference?: string): Promise<boolean> => {
+      // Signed-in voters are tracked by uid so their votes show on the Voter Dashboard.
+      let voterId = getAuth(app).currentUser?.uid || localStorage.getItem('anonVoterId');
 
       if (!voterId) {
         voterId = uid();
@@ -465,7 +496,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
         const response = await fetch(`${apiBaseUrl}/api/events/vote`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ eventId, categoryId, nomineeId, qty, voterId })
+          body: JSON.stringify({ eventId, categoryId, nomineeId, qty, voterId, reference })
         });
 
         if (!response.ok) {
@@ -484,7 +515,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     [votes],
   );
 
-  const recordPurchase = useCallback(async (eventId: string, tierId: string, qty: number, attendeeNames?: string[]) => {
+  const recordPurchase = useCallback(async (eventId: string, tierId: string, qty: number, attendeeNames?: string[], payment?: PurchasePayment) => {
     try {
       const auth = getAuth(app);
       const user = auth.currentUser;
@@ -495,12 +526,14 @@ export function EventsProvider({ children }: { children: ReactNode }) {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
-        body: JSON.stringify({ eventId, tierId, qty, attendeeNames }),
+        body: JSON.stringify({ eventId, tierId, qty, attendeeNames, ...payment }),
       });
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || 'Failed to purchase ticket via backend');
       }
+      const data = await res.json().catch(() => ({}));
+      return (data.ticketIds as string[]) || [];
     } catch (err) {
       console.error('recordPurchase error:', err);
       throw err;
@@ -515,6 +548,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
 
   const value: EventsContextType = {
     events,
+    eventsLoaded,
     draft,
     getEvent,
     getEventsByOrganizer,

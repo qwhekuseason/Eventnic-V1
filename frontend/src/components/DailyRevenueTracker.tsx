@@ -101,9 +101,11 @@ export default function DailyRevenueTracker({ events }: DailyRevenueTrackerProps
       ? tickets
       : tickets.filter(t => t.eventId === selectedEventId);
 
+    // Unpaid or failed USSD votes are not revenue.
+    const paidVotes = votes.filter(v => !v.status || v.status === 'paid');
     const filteredVotes = selectedEventId === 'all'
-      ? votes
-      : votes.filter(v => v.eventId === selectedEventId);
+      ? paidVotes
+      : paidVotes.filter(v => v.eventId === selectedEventId);
 
     // Group tickets
     for (const t of filteredTickets) {
@@ -185,12 +187,12 @@ export default function DailyRevenueTracker({ events }: DailyRevenueTrackerProps
   }, [dailyStats]);
 
   return (
-    <div className="bg-surface rounded-3xl border border-outline-variant shadow-sm overflow-hidden p-xl">
+    <div className="bg-surface rounded-2xl border border-outline-variant shadow-sm overflow-hidden p-xl">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-md mb-xl pb-lg border-b border-outline-variant">
         <div>
           <div className="flex items-center gap-xs">
             <span className="material-symbols-outlined text-primary text-[24px]">trending_up</span>
-            <h2 className="font-display text-[24px] text-on-surface">Daily Revenue Tracker</h2>
+            <h2 className="text-[18px] font-bold text-on-surface">Daily Revenue Tracker</h2>
             {loading && <span className="inline-block w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin ml-1.5" title="Syncing transactions..."></span>}
           </div>
           <p className="text-secondary font-body-sm mt-0.5">
@@ -203,7 +205,7 @@ export default function DailyRevenueTracker({ events }: DailyRevenueTrackerProps
           <select
             value={selectedEventId}
             onChange={(e) => setSelectedEventId(e.target.value)}
-            className="bg-surface-container-lowest border border-outline-variant rounded-xl px-md py-sm text-sm font-medium text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
+            className="bg-surface border border-outline-variant rounded-xl px-md py-sm text-sm font-medium text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
           >
             <option value="all">All Events ({events.length})</option>
             {events.map((e) => (
@@ -212,7 +214,7 @@ export default function DailyRevenueTracker({ events }: DailyRevenueTrackerProps
           </select>
 
           {/* Range Selector */}
-          <div className="flex rounded-xl bg-surface-container-lowest border border-outline-variant p-1">
+          <div className="flex rounded-xl bg-surface border border-outline-variant p-1">
             {[7, 14, 30].map((days) => (
               <button
                 key={days}
@@ -231,25 +233,25 @@ export default function DailyRevenueTracker({ events }: DailyRevenueTrackerProps
 
       {/* Highlights for this selected period */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-md mb-xl">
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-md">
+        <div className="bg-surface border border-outline-variant rounded-2xl p-md">
           <span className="text-secondary text-xs uppercase tracking-wider font-label-sm block mb-1">Period Total</span>
-          <div className="text-[28px] font-display text-on-surface">{money(totalPeriodRevenue)}</div>
+          <div className="text-[26px] font-bold tabular-nums text-on-surface">{money(totalPeriodRevenue)}</div>
           <div className="text-xs text-secondary mt-1">Total across past {rangeDays} days</div>
         </div>
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-md">
+        <div className="bg-surface border border-outline-variant rounded-2xl p-md">
           <span className="text-secondary text-xs uppercase tracking-wider font-label-sm block mb-1">Ticket Revenue</span>
-          <div className="text-[28px] font-display text-primary">{money(totalPeriodTickets)}</div>
+          <div className="text-[26px] font-bold tabular-nums text-primary">{money(totalPeriodTickets)}</div>
           <div className="text-xs text-secondary mt-1">From ticket sales</div>
         </div>
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-md">
+        <div className="bg-surface border border-outline-variant rounded-2xl p-md">
           <span className="text-secondary text-xs uppercase tracking-wider font-label-sm block mb-1">Voting Revenue</span>
-          <div className="text-[28px] font-display text-emerald-600">{money(totalPeriodVotes)}</div>
+          <div className="text-[26px] font-bold tabular-nums text-emerald-600">{money(totalPeriodVotes)}</div>
           <div className="text-xs text-secondary mt-1">From live voting &amp; awards</div>
         </div>
       </div>
 
       {/* Interactive Bar Chart Visualization */}
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-lg mb-xl">
+      <div className="bg-surface border border-outline-variant rounded-2xl p-lg mb-xl">
         <div className="flex justify-between items-center mb-md text-xs text-secondary">
           <span>Daily Revenue Trend (Tickets vs Votes)</span>
           <div className="flex items-center gap-md">

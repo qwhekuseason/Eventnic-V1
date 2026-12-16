@@ -28,8 +28,8 @@ export default function AccountSettingsEventnic() {
   if (!user) {
     return (
       <main className="max-w-container-max mx-auto px-margin py-xxl">
-        <div className="rounded-3xl border border-outline-variant bg-surface p-12 text-center">
-          <h1 className="font-display text-headline-lg mb-sm">Not signed in</h1>
+        <div className="rounded-2xl border border-outline-variant bg-surface p-12 text-center">
+          <h1 className="text-[24px] font-bold mb-sm">Not signed in</h1>
           <p className="text-secondary">Please sign in to view and update your account settings.</p>
           <Link to="/login" className="mt-md inline-flex rounded-full bg-primary px-lg py-sm text-white font-bold">Sign in</Link>
         </div>
@@ -73,13 +73,13 @@ export default function AccountSettingsEventnic() {
   return (
     <main className="max-w-container-max mx-auto px-margin py-xxl">
       <div className="mb-xxl">
-        <h1 className="font-headline-lg text-headline-lg text-on-surface mb-sm">Account Settings</h1>
+        <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface mb-sm">Account Settings</h1>
         <p className="font-body-md text-body-md text-secondary">Update your profile details and review your account metadata.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl">
         <aside className="lg:col-span-3 space-y-lg">
-          <div className="bg-surface-container-lowest rounded-3xl border border-outline-variant p-xl shadow-sm">
+          <div className="bg-surface rounded-2xl border border-outline-variant p-xl shadow-sm">
             <p className="font-label-sm text-on-surface-variant uppercase tracking-[0.2em] mb-sm">Quick links</p>
             <div className="space-y-sm">
               <Link to="/settings/account" className="block rounded-2xl px-md py-sm bg-primary/10 text-primary font-medium">Account</Link>
@@ -87,7 +87,7 @@ export default function AccountSettingsEventnic() {
             </div>
           </div>
 
-          <div className="bg-surface-container-lowest rounded-3xl border border-outline-variant p-xl shadow-sm">
+          <div className="bg-surface rounded-2xl border border-outline-variant p-xl shadow-sm">
             <h2 className="font-headline-sm text-headline-sm mb-sm">Need help?</h2>
             <p className="font-body-sm text-secondary">Visit the help center for FAQs about account security, billing, and verification.</p>
             <Link to="/help" className="mt-md inline-flex items-center gap-xs text-primary font-semibold">Open Help Center</Link>
@@ -95,7 +95,7 @@ export default function AccountSettingsEventnic() {
         </aside>
 
         <section className="lg:col-span-9 space-y-xxl">
-          <div className="bg-surface-container-lowest rounded-3xl p-xl border border-outline-variant shadow-sm">
+          <div className="bg-surface rounded-2xl p-xl border border-outline-variant shadow-sm">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md mb-lg">
               <div>
                 <h2 className="font-headline-sm text-headline-sm">Profile Information</h2>
@@ -105,7 +105,7 @@ export default function AccountSettingsEventnic() {
             </div>
 
             <form className="grid grid-cols-1 md:grid-cols-2 gap-lg" onSubmit={handleSave}>
-              <div className="rounded-3xl bg-surface p-lg border border-outline-variant space-y-md">
+              <div className="rounded-2xl bg-surface p-lg border border-outline-variant space-y-md">
                 <label className="font-label-md text-label-md text-on-surface">Full Name</label>
                 <input
                   type="text"
@@ -117,7 +117,7 @@ export default function AccountSettingsEventnic() {
                 />
               </div>
 
-              <div className="rounded-3xl bg-surface p-lg border border-outline-variant space-y-md">
+              <div className="rounded-2xl bg-surface p-lg border border-outline-variant space-y-md">
                 <label className="font-label-md text-label-md text-on-surface">Email Address</label>
                 <input
                   type="email"
@@ -127,7 +127,7 @@ export default function AccountSettingsEventnic() {
                 />
               </div>
 
-              <div className="rounded-3xl bg-surface p-lg border border-outline-variant space-y-md md:col-span-2">
+              <div className="rounded-2xl bg-surface p-lg border border-outline-variant space-y-md md:col-span-2">
                 <label className="font-label-md text-label-md text-on-surface">Phone Number</label>
                 <input
                   type="tel"
@@ -138,7 +138,7 @@ export default function AccountSettingsEventnic() {
                 />
               </div>
 
-              <div className="rounded-3xl bg-surface p-lg border border-outline-variant space-y-md">
+              <div className="rounded-2xl bg-surface p-lg border border-outline-variant space-y-md">
                 <label className="font-label-md text-label-md text-on-surface">Company Name</label>
                 <input
                   type="text"
@@ -149,7 +149,7 @@ export default function AccountSettingsEventnic() {
                 />
               </div>
 
-              <div className="rounded-3xl bg-surface p-lg border border-outline-variant space-y-md">
+              <div className="rounded-2xl bg-surface p-lg border border-outline-variant space-y-md">
                 <label className="font-label-md text-label-md text-on-surface">Registration Number</label>
                 <input
                   type="text"
@@ -160,7 +160,7 @@ export default function AccountSettingsEventnic() {
                 />
               </div>
 
-              <div className="rounded-3xl bg-surface p-lg border border-outline-variant space-y-md md:col-span-2">
+              <div className="rounded-2xl bg-surface p-lg border border-outline-variant space-y-md md:col-span-2">
                 <label className="font-label-md text-label-md text-on-surface">Ghana Card Number</label>
                 <input
                   type="text"

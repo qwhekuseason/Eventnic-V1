@@ -2,61 +2,77 @@
 /* Body/heading fonts are loaded via <link> in index.html to keep @import rules valid in the bundled CSS. */
 
 @theme {
-  /* === Light mode tokens (defaults) === */
-  --color-primary: #4834a4;
+  /* === Light mode tokens (defaults) ===
+     Neutral surfaces + one violet brand colour. "secondary" is the muted text colour
+     (used ~550 times as text-secondary), so it is a readable grey, not a second purple. */
+  --color-primary: #5b3fd6;
   --color-on-primary: #ffffff;
-  --color-primary-container: #5b44c4;
+  --color-primary-container: #4a30bd;          /* hover / pressed */
   --color-on-primary-container: #ffffff;
-  --color-primary-fixed: #e2dfff;
-  --color-primary-fixed-dim: #c3c0ff;
-  --color-on-primary-fixed: #0f0069;
-  --color-on-primary-fixed-variant: #3323cc;
+  --color-primary-fixed: #ece8ff;
+  --color-primary-fixed-dim: #d6ceff;
+  --color-on-primary-fixed: #1e0f66;
+  --color-on-primary-fixed-variant: #4a30bd;
 
-  --color-secondary: #5b44c4;
+  --color-secondary: #5f5c70;
   --color-on-secondary: #ffffff;
-  --color-secondary-container: #e2dfff;
-  --color-on-secondary-container: #54647a;
-  --color-secondary-fixed: #d3e4fe;
-  --color-secondary-fixed-dim: #b7c8e1;
-  --color-on-secondary-fixed: #0b1c30;
-  --color-on-secondary-fixed-variant: #38485d;
+  --color-secondary-container: #f1effa;
+  --color-on-secondary-container: #3d3a52;
+  --color-secondary-fixed: #ece8ff;
+  --color-secondary-fixed-dim: #d6ceff;
+  --color-on-secondary-fixed: #1e0f66;
+  --color-on-secondary-fixed-variant: #4a30bd;
 
-  --color-tertiary: #a997fa;
+  --color-tertiary: #7c5cff;
   --color-on-tertiary: #ffffff;
-  --color-tertiary-container: #586076;
-  --color-on-tertiary-container: #ffffff;
-  --color-tertiary-fixed: #dae2fd;
-  --color-tertiary-fixed-dim: #bec6e0;
-  --color-on-tertiary-fixed: #131b2e;
-  --color-on-tertiary-fixed-variant: #3f465c;
+  --color-tertiary-container: #ece8ff;
+  --color-on-tertiary-container: #2d1a8f;
+  --color-tertiary-fixed: #ece8ff;
+  --color-tertiary-fixed-dim: #d6ceff;
+  --color-on-tertiary-fixed: #1e0f66;
+  --color-on-tertiary-fixed-variant: #4a30bd;
 
-  --color-error: #ba1a1a;
+  --color-error: #d92d20;
   --color-on-error: #ffffff;
-  --color-error-container: #ffdad6;
-  --color-on-error-container: #93000a;
+  --color-error-container: #fef3f2;
+  --color-on-error-container: #912018;
 
-  --color-background: #f7f9fb;
-  --color-on-background: #191c1e;
+  --color-background: #ffffff;
+  --color-on-background: #16141f;
 
-  --color-surface: #f7f9fb;
-  --color-on-surface: #191c1e;
-  --color-surface-variant: #e0e3e5;
-  --color-on-surface-variant: #464555;
-  --color-surface-dim: #d8dadc;
-  --color-surface-bright: #f7f9fb;
+  --color-surface: #ffffff;
+  --color-on-surface: #16141f;
+  --color-surface-variant: #f2f1f6;
+  --color-on-surface-variant: #5f5c70;
+  --color-surface-dim: #e9e8ee;
+  --color-surface-bright: #ffffff;
   --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #f2f4f6;
-  --color-surface-container: #eceef0;
-  --color-surface-container-high: #e6e8ea;
-  --color-surface-container-highest: #e0e3e5;
+  --color-surface-container-low: #f8f8fb;
+  --color-surface-container: #f3f2f7;
+  --color-surface-container-high: #ecebf2;
+  --color-surface-container-highest: #e4e3eb;
 
-  --color-outline: #777587;
-  --color-outline-variant: #c7c4d8;
+  --color-outline: #8e8b9e;
+  --color-outline-variant: #e7e5ee;
 
-  --color-inverse-surface: #2d3133;
-  --color-inverse-on-surface: #eff1f3;
-  --color-inverse-primary: #c3c0ff;
-  --color-surface-tint: #4834a4;
+  --color-inverse-surface: #16141f;
+  --color-inverse-on-surface: #f5f4f8;
+  --color-inverse-primary: #b9a8ff;
+  --color-surface-tint: #5b3fd6;
+
+  /* === Radius: one small set used everywhere === */
+  --radius-lg: 0.5rem;    /* 8px  - chips, small controls */
+  --radius-xl: 0.75rem;   /* 12px - buttons, inputs */
+  --radius-2xl: 1rem;     /* 16px - cards */
+  --radius-3xl: 1.25rem;  /* 20px - large panels */
+
+  /* === Elevation: soft, low-contrast shadows === */
+  --shadow-xs: 0 1px 2px rgb(22 20 31 / 0.05);
+  --shadow-sm: 0 1px 3px rgb(22 20 31 / 0.06), 0 1px 2px rgb(22 20 31 / 0.04);
+  --shadow-md: 0 4px 12px -2px rgb(22 20 31 / 0.08), 0 2px 4px -2px rgb(22 20 31 / 0.04);
+  --shadow-lg: 0 12px 28px -8px rgb(22 20 31 / 0.12), 0 4px 8px -4px rgb(22 20 31 / 0.05);
+  --shadow-xl: 0 20px 40px -12px rgb(22 20 31 / 0.16);
+  --shadow-2xl: 0 28px 56px -16px rgb(22 20 31 / 0.20);
 
   /* === Spacing === */
   --spacing-xs: 4px;
@@ -71,27 +87,27 @@
   --spacing-container-max: 1280px;
 
   /* === Typography === */
-  --font-display: "Fractul", "Outfit", "Plus Jakarta Sans", "Inter", sans-serif;
-  --font-headline-lg: "Fractul", "Outfit", "Plus Jakarta Sans", "Inter", sans-serif;
-  --font-headline-lg-mobile: "Fractul", "Outfit", "Plus Jakarta Sans", "Inter", sans-serif;
-  --font-headline-md: "Fractul", "Outfit", "Plus Jakarta Sans", "Inter", sans-serif;
-  --font-headline-sm: "Fractul", "Outfit", "Plus Jakarta Sans", "Inter", sans-serif;
-  --font-label-lg: "Fractul", "Outfit", "Plus Jakarta Sans", "Inter", sans-serif;
-  --font-label-md: "Fractul", "Outfit", "Plus Jakarta Sans", "Inter", sans-serif;
-  --font-label-sm: "Fractul", "Outfit", "Plus Jakarta Sans", "Inter", sans-serif;
-  --font-body-lg: "Inter", sans-serif;
-  --font-body-md: "Inter", sans-serif;
-  --font-body-sm: "Inter", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-headline-lg: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-headline-lg-mobile: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-headline-md: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-headline-sm: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-label-lg: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-label-md: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-label-sm: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-body-lg: "Inter", system-ui, sans-serif;
+  --font-body-md: "Inter", system-ui, sans-serif;
+  --font-body-sm: "Inter", system-ui, sans-serif;
 
   --text-display: 48px;
   --text-display--line-height: 56px;
   --text-display--font-weight: 800;
-  --text-display--letter-spacing: -0.02em;
+  --text-display--letter-spacing: -0.03em;
 
   --text-headline-lg: 32px;
   --text-headline-lg--line-height: 40px;
   --text-headline-lg--font-weight: 700;
-  --text-headline-lg--letter-spacing: -0.01em;
+  --text-headline-lg--letter-spacing: -0.02em;
   --text-headline-lg-mobile: 24px;
   --text-headline-lg-mobile--line-height: 32px;
   --text-headline-lg-mobile--font-weight: 700;
@@ -119,15 +135,12 @@
   --text-label-md: 14px;
   --text-label-md--line-height: 20px;
   --text-label-md--font-weight: 600;
-  --text-label-md--letter-spacing: 0.05em;
+  --text-label-md--letter-spacing: 0;
 
   --text-label-sm: 12px;
   --text-label-sm--line-height: 16px;
   --text-label-sm--font-weight: 500;
 
-  --radius: 0.25rem;
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.75rem;
   --radius-full: 9999px;
 }
 
@@ -138,16 +151,37 @@ html {
   scroll-behavior: smooth;
 }
 
-html, * {
-  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
-}
-
 body {
-  font-family: 'Inter', sans-serif;
+  font-family: 'Inter', system-ui, sans-serif;
   background-color: var(--color-background);
   color: var(--color-on-background);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
   overflow-x: hidden;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+p { text-wrap: pretty; }
+
+::selection {
+  background: var(--color-primary-fixed-dim);
+  color: var(--color-on-primary-fixed);
+}
+
+a, button, input, select, textarea, [role="button"] {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
 /* ============================================================
@@ -179,34 +213,41 @@ body {
 }
 
 /* ============================================================
-   HERO / DARK SECTION
-   Always dark regardless of theme — this is an intentionally
-   dark panel (e.g. hero, explore banner, login side panel).
+   PAGE HERO — light band with a faint brand wash at the top
    ============================================================ */
 .hero-section {
-  background-color: #140d23;
-  color: #f8f6fc;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% -10%, color-mix(in srgb, var(--color-primary) 10%, transparent), transparent 70%),
+    linear-gradient(to bottom, var(--color-surface-container-low), var(--color-background));
+  color: var(--color-on-surface);
+  border-bottom: 1px solid var(--color-outline-variant);
+}
+
+/* Intentionally dark brand panel (login/signup side panel, text over photos) */
+.brand-panel {
+  background-color: #17112e;
+  color: #f7f5fc;
 }
 
 /* ============================================================
    GLASS PANELS
    ============================================================ */
 
-/* Glass for use INSIDE the hero/dark sections */
+/* Elevated search bar / panel used inside page heroes */
 .glass-panel-dark {
-  background: rgba(255, 255, 255, 0.07);
-  color: #f0f2f5;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  border: 1px solid var(--color-outline-variant);
+  box-shadow: var(--shadow-lg);
 }
 
 /* Glass for use on light/surface backgrounds */
 .glass-panel {
-  background: var(--color-surface);
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
   border: 1px solid var(--color-outline-variant);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 /* ============================================================
@@ -221,12 +262,7 @@ body {
 
 /* bg version (for bg-clip text in TSX) */
 .bg-gradient-premium {
-  background: linear-gradient(135deg, #4834a4 0%, #6d28d9 100%);
-}
-
-/* Dark mode override — slightly brighter but still dark enough for white text */
-html.dark .bg-gradient-premium {
-  background: linear-gradient(135deg, #3730a3 0%, #5b21b6 100%);
+  background: linear-gradient(135deg, #5b3fd6 0%, #7c5cff 100%);
 }
 
 /* ============================================================
@@ -236,9 +272,9 @@ html.dark .bg-gradient-premium {
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 .card-hover:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
-  border-color: var(--color-primary) !important;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+  border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-outline-variant)) !important;
 }
 
 /* ============================================================
@@ -259,6 +295,24 @@ html.dark .bg-gradient-premium {
   background: var(--color-surface-container-high);
 }
 
+/* Loading placeholder */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-surface-container);
+  border-radius: var(--radius-xl);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-surface) 70%, transparent), transparent);
+  animation: skeleton-shimmer 1.4s infinite;
+}
+@keyframes skeleton-shimmer { 100% { transform: translateX(100%); } }
+@keyframes loading-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+
 /* ============================================================
    FORM INPUTS & BUTTONS — base
    ============================================================ */
@@ -271,13 +325,13 @@ input[type="date"],
 input[type="time"],
 textarea,
 select {
-  @apply bg-surface px-md py-base border border-outline-variant rounded-xl text-body-md text-on-surface outline-none transition-all duration-200;
+  @apply bg-surface px-md py-base border border-outline-variant rounded-xl text-body-md text-on-surface outline-none shadow-xs;
 }
 
 input:focus,
 textarea:focus,
 select:focus {
-  @apply border-primary ring-2 ring-primary/20 bg-surface-container-lowest;
+  @apply border-primary ring-4 ring-primary/15 bg-surface-container-lowest;
 }
 
 input::placeholder,
@@ -287,23 +341,20 @@ textarea::placeholder {
 }
 
 button {
-  @apply outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-all duration-200;
+  @apply outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background;
 }
 
-.btn-primary {
-  @apply bg-primary text-on-primary hover:brightness-110 active:scale-[0.98] shadow-md px-lg py-base rounded-xl font-bold font-label-md flex items-center justify-center gap-sm disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:shadow-none disabled:active:scale-100;
-}
-
+.btn-primary,
 .btn-secondary {
-  @apply bg-secondary text-on-secondary hover:brightness-110 active:scale-[0.98] shadow-md px-lg py-base rounded-xl font-bold font-label-md flex items-center justify-center gap-sm disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:shadow-none disabled:active:scale-100;
+  @apply bg-primary text-on-primary hover:bg-primary-container active:scale-[0.98] shadow-sm px-lg py-base min-h-11 rounded-xl font-semibold text-[15px] flex items-center justify-center gap-sm disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:shadow-none disabled:active:scale-100;
 }
 
 .btn-ghost {
-  @apply bg-transparent text-primary hover:bg-primary/10 active:scale-[0.98] px-lg py-base rounded-xl font-bold font-label-md flex items-center justify-center gap-sm disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:active:scale-100;
+  @apply bg-transparent text-primary hover:bg-primary/8 active:scale-[0.98] px-lg py-base min-h-11 rounded-xl font-semibold text-[15px] flex items-center justify-center gap-sm disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:active:scale-100;
 }
 
 .btn-outline {
-  @apply bg-transparent border border-outline-variant text-on-surface hover:border-primary hover:text-primary active:scale-[0.98] px-lg py-base rounded-xl font-bold font-label-md flex items-center justify-center gap-sm disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:active:scale-100 disabled:hover:border-outline-variant;
+  @apply bg-surface border border-outline-variant text-on-surface shadow-xs hover:bg-surface-container-low hover:border-outline active:scale-[0.98] px-lg py-base min-h-11 rounded-xl font-semibold text-[15px] flex items-center justify-center gap-sm disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:active:scale-100;
 }
 
 /* ============================================================
@@ -311,60 +362,60 @@ button {
    Scoped to html.dark so the hero-section (always dark) is unaffected
    ============================================================ */
 html.dark {
-  /* Backgrounds (Purple-tinted premium dark mode) */
-  --color-background:                #140d23;
-  --color-on-background:             #f8f6fc;
+  --color-background:                #0e0e12;
+  --color-on-background:             #f3f2f7;
 
-  --color-surface:                   #1f1435;
-  --color-on-surface:                #f8f6fc;
+  --color-surface:                   #16161c;
+  --color-on-surface:                #f3f2f7;
 
-  --color-surface-bright:            #2b1d47;
-  --color-surface-dim:               #0b0614;
+  --color-surface-bright:            #24232c;
+  --color-surface-dim:               #0a0a0d;
 
-  --color-surface-container-lowest:  #0b0614;
-  --color-surface-container-low:     #140d23;
-  --color-surface-container:         #140d23;
-  --color-surface-container-high:    #1f1435;
-  --color-surface-container-highest: #2b1d47;
+  --color-surface-container-lowest:  #0a0a0d;
+  --color-surface-container-low:     #131318;
+  --color-surface-container:         #1b1b22;
+  --color-surface-container-high:    #23232b;
+  --color-surface-container-highest: #2c2b35;
 
-  --color-surface-variant:           #2b1d47;
-  --color-on-surface-variant:        #b8afcf;
+  --color-surface-variant:           #23232b;
+  --color-on-surface-variant:        #aaa8b8;
 
-  --color-outline:                   #57477c;
-  --color-outline-variant:           #2b1d47;
+  --color-outline:                   #6d6a7d;
+  --color-outline-variant:           #2a2932;
 
-  /* Brand — slightly lighter purple for dark bg legibility */
-  --color-primary:                   #9d87f7;
-  --color-on-primary:                #1a1040;
-  --color-primary-container:         #3a2d80;
-  --color-on-primary-container:      #ede9fe;
-  --color-primary-fixed:             #c4b5fd;
-  --color-primary-fixed-dim:         #9d87f7;
+  --color-primary:                   #a594ff;
+  --color-on-primary:                #160a4d;
+  --color-primary-container:         #b9abff;
+  --color-on-primary-container:      #160a4d;
+  --color-primary-fixed:             #2a2050;
+  --color-primary-fixed-dim:         #3a2d73;
+  --color-on-primary-fixed:          #ece8ff;
 
-  --color-secondary:                 #a5b4fc;
-  --color-on-secondary:              #1a1040;
-  --color-secondary-container:       #2a3070;
-  --color-on-secondary-container:    #e0e7ff;
-  --color-secondary-fixed:           #c7d2fe;
-  --color-secondary-fixed-dim:       #a5b4fc;
+  --color-secondary:                 #aaa8b8;
+  --color-on-secondary:              #0e0e12;
+  --color-secondary-container:       #23232b;
+  --color-on-secondary-container:    #d9d7e4;
 
-  --color-tertiary:                  #c084fc;
-  --color-on-tertiary:               #1e1040;
-  --color-tertiary-container:        #4a1070;
-  --color-on-tertiary-container:     #f3e8ff;
-  --color-tertiary-fixed:            #d8b4fe;
-  --color-tertiary-fixed-dim:        #c084fc;
+  --color-tertiary:                  #b9a8ff;
+  --color-on-tertiary:               #160a4d;
+  --color-tertiary-container:        #2a2050;
+  --color-on-tertiary-container:     #ece8ff;
 
-  --color-error:                     #f87171;
-  --color-on-error:                  #450a0a;
-  --color-error-container:           #7f1d1d;
-  --color-on-error-container:        #fecaca;
+  --color-error:                     #f97066;
+  --color-on-error:                  #3b0a06;
+  --color-error-container:           #3b1512;
+  --color-on-error-container:        #fecdca;
 
-  /* Inverse (used sparingly for reversed chips etc.) */
-  --color-inverse-surface:           #e6eaf0;
-  --color-inverse-on-surface:        #0d1117;
-  --color-inverse-primary:           #4834a4;
-  --color-surface-tint:              #9d87f7;
+  --color-inverse-surface:           #f3f2f7;
+  --color-inverse-on-surface:        #16141f;
+  --color-inverse-primary:           #5b3fd6;
+  --color-surface-tint:              #a594ff;
+}
+
+html.dark .hero-section {
+  background:
+    radial-gradient(ellipse 80% 60% at 50% -10%, rgb(124 92 255 / 0.18), transparent 70%),
+    var(--color-background);
 }
 
 /* Inputs in dark mode */

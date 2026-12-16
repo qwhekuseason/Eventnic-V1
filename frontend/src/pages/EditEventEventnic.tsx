@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useEvents } from '../contexts/EventsContext';
 import { useAuth } from '../contexts/AuthContext';
 import LocationInput from '../components/LocationInput';
+import toast from 'react-hot-toast';
 import { GoogleMap, Marker } from '@react-google-maps/api';
 
 export default function EditEventEventnic() {
@@ -35,12 +36,12 @@ export default function EditEventEventnic() {
   }, [event]);
 
   if (!event) {
-    return <div className="min-h-screen pt-[120px] text-center">Event not found.</div>;
+    return <div className="pt-lg md:pt-xl text-center">Event not found.</div>;
   }
 
   // Security check: Only the organizer or an admin can edit
   if (user?.role !== 'ADMIN' && user?.email !== event.organizerEmail) {
-    return <div className="min-h-screen pt-[120px] text-center">You do not have permission to edit this event.</div>;
+    return <div className="pt-lg md:pt-xl text-center">You do not have permission to edit this event.</div>;
   }
 
   const handleSave = async (e: React.FormEvent) => {
@@ -56,24 +57,24 @@ export default function EditEventEventnic() {
         locationCoordinates,
         locationType
       });
-      alert('Event updated successfully!');
+      toast.success('Event updated successfully!');
       navigate(`/event-analytics`); // Can't easily navigate directly to the specific event's analytics since that page uses its own selector, but we'll take them to the dashboard
     } catch (err) {
       console.error(err);
-      alert('Failed to update event.');
+      toast.error('Failed to update event.');
     } finally {
       setIsSaving(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-background pt-[120px] pb-[80px] px-margin">
-      <div className="max-w-3xl mx-auto bg-surface border border-outline-variant rounded-3xl p-xl shadow-sm">
+    <div className="pt-lg md:pt-xl pb-[80px] px-margin">
+      <div className="max-w-3xl mx-auto bg-surface border border-outline-variant rounded-2xl p-xl shadow-sm">
         <div className="flex items-center gap-md mb-xl">
           <Link to="/event-analytics" className="text-secondary hover:text-primary transition-colors flex items-center justify-center w-10 h-10 rounded-full bg-surface-variant">
             <span className="material-symbols-outlined">arrow_back</span>
           </Link>
-          <h1 className="font-display text-[32px] text-on-surface">Edit Event</h1>
+          <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Edit Event</h1>
         </div>
 
         <form onSubmit={handleSave} className="flex flex-col gap-lg">

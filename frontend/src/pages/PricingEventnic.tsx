@@ -23,7 +23,7 @@ export default function PricingEventnic() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-xl max-w-6xl mx-auto">
           {/* Free Events */}
-          <div className="bg-surface border border-outline-variant rounded-[32px] p-xl flex flex-col h-full card-hover">
+          <div className="bg-surface border border-outline-variant rounded-3xl p-xl flex flex-col h-full card-hover">
             <div className="w-12 h-12 rounded-2xl bg-surface-container flex items-center justify-center text-primary mb-md">
               <span className="material-symbols-outlined text-[28px]">redeem</span>
             </div>
@@ -44,7 +44,7 @@ export default function PricingEventnic() {
           </div>
 
           {/* Ticket Sales */}
-          <div className="bg-surface border-2 border-primary rounded-[32px] p-xl flex flex-col h-full relative shadow-xl card-hover">
+          <div className="bg-surface border-2 border-primary rounded-3xl p-xl flex flex-col h-full relative shadow-xl card-hover">
             <div className="absolute top-0 right-8 -translate-y-1/2 bg-primary text-on-primary text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full shadow-md">
               Most Popular
             </div>
@@ -71,7 +71,7 @@ export default function PricingEventnic() {
           </div>
 
           {/* Voting & Awards */}
-          <div className="bg-surface border border-outline-variant rounded-[32px] p-xl flex flex-col h-full card-hover">
+          <div className="bg-surface border border-outline-variant rounded-3xl p-xl flex flex-col h-full card-hover">
             <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-600 mb-md">
               <span className="material-symbols-outlined text-[28px]">how_to_vote</span>
             </div>

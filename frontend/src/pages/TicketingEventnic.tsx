@@ -24,17 +24,17 @@ export default function TicketingEventnic() {
         </motion.div>
         
         <div className="grid grid-cols-1 md:grid-cols-3 gap-lg max-w-5xl mx-auto">
-          <div className="bg-surface border border-outline-variant p-xl rounded-[24px]">
+          <div className="bg-surface border border-outline-variant p-xl rounded-2xl">
             <span className="material-symbols-outlined text-primary text-[32px] mb-md">speed</span>
             <h3 className="font-headline-sm text-on-surface mb-sm">Quick Setup</h3>
             <p className="text-secondary font-body-sm">Launch your event page and start selling tickets in under 5 minutes with our intuitive builder.</p>
           </div>
-          <div className="bg-surface border border-outline-variant p-xl rounded-[24px]">
+          <div className="bg-surface border border-outline-variant p-xl rounded-2xl">
             <span className="material-symbols-outlined text-primary text-[32px] mb-md">qr_code_scanner</span>
             <h3 className="font-headline-sm text-on-surface mb-sm">Fast Check-in</h3>
             <p className="text-secondary font-body-sm">Scan QR codes securely and quickly at the door using our built-in organizer scanner app.</p>
           </div>
-          <div className="bg-surface border border-outline-variant p-xl rounded-[24px]">
+          <div className="bg-surface border border-outline-variant p-xl rounded-2xl">
             <span className="material-symbols-outlined text-primary text-[32px] mb-md">payments</span>
             <h3 className="font-headline-sm text-on-surface mb-sm">Instant Payouts</h3>
             <p className="text-secondary font-body-sm">Don't wait for your funds. Access your revenue immediately with our instant withdrawal system.</p>

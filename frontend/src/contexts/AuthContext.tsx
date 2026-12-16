@@ -21,6 +21,8 @@ export interface User {
   votePrice?: number;
   balance?: number;
   imageUrl?: string;
+  bio?: string;
+  socialLink?: string;
 }
 
 interface AuthContextType {
@@ -74,6 +76,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               votePrice: data.votePrice,
               balance: data.balance || 0,
               imageUrl: data.imageUrl,
+              bio: data.bio,
+              socialLink: data.socialLink,
             });
           } else {
             // Fallback if no Firestore document exists yet
@@ -107,7 +111,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   if (isLoading) {
-    return <div className="min-h-screen bg-background flex items-center justify-center">Loading session...</div>;
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center" aria-busy="true" aria-label="Loading">
+        <img src="/eventnic.png" alt="" className="w-10 h-10 animate-pulse" />
+      </div>
+    );
   }
 
   return (

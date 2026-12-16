@@ -239,9 +239,9 @@ export default function PayoutSettingsEventnic() {
 
   if (!user) {
     return (
-      <main className="max-w-container-max mx-auto px-margin pt-[140px] pb-xxl text-center min-h-[60vh] flex flex-col items-center justify-center">
-        <h1 className="font-display text-[32px] text-on-surface mb-sm">Not Signed In</h1>
-        <p className="text-secondary max-w-md mx-auto mb-xl">Please sign in to access your financial and payout settings.</p>
+      <main className="max-w-container-max mx-auto px-margin pt-lg md:pt-xl pb-xxl text-center min-h-[60vh] flex flex-col items-center justify-center">
+        <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight mb-sm">Not Signed In</h1>
+        <p className="text-secondary max-w-[28rem] mx-auto mb-xl">Please sign in to access your financial and payout settings.</p>
         <Link to="/login" className="bg-primary text-white px-xl py-md rounded-xl font-bold">Sign In</Link>
       </main>
     );
@@ -250,14 +250,14 @@ export default function PayoutSettingsEventnic() {
   const hasPayoutConfigured = Boolean(user?.payoutSettings?.accountNumber);
 
   return (
-    <main className="min-h-screen bg-background pt-[120px] pb-xxl">
+    <main className="pt-lg md:pt-xl pb-xxl">
       <div className="max-w-container-max mx-auto px-margin">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-md mb-xl">
           <div>
             <div className="flex items-center gap-xs">
               <span className="material-symbols-outlined text-primary text-[28px]">account_balance_wallet</span>
-              <h1 className="font-display text-[32px] md:text-[40px] text-on-surface leading-tight">Financial &amp; Payouts</h1>
+              <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Financial &amp; Payouts</h1>
             </div>
             <p className="font-body-md text-secondary mt-1">
               Configure settlement channels (MoMo / Bank), submit payouts, and track disbursements.
@@ -271,7 +271,7 @@ export default function PayoutSettingsEventnic() {
             </div>
             <div>
               <span className="text-xs uppercase tracking-wider font-bold text-secondary block">Available Balance</span>
-              <span className="font-display text-[24px] font-bold text-on-surface">{formatCurrency(user.balance || 0)}</span>
+              <span className="text-[18px] font-bold text-on-surface">{formatCurrency(user.balance || 0)}</span>
             </div>
           </div>
         </div>
@@ -333,10 +333,10 @@ export default function PayoutSettingsEventnic() {
         {/* Tab 1: Payout Destination (MoMo / Bank) */}
         {activeTab === 'methods' && (
           <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="max-w-3xl">
-            <div className="bg-surface border border-outline-variant rounded-3xl p-lg md:p-xl shadow-sm mb-lg">
+            <div className="bg-surface border border-outline-variant rounded-2xl p-lg md:p-xl shadow-sm mb-lg">
               <div className="flex items-center justify-between mb-lg pb-md border-b border-outline-variant">
                 <div>
-                  <h2 className="font-display text-[22px] text-on-surface">Payout Method Settings</h2>
+                  <h2 className="text-[18px] font-bold text-on-surface">Payout Method Settings</h2>
                   <p className="text-secondary text-sm">Where should Eventnic transfer your ticket &amp; vote revenues?</p>
                 </div>
                 {hasPayoutConfigured ? (
@@ -361,7 +361,7 @@ export default function PayoutSettingsEventnic() {
                       className={`p-md rounded-2xl border-2 text-left flex items-center gap-md transition-all ${
                         payoutType === 'momo'
                           ? 'border-primary bg-primary/5 shadow-sm'
-                          : 'border-outline-variant bg-surface-container-lowest hover:border-outline'
+                          : 'border-outline-variant bg-surface hover:border-outline'
                       }`}
                     >
                       <span className="material-symbols-outlined text-primary text-[28px]">phone_android</span>
@@ -377,7 +377,7 @@ export default function PayoutSettingsEventnic() {
                       className={`p-md rounded-2xl border-2 text-left flex items-center gap-md transition-all ${
                         payoutType === 'bank'
                           ? 'border-primary bg-primary/5 shadow-sm'
-                          : 'border-outline-variant bg-surface-container-lowest hover:border-outline'
+                          : 'border-outline-variant bg-surface hover:border-outline'
                       }`}
                     >
                       <span className="material-symbols-outlined text-primary text-[28px]">account_balance</span>
@@ -485,9 +485,9 @@ export default function PayoutSettingsEventnic() {
         {/* Tab 2: Request Withdrawal */}
         {activeTab === 'withdraw' && (
           <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl">
-            <div className="bg-surface border border-outline-variant rounded-3xl p-lg md:p-xl shadow-sm">
+            <div className="bg-surface border border-outline-variant rounded-2xl p-lg md:p-xl shadow-sm">
               <div className="mb-lg pb-md border-b border-outline-variant">
-                <h2 className="font-display text-[22px] text-on-surface">Request Payout</h2>
+                <h2 className="text-[18px] font-bold text-on-surface">Request Payout</h2>
                 <p className="text-secondary text-sm">Disburse funds directly to your verified payout destination.</p>
               </div>
 
@@ -495,7 +495,7 @@ export default function PayoutSettingsEventnic() {
                 <div className="p-xl bg-amber-500/10 border border-amber-500/30 rounded-2xl text-center">
                   <span className="material-symbols-outlined text-amber-600 text-[36px] mb-xs">account_balance_wallet</span>
                   <h3 className="font-bold text-on-surface text-base">No Payout Destination Set</h3>
-                  <p className="text-secondary text-sm max-w-sm mx-auto my-sm">
+                  <p className="text-secondary text-sm max-w-[24rem] mx-auto my-sm">
                     You need to save your Mobile Money or Bank details before you can request a withdrawal.
                   </p>
                   <button onClick={() => setActiveTab('methods')} className="btn-primary mt-xs text-xs">
@@ -505,7 +505,7 @@ export default function PayoutSettingsEventnic() {
               ) : (
                 <form onSubmit={submitWithdrawal} className="space-y-lg">
                   {/* Destination summary */}
-                  <div className="p-md rounded-2xl bg-surface-container-lowest border border-outline-variant flex items-center justify-between">
+                  <div className="p-md rounded-2xl bg-surface border border-outline-variant flex items-center justify-between">
                     <div className="flex items-center gap-md">
                       <span className="material-symbols-outlined text-primary text-[24px]">verified</span>
                       <div>
@@ -536,7 +536,7 @@ export default function PayoutSettingsEventnic() {
                         placeholder="0.00"
                         value={withdrawAmount}
                         onChange={(e) => setWithdrawAmount(e.target.value)}
-                        className="w-full h-14 pl-14 pr-4 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-display text-xl font-bold"
+                        className="w-full h-14 pl-14 pr-4 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface focus:outline-none focus:ring-2 focus:ring-primary text-[16px] font-bold"
                       />
                     </div>
                     <div className="flex items-center justify-between text-xs text-secondary mt-1.5">
@@ -576,10 +576,10 @@ export default function PayoutSettingsEventnic() {
         {/* Tab 3: Withdrawal History */}
         {activeTab === 'history' && (
           <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
-            <div className="bg-surface border border-outline-variant rounded-3xl shadow-sm overflow-hidden">
+            <div className="bg-surface border border-outline-variant rounded-2xl shadow-sm overflow-hidden">
               <div className="p-lg border-b border-outline-variant flex items-center justify-between">
                 <div>
-                  <h2 className="font-display text-[22px] text-on-surface">Withdrawal Requests</h2>
+                  <h2 className="text-[18px] font-bold text-on-surface">Withdrawal Requests</h2>
                   <p className="text-secondary text-sm">Review transaction statuses and approval timestamps.</p>
                 </div>
               </div>
@@ -591,7 +591,7 @@ export default function PayoutSettingsEventnic() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-surface-container-lowest text-secondary uppercase font-label-sm text-xs border-b border-outline-variant">
+                        <tr className="bg-surface text-secondary uppercase font-label-sm text-xs border-b border-outline-variant">
                           <th className="px-lg py-md">Date</th>
                           <th className="px-lg py-md">Organizer</th>
                           <th className="px-lg py-md">Amount</th>
@@ -637,7 +637,7 @@ export default function PayoutSettingsEventnic() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-surface-container-lowest text-secondary uppercase font-label-sm text-xs border-b border-outline-variant">
+                        <tr className="bg-surface text-secondary uppercase font-label-sm text-xs border-b border-outline-variant">
                           <th className="px-lg py-md">Date</th>
                           <th className="px-lg py-md">Amount</th>
                           <th className="px-lg py-md">Status</th>
@@ -669,9 +669,9 @@ export default function PayoutSettingsEventnic() {
         {/* Tab 4: Platform Finance Settings (Admin Only) */}
         {activeTab === 'platform' && user.role === 'ADMIN' && (
           <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl">
-            <div className="bg-surface border border-outline-variant rounded-3xl p-lg md:p-xl shadow-sm">
+            <div className="bg-surface border border-outline-variant rounded-2xl p-lg md:p-xl shadow-sm">
               <div className="mb-lg pb-md border-b border-outline-variant">
-                <h2 className="font-display text-[22px] text-on-surface">Platform Fee Settings</h2>
+                <h2 className="text-[18px] font-bold text-on-surface">Platform Fee Settings</h2>
                 <p className="text-secondary text-sm">Configure default platform deduction percentage and base rates.</p>
               </div>
 
