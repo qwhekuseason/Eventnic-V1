@@ -34,10 +34,6 @@ const EVENT_KINDS = [
   { title: 'Parties & nights out', body: 'From launches to all-nighters — sell out, then party.', img: 'category-parties', category: 'Party' },
 ];
 
-const PHOTO_CREDITS = [
-  'Nana Kwandoh', 'Emmanuel Yeboah Okine', 'Charles Robertson', 'Ato Aikins', 'Jametlene Reskp',
-  'Ufoma Ojo', 'Steward Masweneng', 'Amari Shutters', 'Joshua Hanson', 'Vidit Goswami',
-];
 
 /** Real event photography with two small product cards on top: it's a real scene, run on Eventnic. */
 function HeroCollage() {
@@ -322,10 +318,6 @@ export default function HomeEventnic() {
         </div>
       </section>
 
-      <p className="max-w-container-max mx-auto px-margin pb-lg text-[12px] text-on-surface-variant">
-        Photos by {PHOTO_CREDITS.join(', ')} on{' '}
-        <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer" className="underline hover:text-on-surface">Unsplash</a>.
-      </p>
     </main>
   );
 }
