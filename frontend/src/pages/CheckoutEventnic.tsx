@@ -1,17 +1,18 @@
-// @ts-nocheck
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useEvents } from '../contexts/EventsContext';
-import { getFirestore, doc, getDoc } from 'firebase/firestore';
-import { app } from '../config/firebase';
-import { generateReference } from '../config/api';
+import { loadApiFees } from '../lib/liveResults';
+import { isEventPast, isVotingClosed } from '../utils/eventDates';
+import PageSkeleton from '../components/PageSkeleton';
+import { createOrder, completeOrder, getVoterId, OrderError, type CreatedOrder, type OrderRequest, type OrderResult } from '../utils/orders';
+import { EventCover } from '../components/EventCard';
+import { money, formatEventDate } from '../utils/eventFormat';
 
-const money = (n) => 'GH₵ ' + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function CheckoutEventnic() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { getEvent, recordPurchase, castVote } = useEvents();
+  const { getEvent, eventsLoaded } = useEvents();
   
   const type = params.get('type') || 'ticket';
   const isVote = type === 'vote';
@@ -24,7 +25,8 @@ export default function CheckoutEventnic() {
   const [buyerPhone, setBuyerPhone] = useState('');
   const [attendeeNames, setAttendeeNames] = useState<string[]>(['']);
 
-  const event = params.get('event') ? getEvent(params.get('event')) : null;
+  const eventParam = params.get('event');
+  const event = eventParam ? getEvent(eventParam) : null;
   const tier = !isVote && event ? event.ticketTiers.find((t) => t.id === params.get('tier')) : null;
   const category = isVote && event ? event.votingCategories?.find(c => c.id === categoryId) : null;
   const nominee = category ? category.nominees.find(n => n.id === nomineeId) : null;
@@ -48,10 +50,10 @@ export default function CheckoutEventnic() {
   const [platformSettings, setPlatformSettings] = useState({ deductionFeePercent: 2.5, votingFeePercent: 10, baseVotePrice: 0 });
   const [paystackLoaded, setPaystackLoaded] = useState(false);
   const [paystackError, setPaystackError] = useState('');
-  const db = getFirestore(app);
 
+  const salesClosed = !!event && (isVote ? isVotingClosed(event) : isEventPast(event));
   const feePercent = isVote ? platformSettings.votingFeePercent : platformSettings.deductionFeePercent;
-  const isAbsorbed = !isVote && event?.feeBearer === 'organizer';
+  const isAbsorbed = event?.feeBearer === 'organizer';
   
   const unit = isVote ? (event ? event.votePrice : 0) : (tier ? Number(tier.price) : 0);
   const remaining = isVote ? Infinity : (tier ? Math.max(0, tier.quantity - tier.sold) : 0);
@@ -80,14 +82,9 @@ export default function CheckoutEventnic() {
 
     const fetchSettings = async () => {
       try {
-        const financeDoc = await getDoc(doc(db, 'platformSettings', 'finance'));
-        if (financeDoc.exists()) {
-          const data = financeDoc.data();
-          setPlatformSettings({
-            deductionFeePercent: Number(data.deductionFeePercent) || 5,
-            baseVotePrice: Number(data.baseVotePrice) || 0,
-          });
-        }
+        // The same fees the server will charge.
+        const fees = await loadApiFees();
+        setPlatformSettings({ deductionFeePercent: fees.ticketFeePercent, votingFeePercent: fees.voteFeePercent, baseVotePrice: 0 });
       } catch (error) {
         console.error('Failed to load platform settings:', error);
       }
@@ -97,307 +94,329 @@ export default function CheckoutEventnic() {
     fetchSettings();
   }, []);
 
+  const [submitting, setSubmitting] = useState(false);
+
+  const orderRequest = (): OrderRequest =>
+    isVote
+      ? { type: 'vote', eventId: event!.id, categoryId: categoryId!, nomineeId: nomineeId!, qty, voterId: getVoterId(), buyerName, buyerEmail, buyerPhone }
+      : { type: 'ticket', eventId: event!.id, tierId: tier!.id, qty, attendeeNames, buyerName, buyerEmail, buyerPhone };
+
+  const goToSuccess = (reference: string, result: OrderResult | undefined, paidTotal: number) => {
+    navigate('/payment-success', {
+      state: isVote
+        ? {
+            eventId: event!.id, type: 'vote', eventTitle: event!.title, categoryName: category?.name, nomineeName: nominee?.name,
+            quantity: qty, total: paidTotal, reference, eventDate: event!.date, eventLocation: event!.location,
+          }
+        : {
+            eventId: event!.id, type: 'ticket', ticketIds: result?.ticketIds || [], orderNumber: reference.slice(-8).toUpperCase(),
+            eventTitle: event!.title, tierName: tier!.name, quantity: qty, total: paidTotal, reference, eventDate: event!.date, eventLocation: event!.location,
+          },
+    });
+  };
+
+  /** Free orders: the server issues them straight away. */
   const completePurchase = async () => {
-    if (isVote) {
-      if (event && categoryId && nomineeId) {
-        await castVote(event.id, categoryId, nomineeId, qty);
-        navigate('/payment-success', {
-          state: {
-            type: 'vote',
-            eventTitle: event.title,
-            categoryName: category?.name,
-            nomineeName: nominee?.name,
-            quantity: qty,
-            total,
-            reference: `FREE-${Date.now()}`,
-            eventDate: event.date,
-            eventLocation: event.location,
-          },
-        });
-      }
-    } else {
-      if (event && tier) {
-        await recordPurchase(event.id, tier.id, qty, attendeeNames);
-        navigate('/payment-success', {
-          state: {
-            type: 'ticket',
-            orderNumber: `TCK-${Date.now().toString().slice(-6)}`,
-            eventTitle: event.title,
-            tierName: tier.name,
-            quantity: qty,
-            total,
-            reference: `FREE-${Date.now()}`,
-            eventDate: event.date,
-            eventLocation: event.location,
-          },
-        });
-      }
+    if (!event || submitting) return;
+    setSubmitting(true);
+    setPaystackError('');
+    try {
+      const order = await createOrder(orderRequest());
+      goToSuccess(order.reference, order.result, 0);
+    } catch (err) {
+      setPaystackError(err instanceof OrderError ? err.message : 'Something went wrong. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
+  /** Paid orders: the server prices the order first, then Paystack charges exactly that amount. */
   const payWithPaystack = async () => {
     if (isVote && (!event || !nominee)) return;
     if (!isVote && (!event || !tier)) return;
     if (!window.PaystackPop) {
-      setPaystackError('Paystack is not available. Please try again later.');
+      setPaystackError('Payment is still loading. Please try again in a moment.');
       return;
     }
 
-    const email = buyerEmail || 'guest@eventnic.com';
-    const reference = generateReference('eventnic');
+    setSubmitting(true);
+    setPaystackError('');
+    let order: CreatedOrder;
+    try {
+      order = await createOrder(orderRequest());
+    } catch (err) {
+      setPaystackError(err instanceof OrderError ? err.message : 'Something went wrong. Please try again.');
+      setSubmitting(false);
+      return;
+    }
+    if (order.status === 'paid') {
+      goToSuccess(order.reference, order.result, 0);
+      return;
+    }
+
     const handler = window.PaystackPop.setup({
       key: import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || 'pk_test_xxxxx',
-      email,
-      amount: Math.round(total * 100),
+      email: order.email || buyerEmail,
+      amount: Math.round(order.total * 100),
       currency: 'GHS',
-      channels: ['card', 'bank', 'ussd', 'qr', 'mobile_money', 'bank_transfer'],
-      ref: reference,
-      metadata: {
-        event_id: event?.id,
-        event_title: event?.title,
-        type: isVote ? 'vote' : 'ticket',
-        ...(isVote
-          ? {
-              category_id: categoryId,
-              category_name: category?.name,
-              nominee_id: nomineeId,
-              nominee_name: nominee?.name,
-            }
-          : {
-              tier_id: tier?.id,
-              tier_name: tier?.name,
-            }),
-      },
-      callback(response: any) {
-        (async () => {
-          try {
-            if (isVote) {
-              const success = await castVote(event!.id, categoryId!, nomineeId!, qty);
-              if (!success) throw new Error('Unable to record vote after payment.');
-              navigate('/payment-success', {
-                state: {
-                  type: 'vote',
-                  eventTitle: event!.title,
-                  categoryName: category?.name,
-                  nomineeName: nominee?.name,
-                  quantity: qty,
-                  total,
-                  reference: response.reference,
-                  eventDate: event!.date,
-                  eventLocation: event!.location,
-                },
-              });
-            } else {
-              await recordPurchase(event!.id, tier!.id, qty, attendeeNames);
-              navigate('/payment-success', {
-                state: {
-                  type: 'ticket',
-                  orderNumber: `TCK-${reference.slice(-6)}`,
-                  eventTitle: event!.title,
-                  tierName: tier!.name,
-                  quantity: qty,
-                  total,
-                  reference: response.reference,
-                  eventDate: event!.date,
-                  eventLocation: event!.location,
-                },
-              });
-            }
-          } catch (err) {
-            console.error('Post-payment action failed:', err);
-            setPaystackError('Payment succeeded but finalizing the order failed. Please contact support.');
-            navigate('/payment-failed');
-          }
-        })();
+      channels: ['card', 'mobile_money', 'bank', 'ussd', 'qr', 'bank_transfer'],
+      ref: order.reference,
+      metadata: { order_reference: order.reference, event_id: event!.id, event_title: event!.title, type: isVote ? 'vote' : 'ticket' },
+      callback(response: { reference: string }) {
+        completeOrder(response.reference)
+          .then((result) => goToSuccess(response.reference, result, order.total))
+          .catch((err) => {
+            // The money was taken. Either the order was flagged for a refund (409) or we couldn't
+            // reach the server — in that case the Paystack webhook finishes the order on its own.
+            const flagged = err instanceof OrderError && err.status === 409;
+            navigate('/payment-failed', {
+              state: {
+                charged: true,
+                processing: !flagged,
+                message: flagged ? err.message : undefined,
+                reference: response.reference,
+                retryUrl: window.location.pathname + window.location.search,
+                eventSlug: event!.slug,
+              },
+            });
+          })
+          .finally(() => setSubmitting(false));
       },
       onClose() {
-        setPaystackError('Payment cancelled.');
+        setSubmitting(false);
+        setPaystackError('Payment cancelled. You have not been charged.');
       },
     });
 
     handler.openIframe();
   };
 
+  if (!event && !eventsLoaded) return <PageSkeleton />;
+
+  const itemMissing = !event || (!isVote && !tier) || (isVote && !nominee);
+  const emailValid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(buyerEmail.trim());
+  const namesMissing = !isVote && attendeeNames.some((n) => !n.trim());
+  const missing = [
+    !buyerName.trim() && 'your name',
+    !emailValid && 'a valid email',
+    namesMissing && 'attendee names',
+  ].filter(Boolean);
+  const formReady = missing.length === 0;
+  const canSubmit = !itemMissing && !salesClosed && formReady;
+  const backTo = event ? (isVote ? `/event/${event.slug}/vote` : `/event/${event.slug}`) : '/explore';
+
+  if (itemMissing) {
+    return (
+      <main className="pt-[140px] pb-xxl max-w-container-max mx-auto px-margin text-center min-h-[60vh]">
+        <span className="w-14 h-14 rounded-full bg-surface-container inline-flex items-center justify-center mb-md">
+          <span className="material-symbols-outlined text-on-surface-variant">remove_shopping_cart</span>
+        </span>
+        <h1 className="text-[26px] font-bold text-on-surface mb-sm">Nothing to check out</h1>
+        <p className="text-on-surface-variant mb-lg">This ticket or nominee is no longer available.</p>
+        <Link to={backTo} className="btn-primary inline-flex">{event ? 'Back to event' : 'Browse events'}</Link>
+      </main>
+    );
+  }
+
+  const label = 'block text-[14px] font-medium text-on-surface mb-1.5';
+  const fillMeIn = () => setAttendeeNames((prev) => [buyerName, ...prev.slice(1)]);
+
   return (
-    <main className="max-w-container-max mx-auto px-margin pt-[120px] pb-xxl">
+    <main className="max-w-container-max mx-auto px-margin pt-[96px] pb-xxl">
       <div className="mb-xl">
-        <h1 className="font-headline-lg text-headline-lg mb-md">Checkout</h1>
-        <div className="flex items-center gap-md">
-          <div className="flex items-center gap-sm">
-            <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label-md">1</div>
-            <span className="font-label-md text-primary">Information</span>
-          </div>
-          <div className="h-[2px] w-12 bg-outline-variant"></div>
-          <div className="flex items-center gap-sm opacity-40">
-            <div className="w-8 h-8 rounded-full bg-surface-container-highest text-on-surface flex items-center justify-center font-label-md">2</div>
-            <span className="font-label-md">Payment</span>
-          </div>
-          <div className="h-[2px] w-12 bg-outline-variant"></div>
-          <div className="flex items-center gap-sm opacity-40">
-            <div className="w-8 h-8 rounded-full bg-surface-container-highest text-on-surface flex items-center justify-center font-label-md">3</div>
-            <span className="font-label-md">Confirmation</span>
-          </div>
+        <Link to={backTo} className="inline-flex items-center gap-1 text-[14px] font-medium text-on-surface-variant hover:text-on-surface mb-md">
+          <span className="material-symbols-outlined !text-[18px]">arrow_back</span>
+          {isVote ? 'Back to voting' : 'Back to event'}
+        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-sm">
+          <h1 className="text-[24px] sm:text-[28px] font-bold text-on-surface">{isVote ? 'Complete your vote' : 'Checkout'}</h1>
+          <span className="inline-flex items-center gap-1.5 text-[13px] text-on-surface-variant">
+            <span className="material-symbols-outlined !text-[16px] text-emerald-600">lock</span>
+            Secure, encrypted payment
+          </span>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-xxl items-start">
-        <div className="lg:col-span-8 space-y-xl">
-          <section className="bg-surface-container-lowest p-xl rounded-xl border border-surface-container-high shadow-sm">
-            <div className="flex items-center gap-sm mb-lg">
-              <span className="material-symbols-outlined text-primary">person</span>
-              <h2 className="font-headline-sm text-headline-sm">Buyer Information</h2>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-lg">
-              <div className="md:col-span-2">
-                <label className="block font-label-md text-label-md text-on-surface-variant mb-xs" htmlFor="full-name">Full Name</label>
-                <input value={buyerName} onChange={(e) => setBuyerName(e.target.value)} className="w-full bg-surface px-md py-base border border-outline-variant rounded-lg font-body-md text-body-md transition-all" id="full-name" placeholder="Enter your full name" type="text" />
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-xl lg:gap-xxl items-start">
+        <div className="space-y-lg">
+          {/* Buyer */}
+          <section className="bg-surface rounded-2xl border border-outline-variant p-lg sm:p-xl">
+            <h2 className="text-[18px] font-bold text-on-surface">Your details</h2>
+            <p className="text-[14px] text-on-surface-variant mb-lg">
+              {isVote ? "We'll email your vote receipt here." : "Your tickets will be emailed to this address."}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-md">
+              <div className="sm:col-span-2">
+                <label className={label} htmlFor="full-name">Full name</label>
+                <input value={buyerName} onChange={(e) => setBuyerName(e.target.value)} className="w-full h-11" id="full-name" placeholder="Kwame Mensah" type="text" autoComplete="name" />
               </div>
               <div>
-                <label className="block font-label-md text-label-md text-on-surface-variant mb-xs" htmlFor="email">Email Address</label>
-                <input value={buyerEmail} onChange={(e) => setBuyerEmail(e.target.value)} className="w-full bg-surface px-md py-base border border-outline-variant rounded-lg font-body-md text-body-md transition-all" id="email" placeholder="you@example.com" type="email" />
+                <label className={label} htmlFor="email">Email</label>
+                <input
+                  value={buyerEmail}
+                  onChange={(e) => setBuyerEmail(e.target.value)}
+                  className={`w-full h-11 ${buyerEmail && !emailValid ? '!border-error' : ''}`}
+                  id="email" placeholder="you@example.com" type="email" autoComplete="email" inputMode="email"
+                />
+                {buyerEmail && !emailValid && <p className="text-[13px] text-error mt-1">Enter a valid email address.</p>}
               </div>
               <div>
-                <label className="block font-label-md text-label-md text-on-surface-variant mb-xs" htmlFor="phone">Phone Number</label>
-                <input value={buyerPhone} onChange={(e) => setBuyerPhone(e.target.value)} className="w-full bg-surface px-md py-base border border-outline-variant rounded-lg font-body-md text-body-md transition-all" id="phone" placeholder="+1 (555) 000-0000" type="tel" />
+                <label className={label} htmlFor="phone">Phone <span className="text-on-surface-variant font-normal">(optional)</span></label>
+                <input value={buyerPhone} onChange={(e) => setBuyerPhone(e.target.value)} className="w-full h-11" id="phone" placeholder="024 000 0000" type="tel" autoComplete="tel" inputMode="tel" />
               </div>
             </div>
           </section>
 
-          <section className="bg-surface-container-lowest p-xl rounded-xl border border-surface-container-high shadow-sm">
-            <div className="flex items-center gap-sm mb-lg">
-              <span className="material-symbols-outlined text-primary">{isVote ? 'how_to_vote' : 'group'}</span>
-              <h2 className="font-headline-sm text-headline-sm">{isVote ? 'Voting Details' : 'Attendee Details'}</h2>
-            </div>
-            <div className="mb-md">
-              <h3 className="font-label-md text-label-md text-primary mb-md">
-                {isVote ? `Vote for ${nominee?.name}` : (tier ? `${tier.name} ${tier.admitsCount ? `(Admits ${tier.admitsCount} ${(tier.admitsCount === 1 ? 'person' : 'people')}/ticket)` : ''}` : 'Ticket')}
-              </h3>
-              {!isVote && (
-                <div className="space-y-lg">
-                  {Array.from({ length: qty }).map((_, ticketIdx) => (
-                    <div key={ticketIdx} className="border border-outline-variant rounded-xl overflow-hidden">
-                      {/* Ticket header */}
-                      <div className="bg-primary/8 px-md py-sm flex items-center gap-xs border-b border-outline-variant">
-                        <span className="material-symbols-outlined text-primary text-[18px]">confirmation_number</span>
-                        <span className="font-label-md font-bold text-primary text-sm">
-                          Ticket {ticketIdx + 1}
-                          {admitsCount > 1 && (
-                            <span className="ml-xs font-normal text-secondary text-xs">(admits {admitsCount} {admitsCount === 1 ? 'person' : 'people'})</span>
-                          )}
-                        </span>
-                      </div>
-                      {/* Name slots for each person this ticket admits */}
-                      <div className="p-md space-y-sm">
-                        {Array.from({ length: admitsCount }).map((_, personIdx) => {
-                          const slotIndex = ticketIdx * admitsCount + personIdx;
-                          return (
-                            <div key={personIdx} className="bg-surface p-md rounded-lg border border-outline-variant">
-                              <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">
-                                {admitsCount > 1 ? `Attendee ${personIdx + 1} Full Name` : 'Attendee Full Name'}
-                              </label>
-                              <input
-                                value={attendeeNames[slotIndex] || ''}
-                                onChange={(e) => {
-                                  const newNames = [...attendeeNames];
-                                  newNames[slotIndex] = e.target.value;
-                                  setAttendeeNames(newNames);
-                                }}
-                                className="w-full bg-surface-container-lowest px-md py-base border border-outline-variant rounded-lg font-body-md text-body-md transition-all focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
-                                placeholder={admitsCount > 1 ? `Person ${personIdx + 1}'s full name` : `Name for Ticket ${ticketIdx + 1}`}
-                                type="text"
-                                required
-                              />
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
+          {/* Attendees / vote */}
+          {isVote ? (
+            <section className="bg-surface rounded-2xl border border-outline-variant p-lg sm:p-xl flex items-center gap-md">
+              <span className="w-14 h-14 rounded-full overflow-hidden bg-primary/10 text-primary flex items-center justify-center shrink-0 font-bold text-[20px]">
+                {nominee!.imageUrl ? <img src={nominee!.imageUrl} alt={nominee!.name} className="w-full h-full object-cover" /> : nominee!.name.charAt(0)}
+              </span>
+              <div className="min-w-0">
+                <p className="text-[13px] text-on-surface-variant">You're voting for</p>
+                <p className="text-[18px] font-bold text-on-surface truncate">{nominee!.name}</p>
+                <p className="text-[14px] text-on-surface-variant truncate">{category?.name}</p>
+              </div>
+            </section>
+          ) : (
+            <section className="bg-surface rounded-2xl border border-outline-variant p-lg sm:p-xl">
+              <div className="flex flex-wrap items-start justify-between gap-sm mb-lg">
+                <div>
+                  <h2 className="text-[18px] font-bold text-on-surface">Who's attending?</h2>
+                  <p className="text-[14px] text-on-surface-variant">Each name is printed on a ticket and checked at the door.</p>
                 </div>
-              )}
-            </div>
-            <div className="mt-lg p-md bg-secondary-container rounded-lg flex items-center gap-md">
-              <span className="material-symbols-outlined text-on-secondary-container">info</span>
-              <p className="font-body-sm text-body-sm text-on-secondary-container">{isVote ? 'A confirmation email will be sent to the address provided above.' : 'Tickets will be sent to the primary email address provided above.'}</p>
-            </div>
-          </section>
+                {buyerName.trim() && attendeeNames[0] !== buyerName && (
+                  <button type="button" onClick={fillMeIn} className="text-[14px] font-semibold text-primary hover:underline">
+                    I'm attending
+                  </button>
+                )}
+              </div>
+              <div className="space-y-md">
+                {Array.from({ length: qty }).map((_, ticketIdx) => (
+                  <div key={ticketIdx} className={admitsCount > 1 || qty > 1 ? 'rounded-xl border border-outline-variant p-md' : ''}>
+                    {(admitsCount > 1 || qty > 1) && (
+                      <p className="text-[13px] font-semibold text-on-surface-variant mb-sm flex items-center gap-1">
+                        <span className="material-symbols-outlined !text-[16px]">confirmation_number</span>
+                        Ticket {ticketIdx + 1}{admitsCount > 1 ? ` · admits ${admitsCount}` : ''}
+                      </p>
+                    )}
+                    <div className="grid sm:grid-cols-2 gap-sm">
+                      {Array.from({ length: admitsCount }).map((_, personIdx) => {
+                        const slotIndex = ticketIdx * admitsCount + personIdx;
+                        return (
+                          <div key={personIdx}>
+                            <label className={label} htmlFor={`attendee-${slotIndex}`}>
+                              {admitsCount > 1 ? `Guest ${personIdx + 1}` : qty > 1 ? 'Attendee name' : 'Attendee full name'}
+                            </label>
+                            <input
+                              id={`attendee-${slotIndex}`}
+                              value={attendeeNames[slotIndex] || ''}
+                              onChange={(e) => {
+                                const next = [...attendeeNames];
+                                next[slotIndex] = e.target.value;
+                                setAttendeeNames(next);
+                              }}
+                              className="w-full h-11"
+                              placeholder="Full name"
+                              type="text"
+                              required
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
-        <aside className="lg:col-span-4 sticky top-[100px]">
-          <div className="bg-surface-container-lowest rounded-xl border border-surface-container-high shadow-sm overflow-hidden">
-            <div className="p-lg bg-surface-container-low border-b border-surface-container-high">
-              <h2 className="font-headline-sm text-headline-sm">Order Summary</h2>
+        {/* Order summary */}
+        <aside className="lg:sticky lg:top-24">
+          <div className="bg-surface rounded-2xl border border-outline-variant shadow-lg overflow-hidden">
+            <div className="flex gap-md p-lg border-b border-outline-variant">
+              <div className="w-20 h-20 rounded-xl overflow-hidden bg-surface-container shrink-0">
+                <EventCover event={event} />
+              </div>
+              <div className="min-w-0">
+                <p className="font-bold text-on-surface leading-snug line-clamp-2">{event.title}</p>
+                <p className="text-[13px] text-on-surface-variant mt-1">{formatEventDate(event.date, event.time)}</p>
+                <p className="text-[13px] text-on-surface-variant truncate">{event.locationType === 'online' ? 'Online event' : event.location}</p>
+              </div>
             </div>
+
             <div className="p-lg space-y-md">
-              {!event || (!isVote && !tier) || (isVote && !nominee) ? (
-                <div className="text-center py-lg">
-                  <p className="text-secondary font-body-md mb-md">No item selected.</p>
-                  <Link to="/explore" className="text-primary font-bold">Browse events</Link>
+              <div className="flex items-center justify-between gap-md">
+                <div className="min-w-0">
+                  <p className="font-semibold text-on-surface truncate">{isVote ? `Votes for ${nominee!.name.split(' ')[0]}` : tier!.name}</p>
+                  <p className="text-[13px] text-on-surface-variant">
+                    {money(unit)} each{!isVote && remaining <= 20 ? ` · ${remaining} left` : ''}
+                  </p>
                 </div>
-              ) : (
-                <>
-                  <div className="flex gap-md mb-lg">
-                    <div className="w-20 h-20 bg-surface-container-high rounded-lg overflow-hidden flex-shrink-0 flex items-center justify-center">
-                      {event.coverImage ? <img alt={event.title} className="w-full h-full object-cover" src={event.coverImage} /> : <span className="material-symbols-outlined text-secondary">image</span>}
-                    </div>
-                    <div>
-                      <h4 className="font-label-md text-label-md text-primary leading-tight">{event.title}</h4>
-                      <p className="font-body-sm text-body-sm text-secondary mt-xs">{[event.date, event.time].filter(Boolean).join(' • ')}</p>
-                      <p className="font-body-sm text-body-sm text-secondary">{event.location}</p>
-                    </div>
-                  </div>
+                <div className="flex items-center rounded-xl border border-outline-variant shrink-0">
+                  <button type="button" aria-label="Decrease quantity" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} className="w-9 h-9 flex items-center justify-center text-on-surface hover:bg-surface-container rounded-l-xl disabled:opacity-40">
+                    <span className="material-symbols-outlined !text-[18px]">remove</span>
+                  </button>
+                  <span className="w-9 text-center font-semibold tabular-nums" aria-live="polite">{qty}</span>
+                  <button type="button" aria-label="Increase quantity" onClick={() => setQty((q) => Math.min(isVote ? 10000 : Math.min(remaining || 1, 50), q + 1))} disabled={!isVote && qty >= Math.min(remaining, 50)} className="w-9 h-9 flex items-center justify-center text-on-surface hover:bg-surface-container rounded-r-xl disabled:opacity-40">
+                    <span className="material-symbols-outlined !text-[18px]">add</span>
+                  </button>
+                </div>
+              </div>
 
-                  <div className="flex items-center justify-between">
-                    <span className="font-label-md text-on-surface">{isVote ? `Vote: ${nominee.name}` : tier?.name}</span>
-                    <div className="flex items-center gap-sm">
-                      <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="w-7 h-7 rounded-full border border-outline-variant flex items-center justify-center hover:bg-surface-container"><span className="material-symbols-outlined text-[16px]">remove</span></button>
-                      <span className="font-bold w-6 text-center">{qty}</span>
-                      <button onClick={() => setQty((q) => Math.min(remaining || 1, q + 1))} className="w-7 h-7 rounded-full border border-outline-variant flex items-center justify-center hover:bg-surface-container"><span className="material-symbols-outlined text-[16px]">add</span></button>
-                    </div>
-                  </div>
-                  {!isVote && <p className="font-body-sm text-secondary">{remaining.toLocaleString()} remaining</p>}
+              <dl className="space-y-2 text-[14px] pt-md border-t border-outline-variant">
+                <div className="flex justify-between"><dt className="text-on-surface-variant">Subtotal</dt><dd className="text-on-surface tabular-nums">{money(subtotal)}</dd></div>
+                <div className="flex justify-between">
+                  <dt className="text-on-surface-variant">Service fee</dt>
+                  <dd className={`tabular-nums ${isAbsorbed ? 'text-emerald-600' : 'text-on-surface'}`}>{isAbsorbed ? 'Covered by organizer' : money(serviceFee)}</dd>
+                </div>
+                <div className="flex justify-between items-baseline pt-md border-t border-outline-variant">
+                  <dt className="font-semibold text-on-surface">Total</dt>
+                  <dd className="text-[22px] font-bold text-on-surface tabular-nums">{money(total)}</dd>
+                </div>
+              </dl>
 
-                  <div className="h-[1px] bg-outline-variant my-md"></div>
-                  <div className="space-y-sm">
-                    <div className="flex justify-between font-body-md text-body-md"><span className="text-on-surface-variant">Subtotal ({qty}x {money(unit)})</span><span>{money(subtotal)}</span></div>
-                    <div className="flex justify-between font-body-md text-body-md">
-                      <span className="text-on-surface-variant">Service Fee ({feePercent}%)</span>
-                      <span className={isAbsorbed ? "text-emerald-600 font-bold" : ""}>
-                        {isAbsorbed ? 'GH₵ 0.00 (Covered by Organizer)' : money(serviceFee)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="h-[1px] bg-outline-variant my-md"></div>
-                  <div className="flex justify-between items-center pt-base">
-                    <span className="font-headline-sm text-headline-sm">Total</span>
-                    <span className="font-headline-md text-headline-md text-primary">{money(total)}</span>
-                  </div>
-                </>
+              {salesClosed && (
+                <p className="text-[14px] text-error bg-error-container rounded-xl px-md py-sm">
+                  {isVote ? 'Voting for this event has closed.' : 'This event has already taken place, so tickets are no longer on sale.'}
+                </p>
               )}
+              {paystackError && <p className="text-[14px] text-error bg-error-container rounded-xl px-md py-sm">{paystackError}</p>}
 
-              {paystackError && <div className="text-error text-sm mt-md">{paystackError}</div>}
-              
-              {!buyerName || !buyerEmail || (!isVote && attendeeNames.some(n => !n.trim())) ? (
-                 <div className="text-secondary text-sm mt-md text-center">Please fill out all required name and email fields.</div>
-              ) : null}
+              {total > 0 ? (
+                <button onClick={payWithPaystack} disabled={!canSubmit || !paystackLoaded || submitting} className="btn-primary w-full !min-h-12 text-[16px]">
+                  {!paystackLoaded ? 'Loading secure payment…' : submitting ? 'Processing…' : `Pay ${money(total)}`}
+                </button>
+              ) : (
+                <button onClick={completePurchase} disabled={!canSubmit || submitting} className="btn-primary w-full !min-h-12 text-[16px]">
+                  {isVote ? 'Submit free vote' : 'Get free tickets'}
+                </button>
+              )}
+              {!formReady && !salesClosed && (
+                <p className="text-[13px] text-on-surface-variant text-center">To continue, add {missing.join(', ')}.</p>
+              )}
 
               {total > 0 && (
-                <button onClick={payWithPaystack} disabled={(!event || (!isVote && !tier) || (isVote && !nominee)) || !paystackLoaded || !buyerName || !buyerEmail || (!isVote && attendeeNames.some(n => !n.trim()))} className="btn-secondary w-full py-md mt-lg">
-                  Pay with Paystack (Card / USSD)
-                  <span className="material-symbols-outlined">payment</span>
-                </button>
-              )}
-              {total === 0 && (
-                <button onClick={completePurchase} disabled={(!event || (!isVote && !tier) || (isVote && !nominee)) || !buyerName || !buyerEmail || (!isVote && attendeeNames.some(n => !n.trim()))} className="btn-primary w-full py-md mt-md">
-                  Complete {isVote ? 'Vote' : 'Purchase'} (Free)
-                  <span className="material-symbols-outlined">arrow_forward</span>
-                </button>
+                <div className="pt-sm">
+                  <div className="flex flex-wrap justify-center gap-1.5">
+                    {['MTN MoMo', 'Telecel Cash', 'AT Money', 'Visa', 'Mastercard'].map((m) => (
+                      <span key={m} className="text-[11px] font-semibold text-on-surface-variant border border-outline-variant rounded-md px-2 py-0.5">{m}</span>
+                    ))}
+                  </div>
+                  <p className="text-[12px] text-on-surface-variant text-center mt-2 flex items-center justify-center gap-1">
+                    <span className="material-symbols-outlined !text-[14px]">verified_user</span> Payments processed securely by Paystack
+                  </p>
+                </div>
               )}
             </div>
-            <p className="p-lg pt-0 text-center font-body-sm text-body-sm text-on-surface-variant">
-              By completing your purchase, you agree to Eventnic's <Link className="text-primary underline" to="/terms-of-service">Terms of Service</Link> and <Link className="text-primary underline" to="/privacy-policy">Privacy Policy</Link>.
-            </p>
           </div>
+          <p className="mt-md text-center text-[12px] text-on-surface-variant">
+            By continuing you agree to our <Link className="underline hover:text-on-surface" to="/terms-of-service">Terms</Link>,{' '}
+            <Link className="underline hover:text-on-surface" to="/privacy-policy">Privacy Policy</Link> and{' '}
+            <Link className="underline hover:text-on-surface" to="/refund-policy">Refund Policy</Link>.
+          </p>
         </aside>
       </div>
     </main>

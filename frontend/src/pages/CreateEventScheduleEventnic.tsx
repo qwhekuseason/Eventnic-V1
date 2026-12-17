@@ -1,6 +1,6 @@
-// @ts-nocheck
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { useEvents, uid } from '../contexts/EventsContext';
 
 function Stepper() {
@@ -31,27 +31,27 @@ export default function CreateEventScheduleEventnic() {
   const agenda = draft.agenda;
   const addItem = () => {
     if (!item.title.trim()) {
-      alert('Add a session title first.');
+      toast.success('Add a session title first.');
       return;
     }
     updateDraft({ agenda: [...agenda, { id: uid(), ...item }] });
     setItem({ title: '', start: '', end: '', description: '' });
   };
-  const removeItem = (id) => updateDraft({ agenda: agenda.filter((a) => a.id !== id) });
+  const removeItem = (id: string) => updateDraft({ agenda: agenda.filter((a) => a.id !== id) });
 
   const handleBack = () => navigate('/create-event/tickets');
   const handleContinue = () => navigate('/create-event/review');
 
   return (
-    <main className="flex-grow max-w-container-max mx-auto px-margin pt-[120px] pb-xxl w-full">
+    <main className="flex-grow max-w-container-max mx-auto px-margin pt-lg md:pt-xl pb-xxl w-full">
       <Stepper />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-xxl">
         <div className="lg:col-span-7">
           <header className="mb-xl">
-            <h1 className="font-headline-lg text-headline-lg text-on-surface mb-xs">Event Agenda</h1>
+            <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface mb-xs">Event Agenda</h1>
             <p className="font-body-md text-body-md text-on-surface-variant">Define the timeline for your event. Clear schedules help attendees plan their experience.</p>
           </header>
-          <div className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant shadow-sm space-y-lg">
+          <div className="bg-surface p-lg rounded-xl border border-outline-variant shadow-sm space-y-lg">
             <div className="space-y-sm">
               <label className="block font-label-md text-label-md text-on-surface-variant">Agenda Item Title</label>
               <input value={item.title} onChange={(e) => setItem({ ...item, title: e.target.value })} className="w-full h-11 px-md rounded-lg border border-outline focus:ring-2 focus:ring-primary focus:outline-none transition-all" placeholder="e.g. Opening Keynote" type="text" />

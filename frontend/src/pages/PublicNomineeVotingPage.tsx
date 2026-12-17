@@ -1,413 +1,330 @@
 import { useState, useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { useEvents } from '../contexts/EventsContext';
-import { getFirestore, doc, getDoc } from 'firebase/firestore';
-import { app } from '../config/firebase';
-import { generateReference } from '../config/api';
+import { createOrder, completeOrder, getVoterId, OrderError, type CreatedOrder } from '../utils/orders';
+import { isVotingClosed } from '../utils/eventDates';
+import { money, nomineeCode } from '../utils/eventFormat';
+import { loadApiFees, useLiveVotes } from '../lib/liveResults';
+import PageSkeleton from '../components/PageSkeleton';
+
+const BUNDLES = [1, 5, 10, 20, 50];
 
 export default function PublicNomineeVotingPage() {
   const { slug, categoryId, nomineeId } = useParams();
-  const { getEvent, castVote } = useEvents();
+  const navigate = useNavigate();
+  const { getEvent, eventsLoaded } = useEvents();
 
   const event = getEvent(slug || '');
-  const category = event?.votingCategories?.find(c => c.id === categoryId);
-  const nominee = category?.nominees.find(n => n.id === nomineeId);
+  const live = useLiveVotes(event?.slug);
+  const loadedCategory = event?.votingCategories?.find((c) => c.id === categoryId);
+  // Live counts (API mode) replace the counts loaded with the event.
+  const category = loadedCategory && live
+    ? { ...loadedCategory, nominees: loadedCategory.nominees.map((n) => ({ ...n, votes: live.get(n.id) ?? n.votes })) }
+    : loadedCategory;
+  const nominee = category?.nominees.find((n) => n.id === nomineeId);
 
-  const [platformSettings, setPlatformSettings] = useState({ deductionFeePercent: 10, baseVotePrice: 0 });
-  const db = getFirestore(app);
-
+  const [feePercent, setFeePercent] = useState(10);
   const [qty, setQty] = useState(1);
+  const [custom, setCustom] = useState(false);
   const [buyerEmail, setBuyerEmail] = useState('');
   const [buyerName, setBuyerName] = useState('');
-  const [buyerPhone, setBuyerPhone] = useState('');
-  const [paymentSuccess, setPaymentSuccess] = useState(false);
-  const [showCheckoutModal, setShowCheckoutModal] = useState(false);
   const [processing, setProcessing] = useState(false);
-  const [selectedMethod, setSelectedMethod] = useState<'card' | 'momo' | ''>('');
+  const [voted, setVoted] = useState<number | null>(null);
 
   useEffect(() => {
-    const loadScript = () => {
-      // @ts-ignore
-      if (window.PaystackPop) return;
-      if (document.getElementById('paystack-js')) return;
+    if (!document.getElementById('paystack-js')) {
       const script = document.createElement('script');
       script.id = 'paystack-js';
       script.src = 'https://js.paystack.co/v1/inline.js';
       script.async = true;
       document.body.appendChild(script);
-    };
+    }
+    loadApiFees().then((f) => setFeePercent(f.voteFeePercent)).catch(() => {});
+  }, []);
 
-    const fetchSettings = async () => {
-      try {
-        const docRef = await getDoc(doc(db, 'platformSettings', 'finance'));
-        if (docRef.exists()) {
-          setPlatformSettings({
-            deductionFeePercent: Number(docRef.data().voteFeePercent) || Number(docRef.data().deductionFeePercent) || 10,
-            baseVotePrice: Number(docRef.data().baseVotePrice) || 0,
-          });
-        }
-      } catch (err) {}
-    };
-
-    loadScript();
-    fetchSettings();
-  }, [db]);
+  if (!event && !eventsLoaded) return <PageSkeleton />;
 
   if (!event || !category || !nominee) {
     return (
       <main className="pt-[140px] pb-xxl max-w-container-max mx-auto px-margin text-center min-h-[60vh]">
-        <h1 className="font-headline-lg text-on-surface mb-sm">Nominee Not Found</h1>
-        <Link to={`/event/${slug}/vote`} className="bg-primary text-on-primary px-lg py-md rounded-lg font-bold">Back to Voting</Link>
+        <h1 className="text-[26px] font-bold text-on-surface mb-sm">Nominee not found</h1>
+        <p className="text-on-surface-variant mb-lg">This nominee may have been removed from the category.</p>
+        <Link to={`/event/${slug}/vote`} className="btn-primary inline-flex">Back to voting</Link>
       </main>
     );
   }
 
-  const totalCategoryVotes = category.nominees.reduce((sum, n) => sum + n.votes, 0);
-  const share = totalCategoryVotes > 0 ? Math.round((nominee.votes / totalCategoryVotes) * 100) : 0;
-  
-  const votePrice = event.votePrice || 0;
+  const sorted = [...category.nominees].sort((a, b) => (b.votes || 0) - (a.votes || 0));
+  const rank = sorted.findIndex((n) => n.id === nominee.id) + 1;
+  const totalVotes = category.nominees.reduce((sum, n) => sum + (n.votes || 0), 0);
+  const share = totalVotes > 0 ? Math.round(((nominee.votes || 0) / totalVotes) * 100) : 0;
+  const firstName = nominee.name.split(' ')[0];
+
+  const votePrice = Number(event.votePrice) || 0;
+  // Votes are always paid on the API; an unpriced event just isn't open yet.
+  const notPriced = votePrice <= 0;
   const subtotal = votePrice * qty;
   const isAbsorbed = event.feeBearer === 'organizer';
-  const rawServiceFee = Math.round(subtotal * (platformSettings.deductionFeePercent / 100) * 100) / 100;
-  const serviceFee = isAbsorbed ? 0 : rawServiceFee;
+  const serviceFee = isAbsorbed ? 0 : Math.round(subtotal * (feePercent / 100) * 100) / 100;
   const total = subtotal + serviceFee;
+  const votingClosed = isVotingClosed(event);
+  const emailValid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(buyerEmail.trim());
+  const canVote = !votingClosed && !notPriced && !processing && qty >= 1 && emailValid;
 
-  const processPayment = () => {
-    if (!buyerEmail) {
-      alert("Email is required to process payment.");
-      return;
+  const shareNominee = async () => {
+    const url = window.location.href;
+    const text = `Vote for ${nominee.name} — ${category.name} at ${event.title}`;
+    if (navigator.share) {
+      try { await navigator.share({ title: text, text, url }); return; } catch { /* dismissed */ }
     }
-    setShowCheckoutModal(true);
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success('Voting link copied');
+    } catch {
+      toast.error('Could not copy the link');
+    }
   };
 
-  const confirmPayment = async () => {
-    if (!selectedMethod) {
-      alert('Please select a payment method.');
-      return;
-    }
+  const voteDone = (count: number) => {
+    setVoted(count);
+    window.scrollTo({ top: 0 });
+  };
 
-    const paystack = (window as any).PaystackPop;
-    if (!paystack) {
-      alert('Paystack is not available. Please try again later.');
-      return;
-    }
-
+  const handleVote = async () => {
+    if (!canVote) return;
     setProcessing(true);
-    const reference = generateReference('vote');
+
+    let order: CreatedOrder;
+    try {
+      order = await createOrder({
+        type: 'vote',
+        eventId: event.id,
+        categoryId: category.id,
+        nomineeId: nominee.id,
+        qty,
+        voterId: getVoterId(),
+        buyerName,
+        buyerEmail: buyerEmail.trim() || undefined,
+      });
+    } catch (err) {
+      toast.error(err instanceof OrderError ? err.message : 'Your vote could not be recorded. Please try again.');
+      setProcessing(false);
+      return;
+    }
+
+    // Free voting: the server has already counted it.
+    if (order.status === 'paid') {
+      voteDone(qty);
+      setProcessing(false);
+      return;
+    }
+
+    const paystack = (window as unknown as { PaystackPop?: { setup: (o: object) => { openIframe: () => void } } }).PaystackPop;
+    if (!paystack) {
+      toast.error('Payment is still loading — try again in a moment.');
+      setProcessing(false);
+      return;
+    }
+
     const handler = paystack.setup({
       key: import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || 'pk_test_xxxxx',
-      email: buyerEmail,
-      amount: Math.round(total * 100),
+      email: order.email || buyerEmail.trim(),
+      amount: Math.round(order.total * 100),
       currency: 'GHS',
-      channels: ['card', 'bank', 'ussd', 'qr', 'mobile_money', 'bank_transfer'],
-      ref: reference,
-      metadata: {
-        event_id: event.id,
-        event_title: event.title,
-        category_id: category.id,
-        category_name: category.name,
-        nominee_id: nominee.id,
-        nominee_name: nominee.name,
-        selected_method: selectedMethod,
-      },
-      callback() {
-        (async () => {
-          try {
-            const success = await castVote(event.id, category.id, nominee.id, qty);
-            if (!success) throw new Error('Unable to record vote after payment.');
-            setProcessing(false);
-            setShowCheckoutModal(false);
-            setPaymentSuccess(true);
-          } catch (err) {
-            console.error('Vote recording failed:', err);
-            alert('Payment was successful, but recording your vote failed. Please contact support.');
-            setProcessing(false);
-            setShowCheckoutModal(false);
-          }
-        })();
+      channels: ['card', 'mobile_money', 'bank', 'ussd', 'qr', 'bank_transfer'],
+      ref: order.reference,
+      metadata: { order_reference: order.reference, type: 'vote', event_id: event.id, nominee_name: nominee.name },
+      callback(response: { reference: string }) {
+        completeOrder(response.reference)
+          .then(() => voteDone(qty))
+          .catch((err) => {
+            const flagged = err instanceof OrderError && err.status === 409;
+            navigate('/payment-failed', {
+              state: {
+                charged: true,
+                processing: !flagged,
+                message: flagged ? err.message : undefined,
+                reference: response.reference,
+                retryUrl: window.location.pathname,
+                eventSlug: event.slug,
+              },
+            });
+          })
+          .finally(() => setProcessing(false));
       },
       onClose() {
         setProcessing(false);
-        setShowCheckoutModal(false);
       },
     });
-
     handler.openIframe();
   };
 
   return (
-    <main className="min-h-screen bg-background pt-[120px] pb-xxl px-margin">
-      <div className="max-w-[1024px] mx-auto">
-        <Link to={`/event/${event.slug}/vote`} className="inline-flex items-center gap-xs text-primary font-label-md hover:underline mb-xl">
-          <span className="material-symbols-outlined text-[18px]">arrow_back</span> Back to all nominees
+    <main className="pt-[96px] pb-xxl px-margin">
+      <div className="max-w-[1040px] mx-auto">
+        <Link to={`/event/${event.slug}/vote`} className="inline-flex items-center gap-1 text-[14px] font-medium text-on-surface-variant hover:text-on-surface mb-lg">
+          <span className="material-symbols-outlined !text-[18px]">arrow_back</span> All nominees
         </Link>
 
-        {paymentSuccess ? (
-          <div className="bg-surface-container-lowest border border-outline-variant p-xxl rounded-3xl shadow-xl text-center">
-            <div className="w-24 h-24 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto mb-lg">
-              <span className="material-symbols-outlined text-[48px] text-emerald-500">task_alt</span>
+        {voted !== null && (
+          <div className="mb-xl rounded-2xl border border-emerald-500/30 bg-emerald-500/8 p-lg flex flex-col sm:flex-row sm:items-center gap-md">
+            <span className="w-12 h-12 rounded-full bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined" style={{ fontVariationSettings: '"FILL" 1' }}>check_circle</span>
+            </span>
+            <div className="flex-1">
+              <p className="font-bold text-on-surface">{voted} {voted === 1 ? 'vote' : 'votes'} counted for {nominee.name}!</p>
+              <p className="text-[14px] text-on-surface-variant">Thanks for your support. Share the link to rally more votes.</p>
             </div>
-            <h1 className="font-display text-[40px] text-on-surface mb-sm">Vote Recorded!</h1>
-            <p className="text-secondary font-body-lg mb-xl max-w-md mx-auto">
-              Thank you for supporting <strong>{nominee.name}</strong>! Your vote has been successfully cast.
-            </p>
-            <Link to={`/event/${event.slug}/vote`} className="bg-primary text-on-primary px-xl py-md rounded-full font-bold shadow-md hover:shadow-lg transition-all">
-              Return to Voting Page
-            </Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-xxl items-start">
-            
-            {/* Left Side: Nominee Info */}
-            <div className="bg-surface-container-lowest border border-outline-variant rounded-3xl p-xl shadow-sm">
-              <div className="w-48 h-48 rounded-full mx-auto overflow-hidden bg-surface-container-high border-4 border-surface shadow-md mb-lg flex items-center justify-center">
-                {nominee.imageUrl ? (
-                  <img src={nominee.imageUrl} alt={nominee.name} className="w-full h-full object-cover" />
-                ) : (
-                  <span className="material-symbols-outlined text-[64px] text-secondary">person</span>
-                )}
-              </div>
-              
-              <div className="text-center">
-                <h1 className="font-display text-[32px] text-on-surface mb-xs">{nominee.name}</h1>
-                <p className="text-primary font-label-md uppercase tracking-wider mb-lg">{category.name}</p>
-                <div className="bg-surface-container text-secondary text-sm font-bold uppercase px-md py-xs rounded inline-block mb-lg">
-                  VOTING CODE: <span className="text-primary text-lg">{nominee.id.slice(0, 4).toUpperCase()}</span>
-                </div>
-                {nominee.description && (
-                  <p className="text-secondary font-body-md mb-xl leading-relaxed text-left">
-                    {nominee.description}
-                  </p>
-                )}
-
-                <div className="bg-surface-variant p-lg rounded-2xl text-left">
-                  <div className="flex justify-between text-label-md mb-sm">
-                    <span className="text-on-surface font-bold">{nominee.votes.toLocaleString()} Total Votes</span>
-                    <span className="text-primary">{share}% of category</span>
-                  </div>
-                  <div className="w-full bg-outline-variant h-3 rounded-full overflow-hidden">
-                    <div className="bg-primary h-3 rounded-full transition-all duration-1000" style={{ width: `${share}%` }}></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Side: Voting/Checkout Form */}
-            <div className="bg-surface-container-lowest border border-outline-variant rounded-3xl p-xl shadow-lg sticky top-[120px]">
-              <div className="flex items-center gap-sm mb-lg border-b border-outline-variant pb-md">
-                <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
-                  <span className="material-symbols-outlined text-[24px] text-primary">how_to_vote</span>
-                </div>
-                <div>
-                  <h2 className="font-headline-sm font-bold text-on-surface">Cast Your Vote</h2>
-                  <p className="text-secondary text-sm">GH₵ {votePrice} per vote</p>
-                </div>
-              </div>
-
-              <div className="space-y-xl">
-                  {/* Quantity Selector */}
-                  <div>
-                    <label className="block font-label-md text-secondary mb-sm">Number of Votes</label>
-                    <div className="flex items-center border-2 border-outline-variant rounded-xl overflow-hidden w-full max-w-[200px]">
-                      <button type="button" onClick={() => setQty(Math.max(1, qty - 1))} className="flex-1 py-sm bg-surface hover:bg-surface-variant transition-colors text-xl font-bold">-</button>
-                      <input type="number" min="1" value={qty} onChange={(e) => setQty(Math.max(1, parseInt(e.target.value) || 1))} className="w-20 text-center py-sm text-lg font-bold bg-transparent outline-none border-x-2 border-outline-variant" />
-                      <button type="button" onClick={() => setQty(qty + 1)} className="flex-1 py-sm bg-surface hover:bg-surface-variant transition-colors text-xl font-bold">+</button>
-                    </div>
-                  </div>
-
-                  {/* Email Input */}
-                      <div className="space-y-md">
-                        <div>
-                          <label className="block font-label-sm text-secondary mb-xs">Email Address *</label>
-                          <input type="email" value={buyerEmail} onChange={e => setBuyerEmail(e.target.value)} required placeholder="you@example.com" className="w-full bg-surface border border-outline-variant rounded-lg px-md py-md text-base focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all" />
-                        </div>
-                        <div className="grid grid-cols-2 gap-md">
-                          <div>
-                            <label className="block font-label-sm text-secondary mb-xs">Full Name (Optional)</label>
-                            <input type="text" value={buyerName} onChange={e => setBuyerName(e.target.value)} placeholder="John Doe" className="w-full bg-surface border border-outline-variant rounded-lg px-md py-md text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all" />
-                          </div>
-                          <div>
-                            <label className="block font-label-sm text-secondary mb-xs">Phone (Optional)</label>
-                            <input type="tel" value={buyerPhone} onChange={e => setBuyerPhone(e.target.value)} placeholder="055 000 0000" className="w-full bg-surface border border-outline-variant rounded-lg px-md py-md text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all" />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Calculation Box */}
-                      <div className="bg-surface-variant rounded-2xl p-lg border border-outline-variant">
-                        <h4 className="font-label-sm text-secondary mb-md uppercase tracking-wider">Order Summary</h4>
-                        <div className="space-y-sm mb-md">
-                          <div className="flex justify-between text-on-surface">
-                            <span>{qty} Vote{qty > 1 ? 's' : ''} × GH₵ {votePrice.toFixed(2)}</span>
-                            <span className="font-medium">GH₵ {subtotal.toFixed(2)}</span>
-                          </div>
-                          <div className="flex justify-between text-secondary text-sm">
-                            <span>Processing Fee ({platformSettings.deductionFeePercent}%)</span>
-                            <span className={isAbsorbed ? "text-emerald-600 font-bold" : ""}>
-                              {isAbsorbed ? 'GH₵ 0.00 (Covered by Organizer)' : `GH₵ ${serviceFee.toFixed(2)}`}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="flex justify-between items-end border-t border-outline pt-md">
-                          <span className="font-bold text-on-surface text-lg">Total Amount</span>
-                          <span className="font-display text-[28px] text-primary leading-none">GH₵ {total.toFixed(2)}</span>
-                        </div>
-                      </div>
-
-                  <button 
-                    onClick={processPayment} 
-                    className="w-full bg-primary text-on-primary py-lg rounded-xl font-bold text-lg shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all flex items-center justify-center gap-sm"
-                  >
-                    <span className="material-symbols-outlined text-[24px]">lock</span>
-                    Pay Securely with Paystack
-                  </button>
-                    <p className="text-center text-xs text-secondary mt-sm flex items-center justify-center gap-xs">
-                      <span className="material-symbols-outlined text-[14px]">verified_user</span> Payments are securely processed.
-                    </p>
-                </div>
-              </div>
-            
+            <button onClick={shareNominee} className="btn-primary shrink-0">
+              <span className="material-symbols-outlined !text-[18px]">ios_share</span> Share
+            </button>
           </div>
         )}
-      </div>
-      {/* Paystack Checkout Modal Template */}
-      {showCheckoutModal && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 backdrop-blur-sm p-margin">
-          <div className="bg-white dark:bg-[#1a1a2e] w-full max-w-[420px] rounded-2xl shadow-2xl overflow-hidden">
-            {/* Paystack-style Header */}
-            <div className="bg-[#0A1F44] p-lg flex items-center justify-between">
-              <div className="flex items-center gap-sm">
-                <div className="w-10 h-10 bg-[#00C3F7]/20 rounded-full flex items-center justify-center">
-                  <span className="material-symbols-outlined text-[#00C3F7] text-[20px]">lock</span>
-                </div>
-                <div>
-                  <p className="text-white/60 text-xs">Pay</p>
-                  <p className="text-white font-bold text-lg">GH₵ {total.toFixed(2)}</p>
+
+        <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_400px] gap-xl lg:gap-xxl items-start">
+          {/* Nominee profile */}
+          <section>
+            <div className="flex flex-col sm:flex-row gap-lg items-center sm:items-start text-center sm:text-left">
+              <div className="w-36 h-36 rounded-3xl overflow-hidden bg-primary/10 text-primary flex items-center justify-center shrink-0 text-[48px] font-bold">
+                {nominee.imageUrl ? <img src={nominee.imageUrl} alt={nominee.name} className="w-full h-full object-cover" /> : nominee.name.charAt(0)}
+              </div>
+              <div className="min-w-0">
+                <p className="text-[14px] font-semibold text-primary">{category.name}</p>
+                <h1 className="text-[24px] sm:text-[30px] font-bold text-on-surface leading-tight">{nominee.name}</h1>
+                <p className="text-[14px] text-on-surface-variant mt-1">{event.title}</p>
+                <div className="flex flex-wrap gap-2 mt-md justify-center sm:justify-start">
+                  <span className="text-[13px] font-semibold px-2.5 py-1 rounded-lg bg-surface-container text-on-surface">
+                    Code <span className="font-mono text-primary">{nomineeCode(nominee)}</span>
+                  </span>
+                  <button onClick={shareNominee} className="text-[13px] font-semibold px-2.5 py-1 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low inline-flex items-center gap-1">
+                    <span className="material-symbols-outlined !text-[16px]">ios_share</span> Share
+                  </button>
+                  {nominee.socialLink && /^https:\/\//i.test(nominee.socialLink) && (
+                    <a href={nominee.socialLink} target="_blank" rel="noopener noreferrer nofollow" className="text-[13px] font-semibold px-2.5 py-1 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low inline-flex items-center gap-1">
+                      <span className="material-symbols-outlined !text-[16px]">link</span> Follow {firstName}
+                    </a>
+                  )}
                 </div>
               </div>
-              <button onClick={() => setShowCheckoutModal(false)} className="text-white/50 hover:text-white">
-                <span className="material-symbols-outlined">close</span>
-              </button>
             </div>
 
-            <div className="p-lg space-y-lg">
-              {/* Email display */}
-              <div className="bg-gray-50 dark:bg-white/5 rounded-lg p-md">
-                <p className="text-xs text-gray-500 dark:text-gray-400 mb-xs">Email</p>
-                <p className="text-sm font-medium text-gray-800 dark:text-gray-200">{buyerEmail}</p>
-              </div>
-
-              {/* Payment Methods */}
-              <div>
-                <p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-md">Select Payment Method</p>
-                <div className="space-y-sm">
-                  <button
-                    onClick={() => setSelectedMethod('card')}
-                    className={`w-full flex items-center gap-md p-md rounded-xl border-2 transition-all ${
-                      selectedMethod === 'card'
-                        ? 'border-[#00C3F7] bg-[#00C3F7]/5'
-                        : 'border-gray-200 dark:border-white/10 hover:border-gray-300 dark:hover:border-white/20'
-                    }`}
-                  >
-                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                      selectedMethod === 'card' ? 'bg-[#00C3F7]/10' : 'bg-gray-100 dark:bg-white/5'
-                    }`}>
-                      <span className="material-symbols-outlined text-[20px]" style={{ color: selectedMethod === 'card' ? '#00C3F7' : '#888' }}>credit_card</span>
-                    </div>
-                    <div className="text-left">
-                      <p className="font-medium text-sm text-gray-800 dark:text-gray-200">Card Payment</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Visa, Mastercard, Verve</p>
-                    </div>
-                    {selectedMethod === 'card' && (
-                      <span className="material-symbols-outlined text-[#00C3F7] ml-auto">check_circle</span>
-                    )}
-                  </button>
-
-                  <button
-                    onClick={() => setSelectedMethod('momo')}
-                    className={`w-full flex items-center gap-md p-md rounded-xl border-2 transition-all ${
-                      selectedMethod === 'momo'
-                        ? 'border-[#FFCB05] bg-[#FFCB05]/5'
-                        : 'border-gray-200 dark:border-white/10 hover:border-gray-300 dark:hover:border-white/20'
-                    }`}
-                  >
-                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                      selectedMethod === 'momo' ? 'bg-[#FFCB05]/10' : 'bg-gray-100 dark:bg-white/5'
-                    }`}>
-                      <span className="material-symbols-outlined text-[20px]" style={{ color: selectedMethod === 'momo' ? '#FFCB05' : '#888' }}>smartphone</span>
-                    </div>
-                    <div className="text-left">
-                      <p className="font-medium text-sm text-gray-800 dark:text-gray-200">Mobile Money</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">MTN MoMo, Vodafone Cash, AirtelTigo</p>
-                    </div>
-                    {selectedMethod === 'momo' && (
-                      <span className="material-symbols-outlined text-[#FFCB05] ml-auto">check_circle</span>
-                    )}
-                  </button>
+            <div className="mt-xl grid grid-cols-3 gap-sm">
+              {[
+                ['Rank', rank > 0 ? `#${rank}` : '—', `of ${sorted.length}`],
+                ['Votes', (nominee.votes || 0).toLocaleString(), 'so far'],
+                ['Share', `${share}%`, 'of category'],
+              ].map(([labelText, value, sub]) => (
+                <div key={labelText} className="rounded-2xl border border-outline-variant p-md text-center">
+                  <p className="text-[12px] font-medium text-on-surface-variant">{labelText}</p>
+                  <p className="text-[24px] font-bold text-on-surface leading-tight">{value}</p>
+                  <p className="text-[12px] text-on-surface-variant">{sub}</p>
                 </div>
+              ))}
+            </div>
+
+            {nominee.description && (
+              <div className="mt-xl">
+                <h2 className="text-[18px] font-bold text-on-surface mb-sm">About {firstName}</h2>
+                <p className="text-on-surface-variant leading-[1.7] whitespace-pre-line">{nominee.description}</p>
               </div>
+            )}
+          </section>
 
-              {/* Card Details (shown when card is selected) */}
-              {selectedMethod === 'card' && (
-                <div className="space-y-md">
-                  <div>
-                    <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-xs">Card Number</label>
-                    <input type="text" placeholder="0000 0000 0000 0000" maxLength={19} className="w-full bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg px-md py-sm text-sm font-mono" />
-                  </div>
-                  <div className="grid grid-cols-2 gap-md">
-                    <div>
-                      <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-xs">Expiry</label>
-                      <input type="text" placeholder="MM / YY" maxLength={7} className="w-full bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg px-md py-sm text-sm font-mono" />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-xs">CVV</label>
-                      <input type="text" placeholder="123" maxLength={4} className="w-full bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg px-md py-sm text-sm font-mono" />
-                    </div>
-                  </div>
-                </div>
-              )}
+          {/* Vote box */}
+          <aside className="md:sticky md:top-24 bg-surface rounded-2xl border border-outline-variant shadow-lg overflow-hidden">
+            <div className="px-lg pt-lg pb-md border-b border-outline-variant">
+              <h2 className="text-[18px] font-bold text-on-surface">Vote for {firstName}</h2>
+              <p className="text-[14px] text-on-surface-variant">{notPriced ? 'Voting opens soon.' : `${money(votePrice)} per vote`}</p>
+            </div>
 
-              {/* MoMo Details (shown when momo is selected) */}
-              {selectedMethod === 'momo' && (
+            {notPriced && !votingClosed ? (
+              <div className="p-lg text-center">
+                <span className="material-symbols-outlined text-on-surface-variant">schedule</span>
+                <p className="font-semibold text-on-surface mt-1">Voting isn't open yet</p>
+                <p className="text-[14px] text-on-surface-variant">The organizer hasn't set a vote price. Check back soon.</p>
+              </div>
+            ) : votingClosed ? (
+              <div className="p-lg text-center">
+                <span className="material-symbols-outlined text-on-surface-variant">lock</span>
+                <p className="font-semibold text-on-surface mt-1">Voting has closed</p>
+                <p className="text-[14px] text-on-surface-variant">Final results are shown on the voting page.</p>
+              </div>
+            ) : (
+              <div className="p-lg space-y-lg">
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-xs">Mobile Money Number</label>
-                  <input type="tel" placeholder="024 000 0000" className="w-full bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg px-md py-sm text-sm" />
+                  <p className="text-[14px] font-medium text-on-surface mb-2">How many votes?</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {BUNDLES.map((b) => (
+                      <button
+                        key={b}
+                        type="button"
+                        onClick={() => { setQty(b); setCustom(false); }}
+                        className={`h-11 rounded-xl border text-[15px] font-semibold ${!custom && qty === b ? 'border-primary bg-primary/8 text-primary ring-2 ring-primary/15' : 'border-outline-variant text-on-surface hover:border-outline'}`}
+                      >
+                        {b}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setCustom(true)}
+                      className={`h-11 rounded-xl border text-[15px] font-semibold ${custom ? 'border-primary bg-primary/8 text-primary ring-2 ring-primary/15' : 'border-outline-variant text-on-surface hover:border-outline'}`}
+                    >
+                      Custom
+                    </button>
+                  </div>
+                  {custom && (
+                    <input
+                      type="number"
+                      min={1}
+                      max={10000}
+                      autoFocus
+                      value={qty}
+                      onChange={(e) => setQty(Math.min(10000, Math.max(1, parseInt(e.target.value) || 1)))}
+                      className="w-full h-11 mt-2"
+                      aria-label="Number of votes"
+                    />
+                  )}
                 </div>
-              )}
 
-              {/* Pay Button */}
-              <button
-                onClick={confirmPayment}
-                disabled={!selectedMethod || processing}
-                className={`w-full py-md rounded-xl font-bold text-base transition-all flex items-center justify-center gap-sm ${
-                  !selectedMethod || processing
-                    ? 'bg-gray-300 dark:bg-white/10 text-gray-500 dark:text-gray-400 cursor-not-allowed'
-                    : 'bg-[#0A1F44] text-white hover:bg-[#0d2a5c] shadow-lg hover:shadow-xl'
-                }`}
-              >
-                {processing ? (
-                  <>
-                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                    Processing...
-                  </>
-                ) : (
-                  <>
-                    <span className="material-symbols-outlined text-[20px]">lock</span>
-                    Pay GH₵ {total.toFixed(2)}
-                  </>
+                {(
+                  <div className="space-y-md">
+                    <div>
+                      <label className="block text-[14px] font-medium text-on-surface mb-1.5" htmlFor="voter-email">Email for your receipt</label>
+                      <input id="voter-email" type="email" inputMode="email" autoComplete="email" value={buyerEmail} onChange={(e) => setBuyerEmail(e.target.value)} placeholder="you@example.com" className={`w-full h-11 ${buyerEmail && !emailValid ? '!border-error' : ''}`} />
+                      {buyerEmail && !emailValid && <p className="text-[13px] text-error mt-1">Enter a valid email address.</p>}
+                    </div>
+                    <div>
+                      <label className="block text-[14px] font-medium text-on-surface mb-1.5" htmlFor="voter-name">Your name <span className="text-on-surface-variant font-normal">(optional)</span></label>
+                      <input id="voter-name" type="text" autoComplete="name" value={buyerName} onChange={(e) => setBuyerName(e.target.value)} placeholder="Kwame Mensah" className="w-full h-11" />
+                    </div>
+
+                    <dl className="space-y-2 text-[14px] pt-md border-t border-outline-variant">
+                      <div className="flex justify-between"><dt className="text-on-surface-variant">{qty} × {money(votePrice)}</dt><dd className="text-on-surface tabular-nums">{money(subtotal)}</dd></div>
+                      <div className="flex justify-between"><dt className="text-on-surface-variant">Service fee</dt><dd className={`tabular-nums ${isAbsorbed ? 'text-emerald-600' : 'text-on-surface'}`}>{isAbsorbed ? 'Covered by organizer' : money(serviceFee)}</dd></div>
+                      <div className="flex justify-between items-baseline pt-md border-t border-outline-variant">
+                        <dt className="font-semibold text-on-surface">Total</dt>
+                        <dd className="text-[22px] font-bold text-on-surface tabular-nums">{money(total)}</dd>
+                      </div>
+                    </dl>
+                  </div>
                 )}
-              </button>
 
-              {/* Footer */}
-              <div className="flex items-center justify-center gap-xs pt-sm border-t border-gray-100 dark:border-white/5">
-                <span className="material-symbols-outlined text-[14px] text-gray-400">verified_user</span>
-                <p className="text-[11px] text-gray-400">Secured by <strong>Paystack</strong></p>
+                <button onClick={handleVote} disabled={!canVote} className="btn-primary w-full !min-h-12 text-[16px]">
+                  {processing ? 'Processing…' : `Pay ${money(total)}`}
+                </button>
+
+                {(
+                  <p className="text-[12px] text-on-surface-variant text-center flex items-center justify-center gap-1">
+                    <span className="material-symbols-outlined !text-[14px]">lock</span>
+                    Paid securely via Paystack · MoMo &amp; cards
+                  </p>
+                )}
               </div>
-            </div>
-          </div>
+            )}
+          </aside>
         </div>
-      )}
-
+      </div>
     </main>
   );
 }

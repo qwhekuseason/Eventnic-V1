@@ -3,27 +3,32 @@ import { Link } from 'react-router-dom';
 
 export default function PricingEventnic() {
   return (
-    <div className="min-h-screen bg-background pt-[120px] pb-xxl">
-      <div className="max-w-container-max mx-auto px-margin">
+    <div className="min-h-screen bg-background pb-xxl">
+      <section className="hero-section relative overflow-hidden pt-[140px] pb-[80px] mb-xxl">
+        <div className="max-w-container-max mx-auto px-margin">
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center max-w-3xl mx-auto mb-xxl"
+          className="text-center max-w-3xl mx-auto"
         >
-          <span className="inline-block py-1 px-4 rounded-full bg-primary/10 text-primary text-sm font-bold uppercase tracking-wider mb-sm">
+          <span className="inline-block py-1 px-4 rounded-full bg-white/10 text-gold border border-white/15 text-sm font-bold uppercase tracking-wider mb-sm">
             Fair & Transparent
           </span>
-          <h1 className="font-display text-[44px] md:text-[60px] leading-[1.1] text-on-surface tracking-tight mb-md">
+          <h1 className="font-display text-[34px] md:text-[46px] leading-[1.1] text-on-surface tracking-tight mb-md">
             Simple, Transparent Pricing
           </h1>
           <p className="font-body-lg text-[18px] text-secondary">
             Free events are always 100% free. For paid events and live voting, pay only when you make sales with <span className="text-primary font-bold">Instant Withdrawals</span>. Organizers can also choose whether to absorb the fee or pass it to attendees.
           </p>
         </motion.div>
+        </div>
+      </section>
+      <div className="max-w-container-max mx-auto px-margin">
+
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-xl max-w-6xl mx-auto">
           {/* Free Events */}
-          <div className="bg-surface border border-outline-variant rounded-[32px] p-xl flex flex-col h-full card-hover">
+          <div className="bg-surface border border-outline-variant rounded-3xl p-xl flex flex-col h-full card-hover">
             <div className="w-12 h-12 rounded-2xl bg-surface-container flex items-center justify-center text-primary mb-md">
               <span className="material-symbols-outlined text-[28px]">redeem</span>
             </div>
@@ -44,7 +49,7 @@ export default function PricingEventnic() {
           </div>
 
           {/* Ticket Sales */}
-          <div className="bg-surface border-2 border-primary rounded-[32px] p-xl flex flex-col h-full relative shadow-xl card-hover">
+          <div className="bg-surface border-2 border-primary rounded-3xl p-xl flex flex-col h-full relative shadow-xl card-hover">
             <div className="absolute top-0 right-8 -translate-y-1/2 bg-primary text-on-primary text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full shadow-md">
               Most Popular
             </div>
@@ -71,7 +76,7 @@ export default function PricingEventnic() {
           </div>
 
           {/* Voting & Awards */}
-          <div className="bg-surface border border-outline-variant rounded-[32px] p-xl flex flex-col h-full card-hover">
+          <div className="bg-surface border border-outline-variant rounded-3xl p-xl flex flex-col h-full card-hover">
             <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-600 mb-md">
               <span className="material-symbols-outlined text-[28px]">how_to_vote</span>
             </div>

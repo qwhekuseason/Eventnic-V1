@@ -1,8 +1,31 @@
-import { useState, useEffect } from 'react';
-import { getFirestore, doc, getDoc, updateDoc } from 'firebase/firestore';
-import { app } from '../config/firebase';
+import { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import toast from 'react-hot-toast';
 import { useEvents } from '../contexts/EventsContext';
+import { confirmAction } from '../utils/confirmAction';
+import { errorMessage } from '../lib/api';
+import type { EventRecord } from '../contexts/EventsContext';
+
+/** The team is the union of co-organizers across the organizer's own events. */
+function teamFromEvents(myEvents: EventRecord[]): SubAdmin[] {
+  const byEmail = new Map<string, SubAdmin & { eventIds: string[] }>();
+  for (const ev of myEvents) {
+    for (const c of ev.coAdmins ?? []) {
+      const key = c.email.toLowerCase();
+      const found = byEmail.get(key);
+      if (found) {
+        found.eventIds.push(ev.id);
+        found.addedAt = Math.min(found.addedAt, c.addedAt);
+      } else {
+        byEmail.set(key, { id: key, name: c.name || c.email.split('@')[0], email: key, role: c.role as SubAdmin['role'], addedAt: c.addedAt, eventIds: [ev.id] });
+      }
+    }
+  }
+  return [...byEmail.values()].map(({ eventIds, ...a }) => ({
+    ...a,
+    assignedEventId: eventIds.length === myEvents.length && myEvents.length > 1 ? 'all' : eventIds[0],
+  }));
+}
 
 export interface SubAdmin {
   id: string;
@@ -38,9 +61,7 @@ const ROLE_INFO: Record<string, { label: string; desc: string; badgeColor: strin
 
 export default function OrganizerTeamManager() {
   const { user } = useAuth();
-  const { events } = useEvents();
-  const [subAdmins, setSubAdmins] = useState<SubAdmin[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const { events, eventsLoaded, updateEvent } = useEvents();
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<string>('');
@@ -51,124 +72,69 @@ export default function OrganizerTeamManager() {
   const [adminRole, setAdminRole] = useState<'co_organizer' | 'scanner' | 'finance' | 'door_staff'>('co_organizer');
   const [assignedEventId, setAssignedEventId] = useState('all');
 
-  const db = getFirestore(app);
-  const myEvents = events.filter(e => e.organizerEmail?.toLowerCase() === user?.email?.toLowerCase());
-
-  useEffect(() => {
-    let cancelled = false;
-    async function loadTeam() {
-      if (!user) return;
-      try {
-        const userRef = doc(db, 'users', user.id);
-        const userSnap = await getDoc(userRef);
-        if (userSnap.exists()) {
-          const data = userSnap.data();
-          if (!cancelled) {
-            setSubAdmins(data.subAdmins || []);
-          }
-        }
-      } catch (err) {
-        console.error('Failed to load sub-admins:', err);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-    loadTeam();
-    return () => { cancelled = true; };
-  }, [user, db]);
+  const myEvents = events.filter((e) => (e as EventRecord & { organizerId?: string }).organizerId === user?.id);
+  const team = teamFromEvents(myEvents);
+  const loading = !eventsLoaded;
 
   const handleAddSubAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!adminEmail.trim()) {
-      alert('Email is required');
+      toast.error('Email is required');
       return;
     }
 
     setSaving(true);
     setFeedback('');
-
+    const email = adminEmail.trim().toLowerCase();
+    const targets = myEvents.filter((ev) => assignedEventId === 'all' || assignedEventId === ev.id);
     try {
-      const newAdmin: SubAdmin = {
-        id: 'admin_' + Math.random().toString(36).substring(2, 9),
-        name: adminName.trim() || adminEmail.split('@')[0],
-        email: adminEmail.trim().toLowerCase(),
-        role: adminRole,
-        assignedEventId,
-        addedAt: Date.now(),
-      };
-
-      const updated = [...subAdmins, newAdmin];
-
-      // Update Organizer's profile document
-      const userRef = doc(db, 'users', user!.id);
-      await updateDoc(userRef, { subAdmins: updated });
-
-      // Sync to Firestore events for this organizer so that rules & context pick up coAdmins immediately
-      for (const ev of myEvents) {
-        if (assignedEventId === 'all' || assignedEventId === ev.id) {
-          try {
-            const evRef = doc(db, 'events', ev.id);
-            const currentCoAdmins = ev.coAdmins || [];
-            if (!currentCoAdmins.some(a => a.email.toLowerCase() === newAdmin.email)) {
-              await updateDoc(evRef, {
-                coAdmins: [...currentCoAdmins, { id: newAdmin.id, email: newAdmin.email, name: newAdmin.name, role: newAdmin.role, addedAt: newAdmin.addedAt }]
-              });
-            }
-          } catch (evErr) {
-            console.warn('Failed to sync sub-admin to event:', evErr);
-          }
-        }
+      if (targets.length === 0) throw new Error('Create an event first, then add people to it.');
+      for (const ev of targets) {
+        if ((ev.coAdmins ?? []).some((a) => a.email.toLowerCase() === email)) continue;
+        await updateEvent(ev.id, {
+          coAdmins: [...(ev.coAdmins ?? []), { id: '', email, name: adminName.trim() || undefined, role: adminRole, addedAt: Date.now() }],
+        });
       }
-
-      setSubAdmins(updated);
       setAdminName('');
       setAdminEmail('');
       setAdminRole('co_organizer');
       setShowAddModal(false);
-      setFeedback('Sub-admin added successfully!');
+      setFeedback('Team member added. They get access when they sign in with that email.');
       setTimeout(() => setFeedback(''), 4000);
-    } catch (err: any) {
-      console.error('Error adding sub-admin:', err);
-      alert(err.message || 'Failed to add sub-admin');
+    } catch (err) {
+      toast.error(errorMessage(err, 'Failed to add team member'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleRemove = async (adminId: string) => {
-    if (!confirm('Are you sure you want to remove this sub-admin?')) return;
+    const adminToRemove = team.find(a => a.id === adminId);
+    if (!adminToRemove) return;
+    if (!(await confirmAction({
+      title: `Remove ${adminToRemove.name || adminToRemove.email}?`,
+      description: 'They lose access to your events immediately. You can add them again later.',
+      confirmLabel: 'Remove',
+      destructive: true,
+    }))) return;
     try {
-      const adminToRemove = subAdmins.find(a => a.id === adminId);
-      const updated = subAdmins.filter(a => a.id !== adminId);
-      const userRef = doc(db, 'users', user!.id);
-      await updateDoc(userRef, { subAdmins: updated });
-
-      // Clean up from events
-      if (adminToRemove) {
-        for (const ev of myEvents) {
-          try {
-            const evRef = doc(db, 'events', ev.id);
-            const currentCoAdmins = ev.coAdmins || [];
-            const filtered = currentCoAdmins.filter(a => a.email.toLowerCase() !== adminToRemove.email.toLowerCase());
-            await updateDoc(evRef, { coAdmins: filtered });
-          } catch (e) {}
-        }
+      for (const ev of myEvents) {
+        const current = ev.coAdmins ?? [];
+        if (!current.some((a) => a.email.toLowerCase() === adminToRemove.email)) continue;
+        await updateEvent(ev.id, { coAdmins: current.filter((a) => a.email.toLowerCase() !== adminToRemove.email) });
       }
-
-      setSubAdmins(updated);
     } catch (err) {
-      console.error('Error removing sub-admin:', err);
-      alert('Failed to remove sub-admin');
+      toast.error(errorMessage(err, 'Failed to remove team member'));
     }
   };
 
   return (
-    <div className="bg-surface rounded-3xl border border-outline-variant shadow-sm overflow-hidden p-xl">
+    <div className="bg-surface rounded-2xl border border-outline-variant shadow-sm overflow-hidden p-xl">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-md mb-xl pb-lg border-b border-outline-variant">
         <div>
           <div className="flex items-center gap-xs">
             <span className="material-symbols-outlined text-primary text-[24px]">manage_accounts</span>
-            <h2 className="font-display text-[24px] text-on-surface">Team &amp; Sub-Admins</h2>
+            <h2 className="text-[18px] font-bold text-on-surface">Team &amp; Sub-Admins</h2>
           </div>
           <p className="text-secondary font-body-sm mt-0.5">
             Add smaller admins under your account to help scan tickets, manage events, or view financial reports.
@@ -194,13 +160,13 @@ export default function OrganizerTeamManager() {
 
       {loading ? (
         <div className="text-center py-xl text-secondary text-sm">Loading team...</div>
-      ) : subAdmins.length === 0 ? (
-        <div className="text-center py-xl bg-surface-container-lowest border border-dashed border-outline-variant rounded-2xl p-lg">
+      ) : team.length === 0 ? (
+        <div className="text-center py-xl bg-surface border border-dashed border-outline-variant rounded-2xl p-lg">
           <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center text-primary mx-auto mb-sm">
             <span className="material-symbols-outlined text-[28px]">group_add</span>
           </div>
           <h3 className="font-bold text-on-surface text-base mb-xs">No Sub-Admins Added Yet</h3>
-          <p className="text-secondary text-sm max-w-md mx-auto mb-md">
+          <p className="text-secondary text-sm max-w-[28rem] mx-auto mb-md">
             Assign team members like ticket scanners at the entrance, assistant co-organizers, or finance managers under you.
           </p>
           <button
@@ -213,13 +179,13 @@ export default function OrganizerTeamManager() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-md">
-          {subAdmins.map((admin) => {
+          {team.map((admin) => {
             const roleMeta = ROLE_INFO[admin.role] || ROLE_INFO.co_organizer;
             const assignedEv = events.find(e => e.id === admin.assignedEventId);
             return (
               <div
                 key={admin.id}
-                className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-lg flex flex-col justify-between hover:border-primary/40 transition-colors shadow-sm"
+                className="bg-surface border border-outline-variant rounded-2xl p-lg flex flex-col justify-between hover:border-primary/40 transition-colors shadow-sm"
               >
                 <div>
                   <div className="flex items-start justify-between gap-sm mb-sm">
@@ -265,11 +231,11 @@ export default function OrganizerTeamManager() {
       {/* Add Sub-Admin Modal */}
       {showAddModal && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-margin">
-          <div className="bg-surface rounded-3xl border border-outline-variant shadow-2xl max-w-lg w-full p-xl relative">
+          <div className="bg-surface rounded-2xl border border-outline-variant shadow-2xl max-w-[32rem] w-full p-xl relative">
             <div className="flex justify-between items-center mb-lg pb-sm border-b border-outline-variant">
               <div className="flex items-center gap-sm">
                 <span className="material-symbols-outlined text-primary text-[24px]">person_add</span>
-                <h3 className="font-display text-[22px] text-on-surface">Add Sub-Admin</h3>
+                <h3 className="text-[18px] font-bold text-on-surface">Add Sub-Admin</h3>
               </div>
               <button
                 type="button"
@@ -289,7 +255,7 @@ export default function OrganizerTeamManager() {
                   placeholder="e.g. Kwame Mensah"
                   value={adminName}
                   onChange={(e) => setAdminName(e.target.value)}
-                  className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-md text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  className="w-full bg-surface border border-outline-variant rounded-xl p-md text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               </div>
 
@@ -301,7 +267,7 @@ export default function OrganizerTeamManager() {
                   placeholder="admin@example.com"
                   value={adminEmail}
                   onChange={(e) => setAdminEmail(e.target.value)}
-                  className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-md text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  className="w-full bg-surface border border-outline-variant rounded-xl p-md text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               </div>
 
@@ -310,7 +276,7 @@ export default function OrganizerTeamManager() {
                 <select
                   value={adminRole}
                   onChange={(e) => setAdminRole(e.target.value as any)}
-                  className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-md text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  className="w-full bg-surface border border-outline-variant rounded-xl p-md text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                 >
                   <option value="co_organizer">Co-Organizer (Full event edit &amp; broadcasts)</option>
                   <option value="scanner">Check-In Scanner (Door QR verification)</option>
@@ -325,7 +291,7 @@ export default function OrganizerTeamManager() {
                 <select
                   value={assignedEventId}
                   onChange={(e) => setAssignedEventId(e.target.value)}
-                  className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-md text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  className="w-full bg-surface border border-outline-variant rounded-xl p-md text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                 >
                   <option value="all">All My Events</option>
                   {myEvents.map((e) => (

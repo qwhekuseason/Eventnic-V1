@@ -1,13 +1,11 @@
-// @ts-nocheck
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getFirestore, doc, updateDoc } from 'firebase/firestore';
-import { app } from '../config/firebase';
 import { useAuth } from '../contexts/AuthContext';
+import { errorMessage } from '../lib/api';
+import { siteApi } from '../lib/platformApi';
 
 export default function AccountSettingsEventnic() {
   const { user, login } = useAuth();
-  const db = getFirestore(app);
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [companyName, setCompanyName] = useState(user?.companyName || '');
@@ -25,11 +23,23 @@ export default function AccountSettingsEventnic() {
     setGhanaCardNumber(user.ghanaCardNumber || '');
   }, [user]);
 
+  // Business details live in the profile, not the session.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    siteApi.profile().then((p) => {
+      setCompanyName(p.organizer.companyName || '');
+      setRegistrationNumber(p.organizer.registrationNumber || '');
+      setGhanaCardNumber(p.organizer.ghanaCardNumber || '');
+    }).catch(() => undefined);
+  }, [userId]);
+  const showBusiness = user?.role === 'ORGANIZER';
+
   if (!user) {
     return (
       <main className="max-w-container-max mx-auto px-margin py-xxl">
-        <div className="rounded-3xl border border-outline-variant bg-surface p-12 text-center">
-          <h1 className="font-display text-headline-lg mb-sm">Not signed in</h1>
+        <div className="rounded-2xl border border-outline-variant bg-surface p-12 text-center">
+          <h1 className="text-[24px] font-bold mb-sm">Not signed in</h1>
           <p className="text-secondary">Please sign in to view and update your account settings.</p>
           <Link to="/login" className="mt-md inline-flex rounded-full bg-primary px-lg py-sm text-white font-bold">Sign in</Link>
         </div>
@@ -37,34 +47,21 @@ export default function AccountSettingsEventnic() {
     );
   }
 
-  const handleSave = async (event) => {
+  const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
     setSaving(true);
     setMessage('');
 
     try {
-      const userRef = doc(db, 'users', user.id);
-      await updateDoc(userRef, {
+      const saved = await siteApi.saveProfile({
         name: name.trim(),
-        phone: phone.trim() || null,
-        companyName: companyName.trim() || null,
-        registrationNumber: registrationNumber.trim() || null,
-        ghanaCardNumber: ghanaCardNumber.trim() || null,
+        ...(user.role === 'ORGANIZER' ? { organizer: { companyName: companyName.trim(), registrationNumber: registrationNumber.trim(), ghanaCardNumber: ghanaCardNumber.trim() } } : {}),
       });
-
-      const updatedUser = {
-        ...user,
-        name: name.trim(),
-        phone: phone.trim() || undefined,
-        companyName: companyName.trim() || undefined,
-        registrationNumber: registrationNumber.trim() || undefined,
-        ghanaCardNumber: ghanaCardNumber.trim() || undefined,
-      };
-      login(updatedUser);
-      setMessage('Account information saved successfully.');
-    } catch (error) {
-      console.error('Failed to save account settings:', error);
-      setMessage('Unable to save account settings. Please try again.');
+      login({ ...user, name: saved.name });
+      setGhanaCardNumber(saved.organizer.ghanaCardNumber || '');
+      setMessage('Saved.');
+    } catch (err) {
+      setMessage(errorMessage(err, 'Unable to save your details. Please try again.'));
     } finally {
       setSaving(false);
     }
@@ -73,13 +70,13 @@ export default function AccountSettingsEventnic() {
   return (
     <main className="max-w-container-max mx-auto px-margin py-xxl">
       <div className="mb-xxl">
-        <h1 className="font-headline-lg text-headline-lg text-on-surface mb-sm">Account Settings</h1>
+        <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface mb-sm">Account Settings</h1>
         <p className="font-body-md text-body-md text-secondary">Update your profile details and review your account metadata.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl">
         <aside className="lg:col-span-3 space-y-lg">
-          <div className="bg-surface-container-lowest rounded-3xl border border-outline-variant p-xl shadow-sm">
+          <div className="bg-surface rounded-2xl border border-outline-variant p-xl shadow-sm">
             <p className="font-label-sm text-on-surface-variant uppercase tracking-[0.2em] mb-sm">Quick links</p>
             <div className="space-y-sm">
               <Link to="/settings/account" className="block rounded-2xl px-md py-sm bg-primary/10 text-primary font-medium">Account</Link>
@@ -87,7 +84,7 @@ export default function AccountSettingsEventnic() {
             </div>
           </div>
 
-          <div className="bg-surface-container-lowest rounded-3xl border border-outline-variant p-xl shadow-sm">
+          <div className="bg-surface rounded-2xl border border-outline-variant p-xl shadow-sm">
             <h2 className="font-headline-sm text-headline-sm mb-sm">Need help?</h2>
             <p className="font-body-sm text-secondary">Visit the help center for FAQs about account security, billing, and verification.</p>
             <Link to="/help" className="mt-md inline-flex items-center gap-xs text-primary font-semibold">Open Help Center</Link>
@@ -95,7 +92,7 @@ export default function AccountSettingsEventnic() {
         </aside>
 
         <section className="lg:col-span-9 space-y-xxl">
-          <div className="bg-surface-container-lowest rounded-3xl p-xl border border-outline-variant shadow-sm">
+          <div className="bg-surface rounded-2xl p-xl border border-outline-variant shadow-sm">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md mb-lg">
               <div>
                 <h2 className="font-headline-sm text-headline-sm">Profile Information</h2>
@@ -105,7 +102,7 @@ export default function AccountSettingsEventnic() {
             </div>
 
             <form className="grid grid-cols-1 md:grid-cols-2 gap-lg" onSubmit={handleSave}>
-              <div className="rounded-3xl bg-surface p-lg border border-outline-variant space-y-md">
+              <div className="rounded-2xl bg-surface p-lg border border-outline-variant space-y-md">
                 <label className="font-label-md text-label-md text-on-surface">Full Name</label>
                 <input
                   type="text"
@@ -117,7 +114,7 @@ export default function AccountSettingsEventnic() {
                 />
               </div>
 
-              <div className="rounded-3xl bg-surface p-lg border border-outline-variant space-y-md">
+              <div className="rounded-2xl bg-surface p-lg border border-outline-variant space-y-md">
                 <label className="font-label-md text-label-md text-on-surface">Email Address</label>
                 <input
                   type="email"
@@ -127,18 +124,21 @@ export default function AccountSettingsEventnic() {
                 />
               </div>
 
-              <div className="rounded-3xl bg-surface p-lg border border-outline-variant space-y-md md:col-span-2">
+              <div className="rounded-2xl bg-surface p-lg border border-outline-variant space-y-md md:col-span-2">
                 <label className="font-label-md text-label-md text-on-surface">Phone Number</label>
                 <input
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full border border-outline-variant p-md rounded-lg focus:ring-2 focus:ring-primary focus:outline-none"
-                  placeholder="+233 24 000 0000"
+                  disabled
+                  className="w-full border border-outline-variant p-md rounded-lg focus:ring-2 focus:ring-primary focus:outline-none disabled:bg-surface-container-high disabled:text-on-surface-variant"
+                  placeholder="Not added"
                 />
+                <p className="text-xs text-secondary">Your phone number is used to sign in, so it can't be changed here.</p>
               </div>
 
-              <div className="rounded-3xl bg-surface p-lg border border-outline-variant space-y-md">
+              {showBusiness && <>
+              <div className="rounded-2xl bg-surface p-lg border border-outline-variant space-y-md">
                 <label className="font-label-md text-label-md text-on-surface">Company Name</label>
                 <input
                   type="text"
@@ -149,7 +149,7 @@ export default function AccountSettingsEventnic() {
                 />
               </div>
 
-              <div className="rounded-3xl bg-surface p-lg border border-outline-variant space-y-md">
+              <div className="rounded-2xl bg-surface p-lg border border-outline-variant space-y-md">
                 <label className="font-label-md text-label-md text-on-surface">Registration Number</label>
                 <input
                   type="text"
@@ -160,16 +160,17 @@ export default function AccountSettingsEventnic() {
                 />
               </div>
 
-              <div className="rounded-3xl bg-surface p-lg border border-outline-variant space-y-md md:col-span-2">
+              <div className="rounded-2xl bg-surface p-lg border border-outline-variant space-y-md md:col-span-2">
                 <label className="font-label-md text-label-md text-on-surface">Ghana Card Number</label>
                 <input
                   type="text"
                   value={ghanaCardNumber}
                   onChange={(e) => setGhanaCardNumber(e.target.value)}
                   className="w-full border border-outline-variant p-md rounded-lg focus:ring-2 focus:ring-primary focus:outline-none"
-                  placeholder="Ghana card or national ID"
+                  placeholder="GHA-123456789-0"
                 />
               </div>
+              </>}
 
               <div className="md:col-span-2 flex flex-col sm:flex-row items-center justify-between gap-md pt-md border-t border-outline-variant">
                 <div>

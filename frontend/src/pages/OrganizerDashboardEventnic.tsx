@@ -1,295 +1,179 @@
-// @ts-nocheck
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { useEvents, eventSold, eventCapacity, eventSoldPct } from '../contexts/EventsContext';
-import { useNominations } from '../contexts/NominationsContext';
-import { motion } from 'framer-motion';
+import { useEvents, eventSold, eventCapacity, eventSoldPct, type EventRecord } from '../contexts/EventsContext';
 import EventDetailsModal from '../components/EventDetailsModal';
 import DailyRevenueTracker from '../components/DailyRevenueTracker';
 import OrganizerTeamManager from '../components/OrganizerTeamManager';
+import { PageHeader, StatCard } from '../components/DashboardShell';
+import { EventCover } from '../components/EventCard';
+import { isEventPast } from '../utils/eventDates';
+import { formatEventDate, money } from '../utils/eventFormat';
 
-const money = (n: number) => 'GH₵ ' + (n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-function StatusBadge({ event }) {
-  if (event.status === 'pending') return <span className="px-sm py-xs rounded-full bg-amber-100 text-amber-600 dark:text-amber-400 font-label-sm text-label-sm border border-amber-500/30 flex items-center gap-1 w-fit"><span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Pending</span>;
-  if (event.status === 'draft') return <span className="px-sm py-xs rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm border border-outline-variant flex items-center gap-1 w-fit"><span className="w-2 h-2 rounded-full bg-outline"></span> Draft</span>;
-  if (event.status === 'rejected') return <span className="px-sm py-xs rounded-full bg-red-100 text-on-error-container font-label-sm text-label-sm border border-error/30 flex items-center gap-1 w-fit"><span className="w-2 h-2 rounded-full bg-red-500"></span> Rejected</span>;
-  const pct = eventSoldPct(event);
-  if (pct >= 90) return <span className="px-sm py-xs rounded-full bg-red-100 text-on-error-container font-label-sm text-label-sm border border-error/30 flex items-center gap-1 w-fit"><span className="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span> Selling Fast</span>;
-  return <span className="px-sm py-xs rounded-full bg-emerald-100 text-emerald-700 font-label-sm text-label-sm border border-emerald-200 flex items-center gap-1 w-fit"><span className="w-2 h-2 rounded-full bg-emerald-500"></span> On Sale</span>;
+function StatusBadge({ event }: { event: EventRecord }) {
+  const base = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[12px] font-semibold whitespace-nowrap';
+  if (event.status === 'pending') return <span className={`${base} bg-amber-500/12 text-amber-700 dark:text-amber-400`}>In review</span>;
+  if (event.status === 'draft') return <span className={`${base} bg-surface-container text-on-surface-variant`}>Draft</span>;
+  if (event.status === 'rejected') return <span className={`${base} bg-error-container text-on-error-container`}>Rejected</span>;
+  if (isEventPast(event)) return <span className={`${base} bg-surface-container text-on-surface-variant`}>Ended</span>;
+  if (eventSoldPct(event) >= 90) return <span className={`${base} bg-error-container text-on-error-container`}>Almost sold out</span>;
+  return <span className={`${base} bg-emerald-500/12 text-emerald-700 dark:text-emerald-400`}><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />Live</span>;
 }
 
 export default function OrganizerDashboardEventnic() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [selectedEvent, setSelectedEvent] = useState<EventRecord | null>(null);
   const { getEventsByOrganizer, organizerTotals } = useEvents();
 
-  const { nominations } = useNominations();
   const email = user?.email || '';
   const events = getEventsByOrganizer(email);
   const totals = organizerTotals(email);
   const isPending = user?.verificationStatus === 'PENDING';
   const isSuspended = user?.status === 'suspended';
-  const totalPendingNominations = events.reduce((acc, e) => acc + nominations.filter(n => n.eventId === e.id && n.status === 'pending').length, 0);
+  const firstName = (user?.name || 'there').split(' ')[0];
 
   return (
-    <main className="min-h-screen bg-background pt-[100px] pb-xxl">
-      {/* Welcome Banner */}
-      <div className="max-w-container-max mx-auto px-margin mb-xl">
-        {isSuspended && (
-          <div className="mb-lg p-md bg-error-container border border-error/30 rounded-xl flex items-start gap-md">
-            <span className="material-symbols-outlined text-error mt-1">block</span>
-            <div>
-              <h3 className="font-display text-lg text-red-900">Account Suspended</h3>
-              <p className="text-red-800 font-body-sm mt-1">Your account has been suspended. Contact support or platform administration to restore access.</p>
-            </div>
+    <main className="max-w-[1200px] mx-auto px-margin pt-lg md:pt-xl pb-xxl">
+      {isSuspended && (
+        <div className="mb-lg p-md rounded-xl border border-error/30 bg-error-container flex gap-md">
+          <span className="material-symbols-outlined text-error">block</span>
+          <div>
+            <p className="font-semibold text-on-error-container">Your account is suspended</p>
+            <p className="text-[14px] text-on-error-container/90">Contact support to restore access.</p>
           </div>
-        )}
-        {isPending && !isSuspended && (
-          <div className="mb-lg p-md bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-start gap-md">
-            <span className="material-symbols-outlined text-amber-600 mt-1">pending_actions</span>
-            <div>
-              <h3 className="font-display text-lg text-amber-900">Verification Pending</h3>
-              <p className="text-amber-800 font-body-sm mt-1">Your organizer account is currently pending administrative review. You will not be able to create or publish events until you are verified. This usually takes 24-48 hours.</p>
-            </div>
+        </div>
+      )}
+      {isPending && !isSuspended && (
+        <div className="mb-lg p-md rounded-xl border border-amber-500/30 bg-amber-500/10 flex gap-md">
+          <span className="material-symbols-outlined text-amber-600">pending_actions</span>
+          <div>
+            <p className="font-semibold text-on-surface">Your account is being verified</p>
+            <p className="text-[14px] text-on-surface-variant">You can create events once an admin has approved your details. This usually takes under 24 hours.</p>
           </div>
-        )}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="bg-gradient-premium rounded-3xl p-xl shadow-lg relative overflow-hidden text-white">
-          <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-lg">
-            <div>
-              <h1 className="font-display text-[28px] md:text-[40px] leading-tight mb-xs">Welcome back, {user?.name || 'Organizer'}!</h1>
-              <p className="font-body-lg text-white/80 max-w-2xl">Manage your events, track real-time sales, and connect with your attendees all in one place.</p>
-            </div>
-            <div className="flex flex-wrap gap-sm">
-              <Link to="/organizer/nominations" className="flex items-center justify-center gap-xs bg-white/10 hover:bg-white/20 border border-white/20 text-white px-md h-[48px] rounded-xl font-bold transition-colors backdrop-blur-md relative">
-                <span className="material-symbols-outlined text-[20px]">person_add</span> Nominations
-                {totalPendingNominations > 0 && <span className="absolute -top-1 -right-1 bg-error text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">{totalPendingNominations}</span>}
-              </Link>
-              <Link to="/organizer/scanner" className="flex items-center justify-center gap-xs bg-white/10 hover:bg-white/20 border border-white/20 text-white px-md h-[48px] rounded-xl font-bold transition-colors backdrop-blur-md">
-                <span className="material-symbols-outlined text-[20px]">qr_code_scanner</span> Scanner
-              </Link>
-              <Link to="/organizer/broadcasts" className="flex items-center justify-center gap-xs bg-white/10 hover:bg-white/20 border border-white/20 text-white px-md h-[48px] rounded-xl font-bold transition-colors backdrop-blur-md">
-                <span className="material-symbols-outlined text-[20px]">campaign</span> Broadcast
-              </Link>
-              <a href="#revenue-tracker" className="flex items-center justify-center gap-xs bg-white/10 hover:bg-white/20 border border-white/20 text-white px-md h-[48px] rounded-xl font-bold transition-colors backdrop-blur-md">
-                <span className="material-symbols-outlined text-[20px]">trending_up</span> Revenue Tracker
-              </a>
-              <a href="#sub-admins" className="flex items-center justify-center gap-xs bg-white/10 hover:bg-white/20 border border-white/20 text-white px-md h-[48px] rounded-xl font-bold transition-colors backdrop-blur-md">
-                <span className="material-symbols-outlined text-[20px]">group_add</span> Sub-Admins
-              </a>
-              <Link to="/organizer/transactions" className="flex items-center justify-center gap-xs bg-white/10 hover:bg-white/20 border border-white/20 text-white px-md h-[48px] rounded-xl font-bold transition-colors backdrop-blur-md">
-                <span className="material-symbols-outlined text-[20px]">receipt_long</span> Transactions
-              </Link>
-              <button onClick={() => navigate('/settings/payout')} className="flex items-center justify-center gap-xs bg-white/10 hover:bg-white/20 border border-white/20 text-white px-md h-[48px] rounded-xl font-bold transition-all hover:shadow-md backdrop-blur-md">
-                <span className="material-symbols-outlined text-[20px]">account_balance_wallet</span> Payout Settings
-              </button>
-              <button onClick={() => navigate('/create-event/basic-info')} disabled={isPending || isSuspended} className="flex items-center justify-center gap-xs bg-surface text-primary hover:bg-surface-container-lowest px-lg h-[48px] rounded-xl font-bold shadow-md hover:shadow-lg transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
-                <span className="material-symbols-outlined text-[20px]">add</span> Create Event
-              </button>
-            </div>
-          </div>
-        </motion.div>
-      </div>
+        </div>
+      )}
 
-      <div className="max-w-container-max mx-auto px-margin">
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-lg mb-xxl">
-          {/* Total Revenue with Ticket vs Votes Breakdown */}
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }} className="bg-surface border border-outline-variant p-lg rounded-3xl shadow-sm hover:shadow-md transition-shadow card-hover group relative overflow-hidden flex flex-col justify-between">
-            <div className="absolute -right-4 -top-4 w-24 h-24 bg-tertiary/10 rounded-full blur-xl group-hover:bg-tertiary/20 transition-colors pointer-events-none"></div>
-            <div>
-              <div className="flex items-center justify-between mb-md relative z-10">
-                <span className="text-secondary font-label-md uppercase tracking-wider text-xs font-bold">Total Revenue</span>
-                <div className="w-12 h-12 rounded-2xl bg-tertiary/10 flex items-center justify-center text-tertiary"><span className="material-symbols-outlined">payments</span></div>
-              </div>
-              <span className="font-display text-[30px] xl:text-[34px] text-on-surface relative z-10 block leading-tight">{money(totals.revenue)}</span>
-            </div>
-            <div className="mt-md pt-md border-t border-outline-variant/60 relative z-10 space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-secondary flex items-center gap-1 font-medium"><span className="material-symbols-outlined text-[14px] text-primary">confirmation_number</span> Tickets:</span>
-                <span className="font-bold text-on-surface">{money(totals.ticketRevenue)}</span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-secondary flex items-center gap-1 font-medium"><span className="material-symbols-outlined text-[14px] text-purple-600">how_to_vote</span> Votes:</span>
-                <span className="font-bold text-purple-600">{money(totals.votingRevenue)}</span>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Total Votes */}
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.2 }} className="bg-surface border border-outline-variant p-lg rounded-3xl shadow-sm hover:shadow-md transition-shadow card-hover group relative overflow-hidden flex flex-col justify-between">
-            <div className="absolute -right-4 -top-4 w-24 h-24 bg-purple-500/10 rounded-full blur-xl group-hover:bg-purple-500/20 transition-colors pointer-events-none"></div>
-            <div>
-              <div className="flex items-center justify-between mb-md relative z-10">
-                <span className="text-secondary font-label-md uppercase tracking-wider text-xs font-bold">Total Votes</span>
-                <div className="w-12 h-12 rounded-2xl bg-purple-500/10 flex items-center justify-center text-purple-600"><span className="material-symbols-outlined">how_to_vote</span></div>
-              </div>
-              <span className="font-display text-[30px] xl:text-[34px] text-on-surface relative z-10 block leading-tight">{(totals.totalVotes || 0).toLocaleString()}</span>
-            </div>
-            <div className="mt-md pt-md border-t border-outline-variant/60 relative z-10 flex items-center justify-between text-xs text-secondary">
-              <span>Paid &amp; public votes</span>
-              <span className="font-bold text-purple-600">{totals.votingRevenue > 0 ? money(totals.votingRevenue) : 'Free / 0.00'}</span>
-            </div>
-          </motion.div>
-
-          {/* Tickets Sold */}
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.3 }} className="bg-surface border border-outline-variant p-lg rounded-3xl shadow-sm hover:shadow-md transition-shadow card-hover group relative overflow-hidden flex flex-col justify-between">
-            <div className="absolute -right-4 -top-4 w-24 h-24 bg-primary/10 rounded-full blur-xl group-hover:bg-primary/20 transition-colors pointer-events-none"></div>
-            <div>
-              <div className="flex items-center justify-between mb-md relative z-10">
-                <span className="text-secondary font-label-md uppercase tracking-wider text-xs font-bold">Tickets Sold</span>
-                <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary"><span className="material-symbols-outlined">confirmation_number</span></div>
-              </div>
-              <span className="font-display text-[30px] xl:text-[34px] text-on-surface relative z-10 block leading-tight">{(totals.ticketsSold || 0).toLocaleString()}</span>
-            </div>
-            <div className="mt-md pt-md border-t border-outline-variant/60 relative z-10 flex items-center justify-between text-xs text-secondary">
-              <span>Across all tiers</span>
-              <span className="font-bold text-primary">{money(totals.ticketRevenue)}</span>
-            </div>
-          </motion.div>
-
-          {/* Active Events */}
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.4 }} className="bg-surface border border-outline-variant p-lg rounded-3xl shadow-sm hover:shadow-md transition-shadow card-hover group relative overflow-hidden flex flex-col justify-between">
-            <div className="absolute -right-4 -top-4 w-24 h-24 bg-emerald-500/10 rounded-full blur-xl group-hover:bg-emerald-500/20 transition-colors pointer-events-none"></div>
-            <div>
-              <div className="flex items-center justify-between mb-md relative z-10">
-                <span className="text-secondary font-label-md uppercase tracking-wider text-xs font-bold">Active Events</span>
-                <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500"><span className="material-symbols-outlined">event_available</span></div>
-              </div>
-              <span className="font-display text-[30px] xl:text-[34px] text-on-surface relative z-10 block leading-tight">{totals.activeEvents}</span>
-            </div>
-            <div className="mt-md pt-md border-t border-outline-variant/60 relative z-10 flex items-center justify-between text-xs text-secondary">
-              <span>Published &amp; on sale</span>
-              <span className="font-bold text-emerald-600">{totals.totalEvents} total</span>
-            </div>
-          </motion.div>
-        </section>
-
-        <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.4 }} className="bg-surface border border-outline-variant rounded-3xl shadow-sm overflow-hidden">
-          <div className="px-lg sm:px-xl py-lg border-b border-outline-variant flex justify-between items-center gap-sm">
-            <h2 className="font-display text-[22px] sm:text-[28px] text-on-surface">Your Events</h2>
-            <button 
-              onClick={() => navigate('/create-event/basic-info')} 
-              disabled={isPending || isSuspended}
-              className="text-primary font-bold font-label-md hover:underline flex items-center gap-xs disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:no-underline"
-            >
-              <span className="material-symbols-outlined text-[18px]">add</span> New
+      <PageHeader
+        title={`Welcome back, ${firstName}`}
+        description="Here's how your events are doing."
+        actions={
+          <>
+            <Link to="/organizer/scanner" className="btn-outline">
+              <span className="material-symbols-outlined !text-[18px]">qr_code_scanner</span> Check-in
+            </Link>
+            <button onClick={() => navigate('/create-event/basic-info')} disabled={isPending || isSuspended} className="btn-primary">
+              <span className="material-symbols-outlined !text-[18px]">add</span> Create event
             </button>
-          </div>
-
-          {events.length === 0 ? (
-            <div className="p-xl md:p-[80px] flex flex-col md:flex-row items-center justify-between gap-xl">
-              <div className="flex flex-col md:flex-row items-center md:items-start text-center md:text-left gap-lg">
-                <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                  <span className="material-symbols-outlined text-[48px]">event</span>
-                </div>
-                <div>
-                  <h3 className="font-display text-[32px] text-on-surface mb-xs">No events yet</h3>
-                  <p className="text-secondary font-body-lg max-w-[512px]">Create your first event to start selling tickets, managing RSVPs, and running voting.</p>
-                </div>
-              </div>
-              <button 
-                onClick={() => navigate('/create-event/basic-info')} 
-                disabled={isPending}
-                className="shrink-0 bg-primary text-white px-xl py-md rounded-full font-bold shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:shadow-lg"
-              >
-                Create Event
-              </button>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="text-left border-b border-outline-variant bg-surface-container-lowest">
-                    <th className="px-xl py-md font-label-md text-secondary uppercase tracking-wider text-xs">Event Details</th>
-                    <th className="px-xl py-md font-label-md text-secondary uppercase tracking-wider text-xs">Date &amp; Time</th>
-                    <th className="px-xl py-md font-label-md text-secondary uppercase tracking-wider text-xs">Sales Progress</th>
-                    <th className="px-xl py-md font-label-md text-secondary uppercase tracking-wider text-xs">Nominations</th>
-                    <th className="px-xl py-md font-label-md text-secondary uppercase tracking-wider text-xs">Status</th>
-                    <th className="px-xl py-md"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-outline-variant">
-                  {events.map((e) => {
-                    const sold = eventSold(e);
-                    const cap = eventCapacity(e);
-                    const pct = eventSoldPct(e);
-                    return (
-                      <tr key={e.id} onClick={() => setSelectedEvent(e)} className="hover:bg-surface-container-lowest cursor-pointer transition-colors group">
-                        <td className="px-xl py-lg">
-                          <div className="flex items-center gap-md">
-                            <div className="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-surface-variant flex items-center justify-center shadow-sm">
-                              {e.coverImage ? <img alt={e.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform" src={e.coverImage} /> : <span className="material-symbols-outlined text-secondary">image</span>}
-                            </div>
-                            <div>
-                              <div className="font-bold text-on-surface group-hover:text-primary transition-colors">{e.title}</div>
-                              <div className="font-body-sm text-secondary flex items-center gap-1 mt-0.5"><span className="material-symbols-outlined text-[14px]">location_on</span> {e.location || 'Location TBD'}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-xl py-lg">
-                          <div className="font-bold text-on-surface">{e.date || 'TBD'}</div>
-                          <div className="font-body-sm text-secondary">{e.time || ''}</div>
-                        </td>
-                        <td className="px-xl py-lg">
-                          <div className="flex flex-col gap-xs w-48">
-                            <div className="flex justify-between font-label-sm">
-                              <span className="text-secondary font-medium">{sold.toLocaleString()} / {cap.toLocaleString()}</span>
-                              <span className={`font-bold ${pct >= 90 ? 'text-error' : 'text-primary'}`}>{pct}%</span>
-                            </div>
-                            <div className="h-2 w-full bg-surface-container-highest rounded-full overflow-hidden">
-                              <div className={`h-full rounded-full ${pct >= 90 ? 'bg-error' : 'bg-primary'}`} style={{ width: `${pct}%` }}></div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-xl py-lg">
-                          {(() => {
-                            const nomCount = nominations.filter(n => n.eventId === e.id && n.status === 'pending').length;
-                            return nomCount > 0 ? (
-                              <span className="bg-error text-white text-xs font-bold px-2.5 py-1 rounded-full">{nomCount} pending</span>
-                            ) : (
-                              <span className="text-secondary text-xs">—</span>
-                            );
-                          })()}
-                        </td>
-                        <td className="px-xl py-lg"><StatusBadge event={e} /></td>
-                        <td className="px-xl py-lg text-right" onClick={(ev) => ev.stopPropagation()}>
-                          <div className="flex items-center justify-end gap-xs">
-                            <button onClick={() => setSelectedEvent(e)} className="bg-surface-container-high text-on-surface hover:bg-surface-container border border-outline-variant px-md py-xs rounded-full font-label-sm font-bold transition-all flex items-center gap-xs">
-                              <span className="material-symbols-outlined text-[16px]">visibility</span> View Details
-                            </button>
-                            <button onClick={() => navigate(`/event-analytics?event=${e.id}`)} className="bg-primary/10 text-primary hover:bg-primary hover:text-white px-md py-xs rounded-full font-label-sm font-bold transition-all flex items-center gap-xs">
-                              <span className="material-symbols-outlined text-[16px]">analytics</span> Analytics
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </motion.section>
-
-        {/* Daily Revenue Tracker Section */}
-        <section id="revenue-tracker" className="mt-xxl scroll-mt-28">
-          <DailyRevenueTracker events={events} organizerEmail={email} />
-        </section>
-
-        {/* Sub-Admins Management Section */}
-        <section id="sub-admins" className="mt-xxl scroll-mt-28">
-          <OrganizerTeamManager />
-        </section>
-      </div>
-
-      <EventDetailsModal
-        event={selectedEvent}
-        isOpen={!!selectedEvent}
-        onClose={() => setSelectedEvent(null)}
+          </>
+        }
       />
+
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-md mb-xl">
+        <StatCard
+          label="Total revenue"
+          icon="payments"
+          value={money(totals.revenue)}
+          hint={<span>Tickets {money(totals.ticketRevenue)} · Votes {money(totals.votingRevenue)}</span>}
+        />
+        <StatCard label="Tickets sold" icon="confirmation_number" tone="sky" value={(totals.ticketsSold || 0).toLocaleString()} hint="Across all ticket types" />
+        <StatCard label="Votes cast" icon="how_to_vote" tone="amber" value={(totals.totalVotes || 0).toLocaleString()} hint={totals.votingRevenue > 0 ? `${money(totals.votingRevenue)} earned` : 'Paid and free votes'} />
+        <StatCard label="Live events" icon="event_available" tone="emerald" value={totals.activeEvents} hint={`${totals.totalEvents} events in total`} />
+      </section>
+
+      <section className="bg-surface rounded-2xl border border-outline-variant overflow-hidden">
+        <div className="px-lg py-md border-b border-outline-variant flex items-center justify-between gap-md">
+          <h2 className="text-[16px] font-bold text-on-surface">Your events</h2>
+          <span className="text-[13px] text-on-surface-variant">{events.length} total</span>
+        </div>
+
+        {events.length === 0 ? (
+          <div className="px-lg py-xxl text-center">
+            <span className="w-12 h-12 rounded-full bg-primary/10 text-primary inline-flex items-center justify-center mb-md">
+              <span className="material-symbols-outlined">event</span>
+            </span>
+            <h3 className="text-[18px] font-bold text-on-surface">Create your first event</h3>
+            <p className="text-on-surface-variant mt-1 mb-lg max-w-[28rem] mx-auto">Sell tickets, collect nominations and run voting — your event page is ready in minutes.</p>
+            <button onClick={() => navigate('/create-event/basic-info')} disabled={isPending || isSuspended} className="btn-primary inline-flex">Create event</button>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead>
+                <tr className="text-[12px] font-semibold uppercase tracking-wide text-on-surface-variant border-b border-outline-variant">
+                  <th className="px-lg py-3 font-semibold">Event</th>
+                  <th className="px-lg py-3 font-semibold">Date</th>
+                  <th className="px-lg py-3 font-semibold">Sales</th>
+                  <th className="px-lg py-3 font-semibold">Status</th>
+                  <th className="px-lg py-3" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-outline-variant">
+                {events.map((e) => {
+                  const sold = eventSold(e);
+                  const cap = eventCapacity(e);
+                  const pct = eventSoldPct(e);
+                  return (
+                    <tr key={e.id} onClick={() => setSelectedEvent(e)} className="hover:bg-surface-container-low cursor-pointer">
+                      <td className="px-lg py-3">
+                        <div className="flex items-center gap-3 min-w-[240px]">
+                          <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-surface-container">
+                            <EventCover event={e} />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-semibold text-on-surface truncate">{e.title}</p>
+                            <p className="text-[13px] text-on-surface-variant truncate">
+                              {e.location || 'Venue TBA'}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-lg py-3 text-[14px] text-on-surface whitespace-nowrap">{formatEventDate(e.date, e.time)}</td>
+                      <td className="px-lg py-3">
+                        {cap > 0 ? (
+                          <div className="w-40">
+                            <div className="flex justify-between text-[12px] mb-1">
+                              <span className="text-on-surface-variant tabular-nums">{sold.toLocaleString()} / {cap.toLocaleString()}</span>
+                              <span className="font-semibold text-on-surface tabular-nums">{pct}%</span>
+                            </div>
+                            <div className="h-1.5 rounded-full bg-surface-container overflow-hidden">
+                              <div className={`h-full rounded-full ${pct >= 90 ? 'bg-error' : 'bg-primary'}`} style={{ width: `${pct}%` }} />
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-[13px] text-on-surface-variant">No tickets</span>
+                        )}
+                      </td>
+                      <td className="px-lg py-3"><StatusBadge event={e} /></td>
+                      <td className="px-lg py-3 text-right" onClick={(ev) => ev.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1">
+                          <Link to={`/event-analytics?event=${e.id}`} className="h-8 px-3 rounded-lg text-[13px] font-semibold text-primary hover:bg-primary/8 inline-flex items-center">Analytics</Link>
+                          <Link to={`/event/${e.slug}/edit`} className="h-8 w-8 rounded-lg text-on-surface-variant hover:bg-surface-container inline-flex items-center justify-center" aria-label="Edit event" title="Edit">
+                            <span className="material-symbols-outlined !text-[18px]">edit</span>
+                          </Link>
+                          <Link to={`/event/${e.slug}`} className="h-8 w-8 rounded-lg text-on-surface-variant hover:bg-surface-container inline-flex items-center justify-center" aria-label="View public page" title="View public page">
+                            <span className="material-symbols-outlined !text-[18px]">open_in_new</span>
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section id="revenue-tracker" className="mt-xl scroll-mt-28">
+        <DailyRevenueTracker events={events} organizerEmail={email} />
+      </section>
+
+      <section id="sub-admins" className="mt-xl scroll-mt-28">
+        <OrganizerTeamManager />
+      </section>
+
+      <EventDetailsModal event={selectedEvent} isOpen={!!selectedEvent} onClose={() => setSelectedEvent(null)} />
     </main>
   );
 }

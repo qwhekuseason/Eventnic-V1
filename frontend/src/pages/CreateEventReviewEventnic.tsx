@@ -1,7 +1,8 @@
-// @ts-nocheck
 import { useState } from 'react';
+import { ApiError } from '../lib/api';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import toast from 'react-hot-toast';
 import { useEvents } from '../contexts/EventsContext';
 
 export default function CreateEventReviewEventnic() {
@@ -15,27 +16,35 @@ export default function CreateEventReviewEventnic() {
 
   const handlePublish = async () => {
     if (!draft.title.trim()) {
-      alert('Your event needs a title. Go back to Basic Info to add one.');
+      toast.error('Your event needs a title. Go back to Basic Info to add one.');
       return;
     }
     if (draft.votingEnabled && !draft.votingEndDate) {
-      alert('Please add a voting end date before submitting this event.');
+      toast.error('Please add a voting end date before submitting this event.');
+      return;
+    }
+    if (draft.votingEnabled && !(Number(draft.votePrice) > 0)) {
+      toast.error('Set a price per vote in Basic Info. Votes on Eventnic are always paid.');
+      return;
+    }
+    if (draft.ussdCode && !/^[A-Z0-9]{3,8}$/.test(draft.ussdCode)) {
+      toast.error('The USSD event code needs 3 to 8 letters or digits.');
       return;
     }
     if (!agreed) {
-      alert('Please confirm the information is accurate before publishing.');
+      toast.error('Please confirm the information is accurate before publishing.');
       return;
     }
 
     try {
       setIsPublishing(true);
-      await createEvent(draft, 'pending', user?.email || 'unknown', user?.name || 'Organizer', user?.votePrice || 0);
+      await createEvent(draft, 'pending', user?.email || 'unknown', user?.name || 'Organizer', Number(draft.votePrice) || user?.votePrice || 0);
       resetDraft();
-      alert('Event submitted! It will go live once an admin approves it.');
+      toast.success('Event submitted! It will go live once an admin approves it.');
       navigate('/dashboard');
     } catch (error) {
       console.error('Failed to submit event:', error);
-      alert('Unable to submit event. Please try again or check your network.');
+      toast.error(error instanceof ApiError ? error.message : 'Unable to submit event. Please try again or check your network.');
     } finally {
       setIsPublishing(false);
     }
@@ -44,7 +53,7 @@ export default function CreateEventReviewEventnic() {
   const steps = ['Basic Info', 'Tickets', 'Schedule', 'Review'];
 
   return (
-    <main className="flex-grow pt-[120px] pb-xxl bg-background min-h-screen">
+    <main className="flex-grow pt-lg md:pt-xl pb-xxl">
       <section className="max-w-4xl mx-auto px-margin">
         <div className="flex items-center justify-between mb-xxl relative">
           <div className="absolute top-1/2 left-0 w-full h-[2px] bg-outline-variant -translate-y-1/2 z-0"></div>
@@ -60,13 +69,13 @@ export default function CreateEventReviewEventnic() {
         </div>
 
         <div className="mb-xl">
-          <h1 className="font-headline-lg text-headline-lg text-on-surface mb-sm">Review Your Event</h1>
+          <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface mb-sm">Review Your Event</h1>
           <p className="font-body-md text-body-md text-on-surface-variant">Check all details before submitting. Your event goes live once an admin approves it.</p>
         </div>
 
         <div className="space-y-lg mb-xxl">
           {/* Basic info */}
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg">
+          <div className="bg-surface border border-outline-variant rounded-xl p-lg">
             <div className="flex justify-between items-start mb-md">
               <h2 className="font-headline-sm text-headline-sm flex items-center gap-sm"><span className="material-symbols-outlined text-primary">info</span> Basic Info</h2>
               <button onClick={() => navigate('/create-event/basic-info')} className="text-primary hover:bg-primary-fixed px-md py-sm rounded-lg transition-all flex items-center gap-xs font-label-md"><span className="material-symbols-outlined !text-[18px]">edit</span> Edit</button>
@@ -119,7 +128,7 @@ export default function CreateEventReviewEventnic() {
           </div>
 
           {/* Tickets */}
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg">
+          <div className="bg-surface border border-outline-variant rounded-xl p-lg">
             <div className="flex justify-between items-start mb-md">
               <h2 className="font-headline-sm text-headline-sm flex items-center gap-sm"><span className="material-symbols-outlined text-primary">confirmation_number</span> Ticket Tiers</h2>
               <button onClick={() => navigate('/create-event/tickets')} className="text-primary hover:bg-primary-fixed px-md py-sm rounded-lg transition-all flex items-center gap-xs font-label-md"><span className="material-symbols-outlined !text-[18px]">edit</span> Edit</button>
@@ -168,13 +177,16 @@ export default function CreateEventReviewEventnic() {
 
           {/* Voting */}
           {draft.votingEnabled && draft.votingCategories.length > 0 && (
-            <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg">
+            <div className="bg-surface border border-outline-variant rounded-xl p-lg">
               <div className="flex justify-between items-start mb-md">
                 <h2 className="font-headline-sm text-headline-sm flex items-center gap-sm"><span className="material-symbols-outlined text-primary">how_to_vote</span> Community Voting</h2>
                 <button onClick={() => navigate('/create-event/basic-info')} className="text-primary hover:bg-primary-fixed px-md py-sm rounded-lg transition-all flex items-center gap-xs font-label-md"><span className="material-symbols-outlined !text-[18px]">edit</span> Edit</button>
               </div>
               <div className="space-y-sm">
-                <div className="text-body-sm text-secondary mb-md">Voting ends on: {draft.votingEndDate || 'Not set'}</div>
+                <div className="text-body-sm text-secondary mb-md">
+                  Voting ends on: {draft.votingEndDate || 'Not set'} · {Number(draft.votePrice) > 0 ? `GH₵ ${Number(draft.votePrice).toFixed(2)} per vote` : 'No vote price yet'}
+                  {draft.ussdCode ? ` · USSD code ${draft.ussdCode}` : ''}
+                </div>
                 {draft.votingCategories.map((c) => (
                   <div key={c.id} className="border-l-4 border-primary pl-md py-xs">
                     <h3 className="font-label-md text-primary">{c.name || 'Untitled category'}</h3>
@@ -198,7 +210,7 @@ export default function CreateEventReviewEventnic() {
           )}
 
           {/* Schedule */}
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg">
+          <div className="bg-surface border border-outline-variant rounded-xl p-lg">
             <div className="flex justify-between items-start mb-md">
               <h2 className="font-headline-sm text-headline-sm flex items-center gap-sm"><span className="material-symbols-outlined text-primary">calendar_month</span> Event Schedule</h2>
               <button onClick={() => navigate('/create-event/schedule')} className="text-primary hover:bg-primary-fixed px-md py-sm rounded-lg transition-all flex items-center gap-xs font-label-md"><span className="material-symbols-outlined !text-[18px]">edit</span> Edit</button>

@@ -1,85 +1,75 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { getFirestore, collection, query, where, getDocs, doc, getDoc } from 'firebase/firestore';
 import { QRCodeSVG } from 'qrcode.react';
-import { app } from '../config/firebase';
+import { api, errorMessage as apiErrorMessage } from '../lib/api';
 import { useEvents } from '../contexts/EventsContext';
 import { createGoogleCalendarUrl, downloadICSFile } from '../utils/calendar';
 
+interface ApiTicket {
+  code: string;
+  tierName: string;
+  attendeeName: string;
+  checkedIn: boolean;
+  event: { id: string; slug: string; title: string; date: string; time: string; location: string; coverImage: string };
+}
+
+/** Postgres tickets in the shape this page already renders (the code doubles as the id). */
+const fromApiTicket = (t: ApiTicket) => ({
+  id: t.code,
+  eventId: t.event.id,
+  tierName: t.tierName,
+  attendeeName: t.attendeeName,
+  status: t.checkedIn ? 'checked_in' : 'valid',
+  event: t.event,
+});
+
 export default function TicketLookupEventnic() {
-  const [lookupValue, setLookupValue] = useState('');
-  const [status, setStatus] = useState<'idle' | 'loading' | 'results' | 'not_found'>('idle');
+  const [searchParams] = useSearchParams();
+  // Emailed ticket links open this page as /ticket-lookup?id=<ticketId>
+  const [lookupValue, setLookupValue] = useState(() => searchParams.get('id') || '');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'results' | 'not_found' | 'emailed'>('idle');
   const [tickets, setTickets] = useState<any[]>([]);
   const [errorMessage, setErrorMessage] = useState('');
   const [resendStatus, setResendStatus] = useState<Record<string, string>>({});
-  const db = getFirestore(app);
   const { getEvent } = useEvents();
 
-  const handleLookup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const term = lookupValue.trim();
-    if (!term) return;
-
+  const runLookup = async (term: string) => {
     setStatus('loading');
     setErrorMessage('');
     setTickets([]);
 
     try {
-      let found: any[] = [];
-      const termLower = term.toLowerCase();
-
-      // 1. If it looks like a Ticket ID or doc ID
-      if (term.toUpperCase().startsWith('TKT-') || term.length >= 10) {
-        try {
-          const docRef = doc(db, 'tickets', term);
-          const docSnap = await getDoc(docRef);
-          if (docSnap.exists()) {
-            found.push({ id: docSnap.id, ...docSnap.data() });
-          }
-        } catch {
-          // ignore
-        }
-      }
-
-      // 2. Query by attendeeEmail or customerEmail
-      if (found.length === 0 && term.includes('@')) {
-        const q1 = query(collection(db, 'tickets'), where('attendeeEmail', '==', termLower));
-        const snap1 = await getDocs(q1);
-        found = found.concat(snap1.docs.map((d) => ({ id: d.id, ...d.data() })));
-
-        if (found.length === 0) {
-          const q2 = query(collection(db, 'tickets'), where('customerEmail', '==', termLower));
-          const snap2 = await getDocs(q2);
-          found = found.concat(snap2.docs.map((d) => ({ id: d.id, ...d.data() })));
-        }
-      }
-
-      // 3. Query by phone number if digits
-      if (found.length === 0 && /^\+?[0-9]{8,15}$/.test(term.replace(/[\s-]/g, ''))) {
-        const cleanPhone = term.replace(/[\s-]/g, '');
-        const q3 = query(collection(db, 'tickets'), where('attendeePhone', '==', cleanPhone));
-        const snap3 = await getDocs(q3);
-        found = found.concat(snap3.docs.map((d) => ({ id: d.id, ...d.data() })));
-      }
-
-      // Deduplicate by id
-      const unique = Array.from(new Map(found.map((item) => [item.id, item])).values());
-
-      if (unique.length > 0) {
-        setTickets(unique);
+      const data = await api<{ mode: 'code'; tickets: ApiTicket[] } | { mode: 'email'; sent: true }>('/api/tickets/lookup', { method: 'POST', body: { term } });
+      if (data.mode === 'email') setStatus('emailed');
+      else if (data.tickets.length) {
+        setTickets(data.tickets.map(fromApiTicket));
         setStatus('results');
-      } else {
-        setStatus('not_found');
-      }
-    } catch (err: any) {
-      console.error('Lookup error:', err);
-      setErrorMessage(err.message || 'Error occurred while looking up tickets.');
+      } else setStatus('not_found');
+    } catch (err) {
+      setErrorMessage(apiErrorMessage(err, 'Error occurred while looking up tickets.'));
       setStatus('not_found');
     }
   };
 
-  const handlePrintTicket = (ticket: any, event: any) => {
+  const handleLookup = (e: React.FormEvent) => {
+    e.preventDefault();
+    const term = lookupValue.trim();
+    if (term) runLookup(term);
+  };
+
+  useEffect(() => {
+    const id = searchParams.get('id');
+    if (id) runLookup(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handlePrintTicket = (rawTicket: Record<string, unknown>, rawEvent: object | null | undefined) => {
+    // Values are written into raw HTML below, so escape anything user-supplied (names, titles…).
+    const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    const escAll = (o: object) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'object' ? v : esc(v)]));
+    const ticket = escAll(rawTicket || {});
+    const event = rawEvent ? escAll(rawEvent) : null;
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
     printWindow.document.write(`
@@ -117,27 +107,30 @@ export default function TicketLookupEventnic() {
     printWindow.document.close();
   };
 
-  const handleResend = (ticketId: string) => {
-    setResendStatus((prev) => ({ ...prev, [ticketId]: 'sent' }));
-    setTimeout(() => {
-      setResendStatus((prev) => ({ ...prev, [ticketId]: '' }));
-    }, 4000);
+  const handleResend = async (ticketId: string) => {
+    setResendStatus((prev) => ({ ...prev, [ticketId]: 'sending' }));
+    try {
+      const data = await api<{ to: string }>('/api/tickets/resend', { method: 'POST', body: { code: ticketId } });
+      setResendStatus((prev) => ({ ...prev, [ticketId]: `Sent to ${data.to}` }));
+    } catch (err) {
+      setResendStatus((prev) => ({ ...prev, [ticketId]: apiErrorMessage(err, 'Could not send') }));
+    }
+    setTimeout(() => setResendStatus((prev) => ({ ...prev, [ticketId]: '' })), 5000);
   };
 
   return (
     <main className="bg-background min-h-screen pt-[120px] pb-xxl">
       {/* Hero Section */}
       <section className="relative overflow-hidden mb-xl">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-primary/10 rounded-full blur-[100px] pointer-events-none"></div>
         <div className="max-w-container-max mx-auto px-margin text-center relative z-10">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20 mb-md">
               <span className="material-symbols-outlined text-[16px]">qr_code_2</span> Instant Ticket Finder
             </span>
-            <h1 className="font-display text-[36px] md:text-[52px] leading-tight text-on-surface mb-sm">
+            <h1 className="text-[28px] md:text-[36px] font-bold leading-tight text-on-surface mb-sm">
               Lost Your Ticket? <span className="text-primary">Find It Here.</span>
             </h1>
-            <p className="font-body-lg text-secondary max-w-xl mx-auto">
+            <p className="font-body-lg text-secondary max-w-[36rem] mx-auto">
               Enter the email address, phone number, or Ticket Reference ID you used when booking to view or reprint your tickets.
             </p>
           </motion.div>
@@ -145,12 +138,12 @@ export default function TicketLookupEventnic() {
       </section>
 
       {/* Search Card */}
-      <div className="max-w-xl mx-auto px-margin mb-xxl">
+      <div className="max-w-[36rem] mx-auto px-margin mb-xxl">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.1 }}
-          className="bg-surface border border-outline-variant rounded-3xl p-lg md:p-xl shadow-lg relative overflow-hidden"
+          className="bg-surface border border-outline-variant rounded-2xl p-lg md:p-xl shadow-lg relative overflow-hidden"
         >
           <form onSubmit={handleLookup} className="space-y-md">
             <div>
@@ -163,10 +156,10 @@ export default function TicketLookupEventnic() {
                   id="lookup-input"
                   type="text"
                   required
-                  placeholder="e.g. you@example.com, 055..., or TKT-..."
+                  placeholder="you@example.com, 024 000 0000 or ticket ID"
                   value={lookupValue}
                   onChange={(e) => setLookupValue(e.target.value)}
-                  className="w-full h-14 pl-12 pr-4 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-medium text-base transition-all"
+                  className="w-full h-12 !pl-11"
                 />
               </div>
               <p className="text-xs text-secondary mt-1.5">
@@ -177,21 +170,33 @@ export default function TicketLookupEventnic() {
             <button
               type="submit"
               disabled={status === 'loading'}
-              className="w-full h-13 bg-gradient-premium text-white rounded-xl font-bold font-label-md shadow-md hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 transition-all disabled:opacity-50 flex items-center justify-center gap-xs text-base"
+              className="btn-primary w-full !min-h-12 text-[16px]"
             >
               {status === 'loading' ? (
                 <>
                   <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                  Searching Records...
+                  Searching…
                 </>
               ) : (
                 <>
                   <span className="material-symbols-outlined text-[20px]">search</span>
-                  Find My Tickets
+                  Find my tickets
                 </>
               )}
             </button>
           </form>
+
+          {status === 'emailed' && (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-lg p-md bg-emerald-500/10 border border-emerald-500/30 rounded-2xl flex items-start gap-md text-emerald-900 dark:text-emerald-300">
+              <span className="material-symbols-outlined text-emerald-600 mt-0.5">mark_email_read</span>
+              <div className="text-sm">
+                <p className="font-bold">Check your inbox</p>
+                <p className="text-xs mt-0.5 opacity-90">
+                  If we found tickets for those details, we've emailed them to the address used at checkout. For your security, tickets found by email or phone are only sent by email. Have your ticket ID? Search with it to view the ticket here.
+                </p>
+              </div>
+            </motion.div>
+          )}
 
           {status === 'not_found' && (
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-lg p-md bg-amber-500/10 border border-amber-500/30 rounded-2xl flex items-start gap-md text-amber-900 dark:text-amber-300">
@@ -232,7 +237,8 @@ export default function TicketLookupEventnic() {
           <div className="space-y-lg">
             {tickets.map((t) => {
               const evt = getEvent(t.eventId);
-              const qrPayload = JSON.stringify({ ticketId: t.id, eventId: t.eventId, attendee: t.attendeeName || t.customerName });
+              // Tickets carry just the code; the door scanner looks it up.
+              const qrPayload = t.id;
               const googleCalUrl = evt ? createGoogleCalendarUrl(evt) : '#';
               const isCheckedIn = t.status === 'checked_in';
 
@@ -241,7 +247,7 @@ export default function TicketLookupEventnic() {
                   key={t.id}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="bg-surface border border-outline-variant rounded-3xl p-lg md:p-xl shadow-md overflow-hidden relative"
+                  className="bg-surface border border-outline-variant rounded-2xl p-lg md:p-xl shadow-sm overflow-hidden relative"
                 >
                   <div className="flex flex-col md:flex-row gap-xl items-center justify-between">
                     {/* Ticket Details */}
@@ -263,7 +269,7 @@ export default function TicketLookupEventnic() {
 
                       <div>
                         <h3 className="font-display text-[22px] md:text-[26px] text-on-surface leading-snug">
-                          {evt?.title || 'Eventnic Admission Ticket'}
+                          {(evt ?? t.event)?.title || 'Eventnic Admission Ticket'}
                         </h3>
                         <p className="text-secondary text-sm font-mono mt-1 font-bold text-outline">
                           ID: {t.id}
@@ -277,13 +283,13 @@ export default function TicketLookupEventnic() {
                         </div>
                         <div>
                           <span className="text-xs text-secondary uppercase font-semibold block">Date &amp; Time</span>
-                          <span className="font-bold text-on-surface">{evt?.date || 'Date TBD'} {evt?.time || ''}</span>
+                          <span className="font-bold text-on-surface">{(evt ?? t.event)?.date || 'Date TBD'} {(evt ?? t.event)?.time || ''}</span>
                         </div>
                         <div className="sm:col-span-2">
                           <span className="text-xs text-secondary uppercase font-semibold block">Venue</span>
                           <span className="font-medium text-on-surface flex items-center gap-1 mt-0.5">
                             <span className="material-symbols-outlined text-[16px] text-primary">location_on</span>
-                            {evt?.location || 'Venue location to be announced'}
+                            {(evt ?? t.event)?.location || 'Venue location to be announced'}
                           </span>
                         </div>
                       </div>
@@ -291,7 +297,7 @@ export default function TicketLookupEventnic() {
                       {/* Action buttons */}
                       <div className="flex flex-wrap items-center gap-sm pt-xs">
                         <button
-                          onClick={() => handlePrintTicket(t, evt)}
+                          onClick={() => handlePrintTicket(t, evt ?? t.event)}
                           className="px-md py-2 bg-primary text-white text-xs font-bold rounded-xl shadow-sm hover:shadow transition-all flex items-center gap-1"
                         >
                           <span className="material-symbols-outlined text-[16px]">print</span>
@@ -325,7 +331,7 @@ export default function TicketLookupEventnic() {
                           className="px-md py-2 bg-surface-container-lowest border border-outline-variant text-secondary hover:text-on-surface text-xs font-bold rounded-xl transition-all flex items-center gap-1"
                         >
                           <span className="material-symbols-outlined text-[16px]">outgoing_mail</span>
-                          {resendStatus[t.id] === 'sent' ? 'Sent to email!' : 'Resend Email'}
+                          {resendStatus[t.id] === 'sending' ? 'Sending…' : resendStatus[t.id] || 'Resend Email'}
                         </button>
                       </div>
                     </div>

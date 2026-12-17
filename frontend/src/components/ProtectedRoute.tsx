@@ -12,10 +12,14 @@ interface ProtectedRouteProps {
 
 const ProtectedRoute = memo(function ProtectedRoute({ children, allowedRoles, allowPending = false }: ProtectedRouteProps) {
   const location = useLocation();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, mfaRequired } = useAuth();
+
+  if (mfaRequired) {
+    return <Navigate to={`/two-factor?next=${encodeURIComponent(location.pathname)}`} replace />;
+  }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   }
 
   if (user?.status === 'suspended') {
@@ -34,6 +38,7 @@ const ProtectedRoute = memo(function ProtectedRoute({ children, allowedRoles, al
     if (user.role === 'ORGANIZER') return <Navigate to="/dashboard" replace />;
     if (user.role === 'NOMINEE') return <Navigate to="/nominee" replace />;
     if (user.role === 'VOTER') return <Navigate to="/voter-dashboard" replace />;
+    if (user.role === 'VENDOR') return <Navigate to="/vendor" replace />;
     
     return <Navigate to="/" replace />;
   }

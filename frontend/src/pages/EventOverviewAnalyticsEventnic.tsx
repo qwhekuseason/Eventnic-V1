@@ -1,17 +1,15 @@
-// @ts-nocheck
 import { useState } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useEvents, eventSold, eventCapacity, eventRevenue, eventSoldPct, eventTotalVotes, eventVotingRevenue, eventTotalRevenue } from '../contexts/EventsContext';
-import { useNominations } from '../contexts/NominationsContext';
+import toast from 'react-hot-toast';
 import EventNominationsTab from '../components/EventNominationsTab';
 
-const money = (n) => 'GH₵ ' + n.toLocaleString(undefined, { maximumFractionDigits: 0 });
+const money = (n: number) => 'GH₵ ' + n.toLocaleString(undefined, { maximumFractionDigits: 0 });
 
 export default function EventOverviewAnalyticsEventnic() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { getEvent, getPublishedEvents, getEventsByOrganizer, updateEvent } = useEvents();
-  const { nominations } = useNominations();
+  const { getEvent, getPublishedEvents } = useEvents();
   const [activeTab, setActiveTab] = useState('Overview');
 
   const eventId = params.get('event');
@@ -19,7 +17,7 @@ export default function EventOverviewAnalyticsEventnic() {
 
   if (!event) {
     return (
-      <main className="max-w-container-max mx-auto px-margin pt-[140px] pb-xxl text-center">
+      <main className="max-w-container-max mx-auto px-margin pt-lg md:pt-xl pb-xxl text-center">
         <h1 className="font-headline-md text-on-surface mb-sm">No event selected</h1>
         <p className="text-secondary mb-lg">Pick an event from your dashboard to see its analytics.</p>
         <button onClick={() => navigate('/dashboard')} className="bg-primary text-on-primary px-lg py-md rounded-lg font-bold">Back to Dashboard</button>
@@ -39,11 +37,9 @@ export default function EventOverviewAnalyticsEventnic() {
   const totalRev = eventTotalRevenue(event);
 
   // Nomination counts for badge
-  const eventNominations = nominations.filter(n => n.eventId === event.id);
-  const pendingNominations = eventNominations.filter(n => n.status === 'pending').length;
 
   const exportCsv = () => {
-    const rows = [['Tier', 'Price', 'Sold', 'Quantity', 'Revenue']];
+    const rows: (string | number)[][] = [['Tier', 'Price', 'Sold', 'Quantity', 'Revenue']];
     event.ticketTiers.forEach((t) => rows.push([t.name, t.price, t.sold, t.quantity, t.sold * t.price]));
     const csv = rows.map((r) => r.join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -58,12 +54,12 @@ export default function EventOverviewAnalyticsEventnic() {
     { key: 'Overview', icon: 'dashboard', badge: 0 },
     { key: 'Ticketing', icon: 'confirmation_number', badge: 0 },
     { key: 'Voting', icon: 'how_to_vote', badge: 0 },
-    { key: 'Nominations', icon: 'person_add', badge: pendingNominations },
+    { key: 'Nominations', icon: 'person_add', badge: 0 },
     { key: 'Event Details', icon: 'info', badge: 0 },
   ];
 
   return (
-    <main className="max-w-container-max mx-auto px-margin pt-[120px] pb-xxl">
+    <main className="max-w-container-max mx-auto px-margin pt-lg md:pt-xl pb-xxl">
       {/* ── Header ── */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-lg mb-xl">
         <div className="flex flex-col gap-xs">
@@ -72,7 +68,7 @@ export default function EventOverviewAnalyticsEventnic() {
             <span className="material-symbols-outlined text-[16px]">chevron_right</span>
             <span className="text-primary">{event.title}</span>
           </nav>
-          <h1 className="font-headline-lg text-headline-lg text-on-surface">{event.title}</h1>
+          <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface">{event.title}</h1>
           <p className="text-secondary font-body-md text-body-md">{[event.location, event.date].filter(Boolean).join(' • ') || '—'}</p>
         </div>
         <div className="flex items-center gap-md flex-wrap">
@@ -81,7 +77,7 @@ export default function EventOverviewAnalyticsEventnic() {
               onClick={() => {
                 const url = `${window.location.origin}/event/${event.slug}/nominate`;
                 navigator.clipboard.writeText(url);
-                alert('Nomination link copied to clipboard!');
+                toast.success('Nomination link copied to clipboard!');
               }}
               className="flex items-center gap-sm bg-primary/10 text-primary px-md py-base rounded-lg border border-primary/20 font-label-md text-label-md hover:bg-primary/20 transition-all"
             >
@@ -128,17 +124,17 @@ export default function EventOverviewAnalyticsEventnic() {
           )}
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-lg">
-            <div className="bg-surface-container-lowest border border-outline-variant p-lg rounded-xl shadow-sm">
+            <div className="bg-surface border border-outline-variant p-lg rounded-xl shadow-sm">
               <p className="text-secondary font-label-md text-label-md uppercase tracking-wider mb-md flex items-center gap-xs"><span className="material-symbols-outlined text-[18px]">account_balance_wallet</span> Total Gross Revenue</p>
               <h2 className="text-headline-md font-headline-md text-on-surface">{money(totalRev)}</h2>
               <p className="text-secondary font-body-sm text-body-sm mt-xs">Tickets + Voting combined</p>
             </div>
-            <div className="bg-surface-container-lowest border border-outline-variant p-lg rounded-xl shadow-sm">
+            <div className="bg-surface border border-outline-variant p-lg rounded-xl shadow-sm">
               <p className="text-secondary font-label-md text-label-md uppercase tracking-wider mb-md flex items-center gap-xs"><span className="material-symbols-outlined text-[18px]">confirmation_number</span> Total Ticket Sales</p>
               <h2 className="text-headline-md font-headline-md text-on-surface">{sold.toLocaleString()} / {cap.toLocaleString()}</h2>
               <div className="w-full bg-surface-container-high h-1.5 rounded-full mt-sm"><div className="bg-primary h-1.5 rounded-full" style={{ width: `${pct}%` }}></div></div>
             </div>
-            <div className="bg-surface-container-lowest border border-outline-variant p-lg rounded-xl shadow-sm">
+            <div className="bg-surface border border-outline-variant p-lg rounded-xl shadow-sm">
               <p className="text-secondary font-label-md text-label-md uppercase tracking-wider mb-md flex items-center gap-xs"><span className="material-symbols-outlined text-[18px]">how_to_vote</span> Total Votes Cast</p>
               <h2 className="text-headline-md font-headline-md text-on-surface">{totalVotes.toLocaleString()}</h2>
               <p className="text-secondary font-body-sm text-body-sm mt-xs">{event.votingEnabled ? 'Across all categories' : 'Voting disabled'}</p>
@@ -149,26 +145,25 @@ export default function EventOverviewAnalyticsEventnic() {
           <div className="bg-surface border border-outline-variant rounded-2xl p-xl shadow-sm">
             <h3 className="font-headline-sm text-on-surface mb-lg">Quick Actions</h3>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-md">
-              <button onClick={() => setActiveTab('Nominations')} className="flex flex-col items-center gap-sm p-lg rounded-xl bg-surface-container-lowest border border-outline-variant hover:border-primary hover:shadow-md transition-all group">
+              <button onClick={() => setActiveTab('Nominations')} className="flex flex-col items-center gap-sm p-lg rounded-xl bg-surface border border-outline-variant hover:border-primary hover:shadow-md transition-all group">
                 <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors text-primary">
                   <span className="material-symbols-outlined">person_add</span>
                 </div>
                 <span className="font-label-md text-on-surface text-center">Nominations</span>
-                {pendingNominations > 0 && <span className="bg-error text-white text-[10px] font-bold px-2 py-0.5 rounded-full">{pendingNominations} pending</span>}
               </button>
-              <button onClick={() => setActiveTab('Ticketing')} className="flex flex-col items-center gap-sm p-lg rounded-xl bg-surface-container-lowest border border-outline-variant hover:border-primary hover:shadow-md transition-all group">
+              <button onClick={() => setActiveTab('Ticketing')} className="flex flex-col items-center gap-sm p-lg rounded-xl bg-surface border border-outline-variant hover:border-primary hover:shadow-md transition-all group">
                 <div className="w-12 h-12 rounded-full bg-tertiary/10 flex items-center justify-center group-hover:bg-tertiary group-hover:text-white transition-colors text-tertiary">
                   <span className="material-symbols-outlined">confirmation_number</span>
                 </div>
                 <span className="font-label-md text-on-surface text-center">Ticketing</span>
               </button>
-              <button onClick={() => setActiveTab('Voting')} className="flex flex-col items-center gap-sm p-lg rounded-xl bg-surface-container-lowest border border-outline-variant hover:border-primary hover:shadow-md transition-all group">
+              <button onClick={() => setActiveTab('Voting')} className="flex flex-col items-center gap-sm p-lg rounded-xl bg-surface border border-outline-variant hover:border-primary hover:shadow-md transition-all group">
                 <div className="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center group-hover:bg-emerald-500 group-hover:text-white transition-colors text-emerald-500">
                   <span className="material-symbols-outlined">how_to_vote</span>
                 </div>
                 <span className="font-label-md text-on-surface text-center">Voting Results</span>
               </button>
-              <button onClick={() => setActiveTab('Event Details')} className="flex flex-col items-center gap-sm p-lg rounded-xl bg-surface-container-lowest border border-outline-variant hover:border-primary hover:shadow-md transition-all group">
+              <button onClick={() => setActiveTab('Event Details')} className="flex flex-col items-center gap-sm p-lg rounded-xl bg-surface border border-outline-variant hover:border-primary hover:shadow-md transition-all group">
                 <div className="w-12 h-12 rounded-full bg-amber-500/10 flex items-center justify-center group-hover:bg-amber-500 group-hover:text-white transition-colors text-amber-500">
                   <span className="material-symbols-outlined">info</span>
                 </div>
@@ -183,17 +178,17 @@ export default function EventOverviewAnalyticsEventnic() {
       {activeTab === 'Ticketing' && (
         <div className="space-y-xl">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-lg">
-             <div className="bg-surface-container-lowest border border-outline-variant p-lg rounded-xl shadow-sm border-l-4 border-l-primary">
+             <div className="bg-surface border border-outline-variant p-lg rounded-xl shadow-sm border-l-4 border-l-primary">
               <p className="text-secondary font-label-md text-label-md uppercase tracking-wider mb-md">Ticket Revenue</p>
               <h2 className="text-headline-md font-headline-md text-on-surface">{money(ticketRev)}</h2>
               <p className="text-secondary font-body-sm text-body-sm mt-xs">from {sold.toLocaleString()} tickets</p>
             </div>
-            <div className="bg-surface-container-lowest border border-outline-variant p-lg rounded-xl shadow-sm">
+            <div className="bg-surface border border-outline-variant p-lg rounded-xl shadow-sm">
               <p className="text-secondary font-label-md text-label-md mb-md uppercase tracking-wider">Avg. Ticket Price</p>
               <h2 className="text-headline-md font-headline-md text-on-surface">{money(avg)}</h2>
               <p className="text-secondary font-body-sm text-body-sm mt-xs">per ticket sold</p>
             </div>
-            <div className="bg-surface-container-lowest border border-outline-variant p-lg rounded-xl shadow-sm">
+            <div className="bg-surface border border-outline-variant p-lg rounded-xl shadow-sm">
               <p className="text-secondary font-label-md text-label-md mb-md uppercase tracking-wider">Capacity Left</p>
               <h2 className="text-headline-md font-headline-md text-on-surface">{(cap - sold).toLocaleString()}</h2>
               <p className="text-secondary font-body-sm text-body-sm mt-xs">tickets remaining</p>
@@ -201,7 +196,7 @@ export default function EventOverviewAnalyticsEventnic() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-lg">
-            <div className="lg:col-span-7 bg-surface-container-lowest border border-outline-variant p-xl rounded-xl shadow-sm">
+            <div className="lg:col-span-7 bg-surface border border-outline-variant p-xl rounded-xl shadow-sm">
               <h3 className="font-headline-sm text-headline-sm text-on-surface mb-xl">Revenue by Tier</h3>
               {event.ticketTiers.length === 0 ? (
                 <p className="text-secondary font-body-md">This is a free / RSVP-only event — no ticket tiers.</p>
@@ -225,7 +220,7 @@ export default function EventOverviewAnalyticsEventnic() {
               )}
             </div>
 
-            <div className="lg:col-span-5 bg-surface-container-lowest border border-outline-variant p-xl rounded-xl shadow-sm flex flex-col">
+            <div className="lg:col-span-5 bg-surface border border-outline-variant p-xl rounded-xl shadow-sm flex flex-col">
               <h3 className="font-headline-sm text-headline-sm text-on-surface mb-xl">Tier Sell-through</h3>
               <div className="space-y-lg flex-grow">
                 {event.ticketTiers.map((t) => {
@@ -256,7 +251,7 @@ export default function EventOverviewAnalyticsEventnic() {
       {activeTab === 'Voting' && (
         <div className="space-y-xl">
           {!event.votingEnabled ? (
-            <div className="bg-surface-container-lowest border border-outline-variant p-xl rounded-xl shadow-sm text-center">
+            <div className="bg-surface border border-outline-variant p-xl rounded-xl shadow-sm text-center">
               <span className="material-symbols-outlined text-[48px] text-secondary mb-md">how_to_vote</span>
               <h2 className="font-headline-sm text-on-surface mb-sm">Voting is Disabled</h2>
               <p className="text-secondary">Enable voting in event settings to see analytics here.</p>
@@ -264,12 +259,12 @@ export default function EventOverviewAnalyticsEventnic() {
           ) : (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-lg">
-                <div className="bg-surface-container-lowest border border-outline-variant p-lg rounded-xl shadow-sm border-l-4 border-l-tertiary">
+                <div className="bg-surface border border-outline-variant p-lg rounded-xl shadow-sm border-l-4 border-l-tertiary">
                   <p className="text-secondary font-label-md text-label-md uppercase tracking-wider mb-md flex items-center gap-xs"><span className="material-symbols-outlined text-[18px]">payments</span> Voting Revenue</p>
                   <h2 className="text-headline-md font-headline-md text-on-surface">{money(voteRev)}</h2>
                   <p className="text-secondary font-body-sm text-body-sm mt-xs">GH₵ {event.votePrice || 0} per vote</p>
                 </div>
-                <div className="bg-surface-container-lowest border border-outline-variant p-lg rounded-xl shadow-sm">
+                <div className="bg-surface border border-outline-variant p-lg rounded-xl shadow-sm">
                   <p className="text-secondary font-label-md text-label-md uppercase tracking-wider mb-md flex items-center gap-xs"><span className="material-symbols-outlined text-[18px]">how_to_vote</span> Total Votes Cast</p>
                   <h2 className="text-headline-md font-headline-md text-on-surface">{totalVotes.toLocaleString()}</h2>
                   <p className="text-secondary font-body-sm text-body-sm mt-xs">Across {event.votingCategories.length} categor{event.votingCategories.length === 1 ? 'y' : 'ies'}</p>
@@ -277,7 +272,7 @@ export default function EventOverviewAnalyticsEventnic() {
               </div>
 
               {event.votingCategories.length > 0 && (
-                <div className="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+                <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
                   <div className="p-xl border-b border-outline-variant">
                     <h3 className="font-headline-sm text-headline-sm text-on-surface flex items-center gap-sm"><span className="material-symbols-outlined text-primary">how_to_vote</span> Community Voting Results</h3>
                     <p className="text-secondary font-body-sm text-body-sm">Live tallies for your award categories</p>
@@ -342,7 +337,7 @@ export default function EventOverviewAnalyticsEventnic() {
             <div className="p-xl">
               <div className="flex flex-col md:flex-row justify-between items-start gap-lg mb-xl">
                 <div>
-                  <h2 className="font-display text-[32px] text-on-surface mb-xs">{event.title}</h2>
+                  <h2 className="text-[26px] font-bold tabular-nums text-on-surface mb-xs">{event.title}</h2>
                   <div className="flex flex-wrap items-center gap-md text-secondary font-body-md">
                     <span className="flex items-center gap-xs"><span className="material-symbols-outlined text-[18px]">calendar_today</span> {event.date || 'Date TBD'}</span>
                     <span className="flex items-center gap-xs"><span className="material-symbols-outlined text-[18px]">schedule</span> {event.time || 'Time TBD'}</span>
@@ -385,27 +380,27 @@ export default function EventOverviewAnalyticsEventnic() {
 
               {/* Key Details Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-lg">
-                <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg">
+                <div className="bg-surface border border-outline-variant rounded-xl p-lg">
                   <p className="text-secondary font-label-sm uppercase tracking-wider mb-sm">Category</p>
                   <p className="font-bold text-on-surface">{event.category || '—'}</p>
                 </div>
-                <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg">
+                <div className="bg-surface border border-outline-variant rounded-xl p-lg">
                   <p className="text-secondary font-label-sm uppercase tracking-wider mb-sm">Location Type</p>
                   <p className="font-bold text-on-surface capitalize">{event.locationType || '—'}</p>
                 </div>
-                <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg">
+                <div className="bg-surface border border-outline-variant rounded-xl p-lg">
                   <p className="text-secondary font-label-sm uppercase tracking-wider mb-sm">Organizer</p>
                   <p className="font-bold text-on-surface">{event.organizerName || event.organizerEmail}</p>
                 </div>
-                <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg">
+                <div className="bg-surface border border-outline-variant rounded-xl p-lg">
                   <p className="text-secondary font-label-sm uppercase tracking-wider mb-sm">Event Slug</p>
                   <p className="font-bold text-on-surface font-mono text-sm">{event.slug}</p>
                 </div>
-                <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg">
+                <div className="bg-surface border border-outline-variant rounded-xl p-lg">
                   <p className="text-secondary font-label-sm uppercase tracking-wider mb-sm">Vote Price</p>
                   <p className="font-bold text-on-surface">{event.votingEnabled ? money(event.votePrice || 0) : 'N/A'}</p>
                 </div>
-                <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg">
+                <div className="bg-surface border border-outline-variant rounded-xl p-lg">
                   <p className="text-secondary font-label-sm uppercase tracking-wider mb-sm">Voting End Date</p>
                   <p className="font-bold text-on-surface">{event.votingEndDate || 'Not set'}</p>
                 </div>
@@ -423,7 +418,7 @@ export default function EventOverviewAnalyticsEventnic() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-md">
                 {event.ticketTiers.map(t => (
-                  <div key={t.id} className="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg">
+                  <div key={t.id} className="bg-surface border border-outline-variant rounded-xl p-lg">
                     <h4 className="font-bold text-on-surface mb-sm">{t.name}</h4>
                     <div className="flex justify-between text-body-sm text-secondary mb-xs">
                       <span>Price</span>
@@ -450,7 +445,7 @@ export default function EventOverviewAnalyticsEventnic() {
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-md">
                 {event.speakers.map(s => (
-                  <div key={s.id} className="flex items-center gap-md bg-surface-container-lowest border border-outline-variant rounded-xl p-md">
+                  <div key={s.id} className="flex items-center gap-md bg-surface border border-outline-variant rounded-xl p-md">
                     <div className="w-14 h-14 rounded-full overflow-hidden bg-surface-container-high flex items-center justify-center shrink-0">
                       {s.imageUrl ? <img className="w-full h-full object-cover" src={s.imageUrl} alt={s.name} /> : <span className="material-symbols-outlined text-primary">person</span>}
                     </div>
@@ -472,7 +467,7 @@ export default function EventOverviewAnalyticsEventnic() {
               </h3>
               <div className="space-y-md">
                 {event.agenda.map(item => (
-                  <div key={item.id} className="flex gap-md bg-surface-container-lowest border border-outline-variant rounded-xl p-md">
+                  <div key={item.id} className="flex gap-md bg-surface border border-outline-variant rounded-xl p-md">
                     <div className="shrink-0 w-24 text-center">
                       <p className="font-bold text-primary text-sm">{item.start}</p>
                       <p className="text-secondary text-xs">to {item.end}</p>
@@ -495,7 +490,7 @@ export default function EventOverviewAnalyticsEventnic() {
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
                 {event.votingCategories.map(cat => (
-                  <div key={cat.id} className="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg">
+                  <div key={cat.id} className="bg-surface border border-outline-variant rounded-xl p-lg">
                     <h4 className="font-bold text-on-surface mb-sm">{cat.name}</h4>
                     <p className="text-secondary font-body-sm">{cat.nominees.length} nominee{cat.nominees.length !== 1 ? 's' : ''}</p>
                     <div className="mt-sm flex flex-wrap gap-xs">
@@ -517,32 +512,32 @@ export default function EventOverviewAnalyticsEventnic() {
               <span className="material-symbols-outlined text-primary">link</span> Public Links
             </h3>
             <div className="space-y-md">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-sm bg-surface-container-lowest border border-outline-variant rounded-xl p-md">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-sm bg-surface border border-outline-variant rounded-xl p-md">
                 <div>
                   <p className="font-label-md text-on-surface">Event Page</p>
                   <p className="text-secondary font-body-sm font-mono">{window.location.origin}/event/{event.slug}</p>
                 </div>
-                <button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/event/${event.slug}`); alert('Link copied!'); }} className="text-primary font-label-md font-bold hover:underline flex items-center gap-xs shrink-0">
+                <button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/event/${event.slug}`); toast.success('Link copied!'); }} className="text-primary font-label-md font-bold hover:underline flex items-center gap-xs shrink-0">
                   <span className="material-symbols-outlined text-[18px]">content_copy</span> Copy
                 </button>
               </div>
               {event.votingEnabled && (
                 <>
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-sm bg-surface-container-lowest border border-outline-variant rounded-xl p-md">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-sm bg-surface border border-outline-variant rounded-xl p-md">
                     <div>
                       <p className="font-label-md text-on-surface">Nomination Page</p>
                       <p className="text-secondary font-body-sm font-mono">{window.location.origin}/event/{event.slug}/nominate</p>
                     </div>
-                    <button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/event/${event.slug}/nominate`); alert('Link copied!'); }} className="text-primary font-label-md font-bold hover:underline flex items-center gap-xs shrink-0">
+                    <button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/event/${event.slug}/nominate`); toast.success('Link copied!'); }} className="text-primary font-label-md font-bold hover:underline flex items-center gap-xs shrink-0">
                       <span className="material-symbols-outlined text-[18px]">content_copy</span> Copy
                     </button>
                   </div>
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-sm bg-surface-container-lowest border border-outline-variant rounded-xl p-md">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-sm bg-surface border border-outline-variant rounded-xl p-md">
                     <div>
                       <p className="font-label-md text-on-surface">Voting Page</p>
                       <p className="text-secondary font-body-sm font-mono">{window.location.origin}/event/{event.slug}/vote</p>
                     </div>
-                    <button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/event/${event.slug}/vote`); alert('Link copied!'); }} className="text-primary font-label-md font-bold hover:underline flex items-center gap-xs shrink-0">
+                    <button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/event/${event.slug}/vote`); toast.success('Link copied!'); }} className="text-primary font-label-md font-bold hover:underline flex items-center gap-xs shrink-0">
                       <span className="material-symbols-outlined text-[18px]">content_copy</span> Copy
                     </button>
                   </div>

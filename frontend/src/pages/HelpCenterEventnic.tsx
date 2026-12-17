@@ -1,5 +1,4 @@
-// @ts-nocheck
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 
 const FAQ_ITEMS = [
@@ -23,27 +22,26 @@ const CATEGORIES = [
 ];
 
 export default function HelpCenterEventnic() {
-  const navigate = useNavigate();
 
   return (
     <main className="bg-background min-h-screen">
       {/* Hero */}
       <section className="relative pt-[160px] pb-[80px] overflow-hidden hero-section">
         <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0 pointer-events-none">
-          <div className="absolute -top-[20%] left-[30%] w-[600px] h-[600px] rounded-full bg-tertiary/15 blur-[120px]" />
+          <div className="absolute -top-[20%] left-[30%] w-[600px] h-[600px] rounded-full bg-tertiary/10 blur-[120px]" />
           <div className="absolute bottom-[-20%] -right-[5%] w-[400px] h-[400px] rounded-full bg-primary/25 blur-[100px]" />
         </div>
         <div className="max-w-container-max mx-auto px-margin relative z-10 text-center">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <h1 className="font-display text-[48px] md:text-[64px] leading-[1.1] text-white tracking-tight mb-md">
-              Help <span className="text-tertiary">Center</span>
+            <h1 className="font-display text-[34px] md:text-[64px] leading-[1.1] text-on-surface tracking-tight mb-md">
+              Help <span className="text-primary">Center</span>
             </h1>
-            <p className="font-body-lg text-[18px] text-white/70 max-w-[512px] mx-auto mb-xl">
+            <p className="font-body-lg text-[18px] text-on-surface-variant max-w-[512px] mx-auto mb-xl">
               Find answers, learn best practices, and get support.
             </p>
-            <div className="glass-panel-dark max-w-[576px] mx-auto rounded-full p-2 flex items-center shadow-2xl">
-              <span className="material-symbols-outlined text-white/50 ml-md mr-sm">search</span>
-              <input type="text" placeholder="Search for help articles..." className="flex-grow bg-transparent border-none outline-none text-white placeholder-white/50 font-body-md" />
+            <div className="glass-panel-dark max-w-[576px] mx-auto rounded-full p-2 flex items-center shadow-lg">
+              <span className="material-symbols-outlined text-on-surface-variant ml-md mr-sm">search</span>
+              <input type="text" placeholder="Search for help articles..." className="flex-grow bg-transparent border-none outline-none text-on-surface placeholder-on-surface-variant font-body-md" />
             </div>
           </motion.div>
         </div>
@@ -52,7 +50,7 @@ export default function HelpCenterEventnic() {
       {/* Categories */}
       <section className="py-xxl">
         <div className="max-w-container-max mx-auto px-margin">
-          <h2 className="font-display text-[32px] text-on-surface mb-xl text-center">Browse by Category</h2>
+          <h2 className="font-display text-[24px] text-on-surface mb-xl text-center">Browse by Category</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-lg">
             {CATEGORIES.map((cat, i) => (
               <motion.div
@@ -61,7 +59,7 @@ export default function HelpCenterEventnic() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.4, delay: i * 0.08 }}
-                className="bg-surface rounded-[20px] p-xl border border-outline-variant shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all cursor-pointer group"
+                className="bg-surface rounded-2xl p-xl border border-outline-variant shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all cursor-pointer group"
               >
                 <div className="w-12 h-12 rounded-xl bg-gradient-premium flex items-center justify-center mb-lg group-hover:scale-110 transition-transform">
                   <span className="material-symbols-outlined text-white">{cat.icon}</span>
@@ -79,7 +77,7 @@ export default function HelpCenterEventnic() {
       <section className="py-xxl bg-surface-container-low">
         <div className="max-w-container-max mx-auto px-margin">
           <div className="text-center mb-xxl">
-            <h2 className="font-display text-[32px] text-on-surface mb-md">Frequently Asked Questions</h2>
+            <h2 className="font-display text-[24px] text-on-surface mb-md">Frequently Asked Questions</h2>
             <p className="text-secondary font-body-lg max-w-[576px] mx-auto">Quick answers to the most common questions.</p>
           </div>
 
@@ -108,13 +106,13 @@ export default function HelpCenterEventnic() {
 
       {/* Still Need Help CTA */}
       <section className="py-[80px] px-margin">
-        <div className="max-w-container-max mx-auto rounded-[32px] hero-section p-xl md:p-[60px] text-center relative overflow-hidden">
-          <div className="absolute -top-[50%] -left-[10%] w-[400px] h-[400px] rounded-full bg-primary/30 blur-[80px]" />
-          <div className="absolute -bottom-[50%] -right-[10%] w-[400px] h-[400px] rounded-full bg-tertiary/20 blur-[80px]" />
+        <div className="max-w-container-max mx-auto rounded-3xl bg-gradient-premium text-white p-xl md:p-[60px] text-center relative overflow-hidden">
+          <div className="absolute -top-[50%] -left-[10%] w-[400px] h-[400px] rounded-full bg-white/10 blur-[80px]" />
+          <div className="absolute -bottom-[50%] -right-[10%] w-[400px] h-[400px] rounded-full bg-white/5 blur-[80px]" />
           <div className="relative z-10">
-            <h2 className="font-display text-[32px] text-white mb-md">Still need help?</h2>
+            <h2 className="font-display text-[24px] text-white mb-md">Still need help?</h2>
             <p className="text-white/80 font-body-lg mb-xl max-w-[448px] mx-auto">Our support team is available 24/7. Reach out and we'll get back to you in no time.</p>
-            <Link to="/contact" className="inline-block bg-surface text-primary font-bold font-headline-sm px-[32px] py-[14px] rounded-full shadow-xl hover:scale-105 active:scale-95 transition-all">
+            <Link to="/contact" className="inline-block bg-white text-primary font-semibold px-[32px] py-[14px] rounded-full shadow-xl hover:scale-105 active:scale-95 transition-all">
               Contact Support
             </Link>
           </div>

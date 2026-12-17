@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { useNavigate } from 'react-router-dom';
 import { useEvents, uid } from '../contexts/EventsContext';
 
@@ -28,31 +27,31 @@ export default function CreateEventTicketsEventnic() {
 
   const tiers = draft.ticketTiers;
   const addTier = () => updateDraft({ ticketTiers: [...tiers, { id: uid(), name: '', price: 0, quantity: 0, sold: 0, admitsCount: 1 }] });
-  const updateTier = (id, field, value) =>
+  const updateTier = (id: string, field: 'name' | 'price' | 'quantity' | 'admitsCount', value: string | number) =>
     updateDraft({ ticketTiers: tiers.map((t) => (t.id === id ? { ...t, [field]: field === 'name' ? value : Math.max(0, Number(value)) } : t)) });
-  const removeTier = (id) => updateDraft({ ticketTiers: tiers.filter((t) => t.id !== id) });
+  const removeTier = (id: string) => updateDraft({ ticketTiers: tiers.filter((t) => t.id !== id) });
 
   const handleBack = () => navigate('/create-event/basic-info');
   const handleContinue = () => navigate('/create-event/schedule');
 
   return (
-    <main className="flex-grow max-w-4xl mx-auto w-full px-margin pt-[120px] pb-xxl">
+    <main className="flex-grow max-w-4xl mx-auto w-full px-margin pt-lg md:pt-xl pb-xxl">
       <Stepper />
 
       <div className="mb-xl text-center md:text-left">
-        <h1 className="font-headline-lg text-headline-lg text-on-surface mb-xs">Ticket Types &amp; Pricing</h1>
+        <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface mb-xs">Ticket Types &amp; Pricing</h1>
         <p className="font-body-md text-body-md text-secondary">Define how attendees can join your event. Add multiple tiers and specify how many people each ticket accommodates (e.g. Single, Double, VIP Group).</p>
       </div>
 
       <div className="space-y-md">
         <div className="space-y-md">
           {tiers.length === 0 && (
-            <div className="text-center py-xl bg-surface-container-lowest border border-dashed border-outline-variant rounded-xl text-secondary font-body-md">
+            <div className="text-center py-xl bg-surface border border-dashed border-outline-variant rounded-xl text-secondary font-body-md">
               No ticket tiers yet. Add your first one below. (Leave empty for a free RSVP-only event.)
             </div>
           )}
           {tiers.map((t) => (
-            <div key={t.id} className="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg shadow-sm hover:border-primary transition-all group">
+            <div key={t.id} className="bg-surface border border-outline-variant rounded-xl p-lg shadow-sm hover:border-primary transition-all group">
               <div className="grid grid-cols-1 md:grid-cols-12 gap-md items-end">
                 <div className="md:col-span-4">
                   <label className="block font-label-md text-label-md text-on-surface-variant mb-base">Ticket Name</label>
@@ -106,7 +105,7 @@ export default function CreateEventTicketsEventnic() {
                 <label className={`p-md rounded-xl border-2 cursor-pointer transition-all flex flex-col ${
                   (draft.feeBearer || 'customer') === 'customer'
                     ? 'border-primary bg-primary/5'
-                    : 'border-outline-variant bg-surface-container-lowest hover:border-primary/50'
+                    : 'border-outline-variant bg-surface hover:border-primary/50'
                 }`}>
                   <div className="flex items-center justify-between mb-xs">
                     <span className="font-bold text-on-surface text-sm">Pass fee to attendee</span>
@@ -127,7 +126,7 @@ export default function CreateEventTicketsEventnic() {
                 <label className={`p-md rounded-xl border-2 cursor-pointer transition-all flex flex-col ${
                   draft.feeBearer === 'organizer'
                     ? 'border-primary bg-primary/5'
-                    : 'border-outline-variant bg-surface-container-lowest hover:border-primary/50'
+                    : 'border-outline-variant bg-surface hover:border-primary/50'
                 }`}>
                   <div className="flex items-center justify-between mb-xs">
                     <span className="font-bold text-on-surface text-sm">I will absorb the fee</span>
