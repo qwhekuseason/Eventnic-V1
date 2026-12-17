@@ -20,7 +20,7 @@ export default function Page404PageNotFoundEventnic() {
                     The event you're looking for might have been rescheduled, moved, or never existed in this timeline. Let's get you back to the front row.
                 </p>
 <div className="flex flex-col sm:flex-row items-center justify-center gap-md">
-<Link className="w-full sm:w-auto h-[56px] px-xl flex items-center justify-center bg-primary text-on-primary rounded-xl font-bold font-body-md text-body-md hover:bg-primary-container transition-all shadow-sm" to="/">
+<Link className="w-full sm:w-auto h-[56px] px-xl flex items-center justify-center bg-primary text-on-primary rounded-full font-bold font-body-md text-body-md hover:bg-primary-container transition-all shadow-sm" to="/">
                         Back to Home
                     </Link>
 <div className="relative w-full sm:w-72">

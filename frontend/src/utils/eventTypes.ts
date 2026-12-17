@@ -33,3 +33,12 @@ const ICON_LOOKUP: Record<string, string> = EVENT_TYPES.reduce(
 );
 
 export const eventTypeIcon = (label?: string) => ICON_LOOKUP[(label || '').toLowerCase()] || 'category';
+
+/** Colour block for an event type, so the same kind of event always wears the same colour. */
+const BLOCK_BY_TYPE: Record<string, string> = {
+  Concert: 'block-violet', Party: 'block-pink', Festival: 'block-pink', 'Comedy Show': 'block-pink',
+  'Awards Night': 'block-sun', Pageant: 'block-sun', Graduation: 'block-sun', Birthday: 'block-sun',
+  Conference: 'block-teal', Workshop: 'block-teal', Seminar: 'block-teal', Networking: 'block-teal', Exhibition: 'block-teal', 'Product Launch': 'block-teal',
+  Wedding: 'block-coral', Dinner: 'block-coral', Fundraiser: 'block-coral', Sports: 'block-coral',
+};
+export const eventTypeBlock = (category?: string) => (category && BLOCK_BY_TYPE[category]) || 'block-violet';

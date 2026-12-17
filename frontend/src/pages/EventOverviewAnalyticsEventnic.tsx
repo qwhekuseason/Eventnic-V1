@@ -20,7 +20,7 @@ export default function EventOverviewAnalyticsEventnic() {
       <main className="max-w-container-max mx-auto px-margin pt-lg md:pt-xl pb-xxl text-center">
         <h1 className="font-headline-md text-on-surface mb-sm">No event selected</h1>
         <p className="text-secondary mb-lg">Pick an event from your dashboard to see its analytics.</p>
-        <button onClick={() => navigate('/dashboard')} className="bg-primary text-on-primary px-lg py-md rounded-lg font-bold">Back to Dashboard</button>
+        <button onClick={() => navigate('/dashboard')} className="bg-primary text-on-primary px-lg py-md rounded-full font-bold">Back to Dashboard</button>
       </main>
     );
   }
@@ -87,7 +87,7 @@ export default function EventOverviewAnalyticsEventnic() {
           <button onClick={exportCsv} className="flex items-center gap-sm bg-surface-container-highest text-on-surface px-md py-base rounded-lg border border-outline-variant font-label-md text-label-md hover:bg-surface-variant transition-all">
             <span className="material-symbols-outlined text-[18px]">file_download</span> Export CSV
           </button>
-          <button onClick={() => navigate(`/event/${event.slug}/edit`)} className="flex items-center gap-sm bg-primary text-on-primary px-lg py-base rounded-lg font-label-md text-label-md shadow-sm hover:opacity-90 active:scale-[0.99] transition-all">
+          <button onClick={() => navigate(`/event/${event.slug}/edit`)} className="flex items-center gap-sm bg-primary text-on-primary px-lg py-base rounded-full font-label-md text-label-md shadow-sm hover:opacity-90 active:scale-[0.99] transition-all">
             <span className="material-symbols-outlined text-[18px]">edit</span> Edit Event
           </button>
         </div>

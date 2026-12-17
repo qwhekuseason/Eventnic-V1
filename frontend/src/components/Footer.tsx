@@ -14,16 +14,16 @@ const Footer = memo(function Footer() {
     e.preventDefault();
     const value = email.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) {
-      toast.error('Please enter a valid email address.');
+      toast.error('Enter a valid email address, like you@example.com.');
       return;
     }
     setSubscribing(true);
     try {
       await siteApi.subscribe(value);
       setEmail('');
-      toast.success('Thanks for subscribing!');
+      toast.success('Subscribed');
     } catch (err) {
-      toast.error(errorMessage(err, 'Could not subscribe right now. Please try again.'));
+      toast.error(errorMessage(err, 'Couldn\'t subscribe right now. Try again in a minute.'));
     } finally {
       setSubscribing(false);
     }
@@ -39,7 +39,7 @@ const Footer = memo(function Footer() {
             <div>
               <Logo variant="white" />
               <p className="text-secondary font-body-md mt-md max-w-[384px] leading-relaxed">
-                Your ultimate platform for seamless event management. From ticket sales and RSVPs to live voting and check-ins, we provide everything you need to make your event a success.
+                Tickets, nominations, paid voting and payouts for events across Ghana. Pay with Mobile Money or card, vote online or by USSD.
               </p>
             </div>
             
@@ -49,34 +49,35 @@ const Footer = memo(function Footer() {
           <div className="col-span-1 md:col-span-2 lg:col-span-2">
             <h4 className="text-[13px] font-semibold text-on-surface mb-md">Product</h4>
             <ul className="space-y-sm">
-              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/explore">Explore Events</Link></li>
+              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/explore">Explore events</Link></li>
               <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/ticketing">Ticketing</Link></li>
               <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/marketplace">Marketplace</Link></li>
               <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/pricing">Pricing</Link></li>
-              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/about">About Us</Link></li>
-              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/contact">Contact Sales</Link></li>
+              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/about">About us</Link></li>
+              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/contact">Contact sales</Link></li>
             </ul>
           </div>
           
           <div className="col-span-1 md:col-span-2 lg:col-span-2">
             <h4 className="text-[13px] font-semibold text-on-surface mb-md">Support</h4>
             <ul className="space-y-sm">
-              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/ticket-lookup">Find My Tickets</Link></li>
-              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/help">Help Center</Link></li>
-              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/privacy-policy">Privacy Policy</Link></li>
-              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/terms-of-service">Terms of Service</Link></li>
-              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/refund-policy">Refund Policy</Link></li>
+              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/ticket-lookup">Find my tickets</Link></li>
+              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/help">Help center</Link></li>
+              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/privacy-policy">Privacy policy</Link></li>
+              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/terms-of-service">Terms of service</Link></li>
+              <li><Link className="text-secondary text-[14px] hover:text-on-surface" to="/refund-policy">Refund policy</Link></li>
             </ul>
           </div>
           
           <div className="col-span-1 md:col-span-4 lg:col-span-3">
-            <h4 className="text-[13px] font-semibold text-on-surface mb-md">Stay Updated</h4>
+            <h4 className="text-[13px] font-semibold text-on-surface mb-md">Stay updated</h4>
             <p className="text-secondary font-body-sm mb-sm">Get the latest news and event tips right in your inbox.</p>
             <form onSubmit={handleSubscribe} className="flex gap-2">
               <input 
                 type="email" 
                 required 
-                placeholder="Enter your email" 
+                placeholder="you@example.com"
+                aria-label="Email address" 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full min-w-0 h-11 font-body-sm"
@@ -84,7 +85,7 @@ const Footer = memo(function Footer() {
               <button 
                 type="submit" 
                 disabled={subscribing}
-                className="btn-primary shrink-0 disabled:opacity-60"
+                className="btn-sun shrink-0 disabled:opacity-60"
               >
                 Subscribe
               </button>
@@ -96,7 +97,7 @@ const Footer = memo(function Footer() {
         <div className="border-t border-outline-variant pt-lg flex flex-col md:flex-row justify-between items-center gap-md">
           <p className="text-secondary font-body-sm text-body-sm">© {new Date().getFullYear()} Eventnic Inc. All rights reserved.</p>
           <p className="text-secondary font-body-sm flex items-center gap-xs">
-            <span className="material-symbols-outlined text-[18px]">location_on</span> Kumasi, Ghana · Prices in GH₵
+            <span className="material-symbols-outlined text-[18px]">location_on</span> Kumasi, Ghana. Prices in GH₵
           </p>
         </div>
       </div>

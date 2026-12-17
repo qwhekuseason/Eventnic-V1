@@ -37,7 +37,7 @@
   --color-error-container: #fef3f2;
   --color-on-error-container: #912018;
 
-  --color-background: #ffffff;
+  --color-background: #f8f7fc;
   --color-on-background: #16141f;
 
   --color-surface: #ffffff;
@@ -63,8 +63,8 @@
   /* === Radius: one small set used everywhere === */
   --radius-lg: 0.5rem;    /* 8px  - chips, small controls */
   --radius-xl: 0.75rem;   /* 12px - buttons, inputs */
-  --radius-2xl: 1rem;     /* 16px - cards */
-  --radius-3xl: 1.25rem;  /* 20px - large panels */
+  --radius-2xl: 1.25rem;  /* 20px - cards */
+  --radius-3xl: 1.75rem;  /* 28px - large panels and colour blocks */
 
   /* === Elevation: soft, low-contrast shadows === */
   --shadow-xs: 0 1px 2px rgb(22 20 31 / 0.05);
@@ -87,33 +87,33 @@
   --spacing-container-max: 1280px;
 
   /* === Typography === */
-  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-headline-lg: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-headline-lg-mobile: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-headline-md: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-headline-sm: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-label-lg: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-label-md: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-label-sm: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-body-lg: "Inter", system-ui, sans-serif;
-  --font-body-md: "Inter", system-ui, sans-serif;
-  --font-body-sm: "Inter", system-ui, sans-serif;
+  --font-display: "Unbounded", "DM Sans", system-ui, sans-serif;
+  --font-headline-lg: "Unbounded", "DM Sans", system-ui, sans-serif;
+  --font-headline-lg-mobile: "Unbounded", "DM Sans", system-ui, sans-serif;
+  --font-headline-md: "Unbounded", "DM Sans", system-ui, sans-serif;
+  --font-headline-sm: "DM Sans", system-ui, sans-serif;
+  --font-label-lg: "DM Sans", system-ui, sans-serif;
+  --font-label-md: "DM Sans", system-ui, sans-serif;
+  --font-label-sm: "DM Sans", system-ui, sans-serif;
+  --font-body-lg: "DM Sans", system-ui, sans-serif;
+  --font-body-md: "DM Sans", system-ui, sans-serif;
+  --font-body-sm: "DM Sans", system-ui, sans-serif;
 
-  --text-display: 40px;
-  --text-display--line-height: 46px;
+  --text-display: 38px;
+  --text-display--line-height: 44px;
   --text-display--font-weight: 700;
   --text-display--letter-spacing: -0.03em;
 
-  --text-headline-lg: 28px;
-  --text-headline-lg--line-height: 36px;
+  --text-headline-lg: 26px;
+  --text-headline-lg--line-height: 34px;
   --text-headline-lg--font-weight: 700;
   --text-headline-lg--letter-spacing: -0.02em;
-  --text-headline-lg-mobile: 24px;
-  --text-headline-lg-mobile--line-height: 32px;
+  --text-headline-lg-mobile: 22px;
+  --text-headline-lg-mobile--line-height: 30px;
   --text-headline-lg-mobile--font-weight: 700;
 
-  --text-headline-md: 24px;
-  --text-headline-md--line-height: 32px;
+  --text-headline-md: 21px;
+  --text-headline-md--line-height: 30px;
   --text-headline-md--font-weight: 600;
 
   --text-headline-sm: 20px;
@@ -143,12 +143,20 @@
 
   --radius-full: 9999px;
 
-  /* === Vibrant accents: night violet + kente colours (used sparingly) === */
-  --color-night: #140d33;
-  --color-night-soft: #221a4d;
-  --color-gold: #f5b301;
-  --color-kente-green: #0e8f5a;
-  --color-clay: #e0482f;
+  /* === Stage lights + painted-sign colour blocks ===
+     night: hero/footer/sidebar canvas. pink/cyan: spotlight glows on night areas only.
+     sun/coral/teal: solid colour blocks (event types, highlights) with dark text on top.
+     gold/kente-green/clay are the older names, re-pointed so existing markup follows. */
+  --color-night: #120b26;
+  --color-night-soft: #1e1440;
+  --color-pink: #ff3d9a;
+  --color-cyan: #3de8ff;
+  --color-sun: #ffd23f;
+  --color-coral: #ff6b4a;
+  --color-teal: #1fb89a;
+  --color-gold: #ffd23f;
+  --color-kente-green: #0d8f72;
+  --color-clay: #f2553a;
 }
 
 /* ============================================================
@@ -159,7 +167,8 @@ html {
 }
 
 body {
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: 'DM Sans', system-ui, sans-serif;
+  font-optical-sizing: auto;
   background-color: var(--color-background);
   color: var(--color-on-background);
   -webkit-font-smoothing: antialiased;
@@ -168,10 +177,22 @@ body {
   overflow-x: hidden;
 }
 
-h1, h2, h3, h4, .font-display {
+/* Unbounded (wide, chunky) for page and section titles; card-level titles stay in DM Sans. */
+h1, h2, .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   text-wrap: balance;
+}
+h3, h4 {
+  font-family: "DM Sans", system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+/* Big numbers (stats, prices, vote counts) read like a scoreboard */
+.font-numeric {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
 
 p { text-wrap: pretty; }
@@ -243,8 +264,9 @@ a, button, input, select, textarea, [role="button"] {
   position: relative;
   isolation: isolate;
   background:
-    radial-gradient(ellipse 60% 70% at 85% 0%, rgb(124 92 255 / 0.45), transparent 65%),
-    radial-gradient(ellipse 50% 60% at 0% 100%, rgb(245 179 1 / 0.16), transparent 60%),
+    radial-gradient(ellipse 55% 75% at 88% -5%, rgb(122 60 255 / 0.55), transparent 65%),
+    radial-gradient(ellipse 45% 60% at 0% 105%, rgb(255 61 154 / 0.28), transparent 62%),
+    radial-gradient(ellipse 35% 45% at 55% 120%, rgb(61 232 255 / 0.16), transparent 60%),
     var(--color-night);
   color: #ffffff;
 }
@@ -258,8 +280,8 @@ a, button, input, select, textarea, [role="button"] {
   width: 520px; height: 520px;
   left: 55%; top: -180px;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgb(124 92 255 / 0.55), transparent 65%);
-  filter: blur(20px);
+  background: radial-gradient(circle, rgb(255 61 154 / 0.35), rgb(122 60 255 / 0.25) 40%, transparent 68%);
+  filter: blur(24px);
   animation: hero-drift 14s ease-in-out infinite alternate;
   pointer-events: none;
 }
@@ -284,14 +306,18 @@ html.dark .hero-section input, html.dark .hero-section .glass-panel-dark, html.d
 /* Dark night band for full-width sections, footer and banners */
 .band-night {
   background:
-    radial-gradient(ellipse 55% 80% at 100% 0%, rgb(124 92 255 / 0.35), transparent 65%),
+    radial-gradient(ellipse 55% 80% at 100% 0%, rgb(122 60 255 / 0.40), transparent 65%),
+    radial-gradient(ellipse 40% 70% at 0% 100%, rgb(255 61 154 / 0.18), transparent 60%),
     var(--color-night);
   color: #ffffff;
 }
 
 /* Intentionally dark brand panel (login/signup side panel, text over photos) */
 .brand-panel {
-  background-color: var(--color-night);
+  background:
+    radial-gradient(ellipse 70% 50% at 100% 0%, rgb(122 60 255 / 0.45), transparent 65%),
+    radial-gradient(ellipse 60% 45% at 0% 100%, rgb(255 61 154 / 0.25), transparent 60%),
+    var(--color-night);
   color: #f7f5fc;
 }
 
@@ -329,8 +355,9 @@ html.dark .hero-section input, html.dark .hero-section .glass-panel-dark, html.d
 /* bg version (for bg-clip text in TSX) */
 .bg-gradient-premium {
   background:
-    radial-gradient(ellipse 70% 90% at 100% 0%, rgb(124 92 255 / 0.55), transparent 70%),
-    linear-gradient(135deg, #2a1a7a 0%, var(--color-night) 100%);
+    radial-gradient(ellipse 70% 90% at 100% 0%, rgb(122 60 255 / 0.6), transparent 70%),
+    radial-gradient(ellipse 50% 70% at 0% 100%, rgb(255 61 154 / 0.25), transparent 65%),
+    linear-gradient(135deg, #2a1670 0%, var(--color-night) 100%);
 }
 
 /* ============================================================
@@ -414,17 +441,28 @@ button {
 
 /* In the components layer so per-use utilities (e.g. inline-flex, w-full) can still override them. */
 @layer components {
+  .btn-sun {
+    @apply bg-sun text-[#2b2100] hover:bg-[#ffdc66] active:scale-[0.98] px-lg py-base min-h-11 rounded-full font-bold text-[15px] flex items-center justify-center gap-sm;
+  }
+
+  /* A solid colour block (event types, highlights). Text on top uses the matching dark ink. */
+  .block-sun   { background: var(--color-sun);   color: #2b2100; }
+  .block-coral { background: var(--color-coral); color: #2b0d05; }
+  .block-teal  { background: var(--color-teal);  color: #032b22; }
+  .block-violet{ background: var(--color-primary); color: #ffffff; }
+  .block-pink  { background: var(--color-pink);  color: #2e0618; }
+
   .btn-primary,
   .btn-secondary {
-    @apply bg-primary text-on-primary hover:bg-primary-container active:scale-[0.98] shadow-sm px-lg py-base min-h-11 rounded-xl font-semibold text-[15px] flex items-center justify-center gap-sm disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:shadow-none disabled:active:scale-100;
+    @apply bg-primary text-on-primary hover:bg-primary-container active:scale-[0.98] shadow-sm px-lg py-base min-h-11 rounded-full font-semibold text-[15px] flex items-center justify-center gap-sm disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:shadow-none disabled:active:scale-100;
   }
 
   .btn-ghost {
-    @apply bg-transparent text-primary hover:bg-primary/8 active:scale-[0.98] px-lg py-base min-h-11 rounded-xl font-semibold text-[15px] flex items-center justify-center gap-sm disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:active:scale-100;
+    @apply bg-transparent text-primary hover:bg-primary/8 active:scale-[0.98] px-lg py-base min-h-11 rounded-full font-semibold text-[15px] flex items-center justify-center gap-sm disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:active:scale-100;
   }
 
   .btn-outline {
-    @apply bg-surface border border-outline-variant text-on-surface shadow-xs hover:bg-surface-container-low hover:border-outline active:scale-[0.98] px-lg py-base min-h-11 rounded-xl font-semibold text-[15px] flex items-center justify-center gap-sm disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:active:scale-100;
+    @apply bg-surface border border-outline-variant text-on-surface shadow-xs hover:bg-surface-container-low hover:border-outline active:scale-[0.98] px-lg py-base min-h-11 rounded-full font-semibold text-[15px] flex items-center justify-center gap-sm disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:active:scale-100;
   }
 }
 
@@ -433,26 +471,26 @@ button {
    Scoped to html.dark so the hero-section (always dark) is unaffected
    ============================================================ */
 html.dark {
-  --color-background:                #0e0e12;
+  --color-background:                #0d0820;
   --color-on-background:             #f3f2f7;
 
-  --color-surface:                   #16161c;
+  --color-surface:                   #150f2c;
   --color-on-surface:                #f3f2f7;
 
-  --color-surface-bright:            #24232c;
-  --color-surface-dim:               #0a0a0d;
+  --color-surface-bright:            #251c48;
+  --color-surface-dim:               #0a0618;
 
-  --color-surface-container-lowest:  #0a0a0d;
-  --color-surface-container-low:     #131318;
-  --color-surface-container:         #1b1b22;
-  --color-surface-container-high:    #23232b;
-  --color-surface-container-highest: #2c2b35;
+  --color-surface-container-lowest:  #0a0618;
+  --color-surface-container-low:     #130d28;
+  --color-surface-container:         #1b1436;
+  --color-surface-container-high:    #231a42;
+  --color-surface-container-highest: #2c2250;
 
-  --color-surface-variant:           #23232b;
-  --color-on-surface-variant:        #aaa8b8;
+  --color-surface-variant:           #231a42;
+  --color-on-surface-variant:        #b3abd6;
 
-  --color-outline:                   #6d6a7d;
-  --color-outline-variant:           #2a2932;
+  --color-outline:                   #6e6494;
+  --color-outline-variant:           #2b2350;
 
   --color-primary:                   #a594ff;
   --color-on-primary:                #160a4d;
@@ -462,9 +500,9 @@ html.dark {
   --color-primary-fixed-dim:         #3a2d73;
   --color-on-primary-fixed:          #ece8ff;
 
-  --color-secondary:                 #aaa8b8;
+  --color-secondary:                 #b3abd6;
   --color-on-secondary:              #0e0e12;
-  --color-secondary-container:       #23232b;
+  --color-secondary-container:       #231a42;
   --color-on-secondary-container:    #d9d7e4;
 
   --color-tertiary:                  #b9a8ff;
@@ -485,7 +523,8 @@ html.dark {
 
 html.dark .hero-section {
   background:
-    radial-gradient(ellipse 80% 60% at 50% -10%, rgb(124 92 255 / 0.18), transparent 70%),
+    radial-gradient(ellipse 55% 75% at 88% -5%, rgb(122 60 255 / 0.45), transparent 65%),
+    radial-gradient(ellipse 45% 60% at 0% 105%, rgb(255 61 154 / 0.22), transparent 62%),
     var(--color-background);
 }
 
