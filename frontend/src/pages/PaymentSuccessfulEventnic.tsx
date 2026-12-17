@@ -57,7 +57,7 @@ export default function PaymentSuccessfulEventnic() {
           <span className="w-16 h-16 rounded-full bg-emerald-500/12 text-emerald-600 inline-flex items-center justify-center mb-md">
             <span className="material-symbols-outlined !text-[36px]" style={{ fontVariationSettings: '"FILL" 1' }}>check_circle</span>
           </span>
-          <h1 className="text-[28px] sm:text-[34px] font-bold text-on-surface">
+          <h1 className="text-[24px] sm:text-[28px] font-bold text-on-surface">
             {isVote ? 'Thanks for voting!' : "You're going!"}
           </h1>
           <p className="text-on-surface-variant mt-sm text-[16px]">

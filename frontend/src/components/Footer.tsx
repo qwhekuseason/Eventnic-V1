@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom';
 import { memo, useState } from 'react';
 import toast from 'react-hot-toast';
 import Logo from './Logo';
-import { getFirestore, doc, setDoc } from 'firebase/firestore';
-import { app } from '../config/firebase';
+import { errorMessage } from '../lib/api';
+import { siteApi } from '../lib/platformApi';
 
 const Footer = memo(function Footer() {
   const [email, setEmail] = useState('');
@@ -19,18 +19,11 @@ const Footer = memo(function Footer() {
     }
     setSubscribing(true);
     try {
-      // One doc per address; the rules only allow creating it, so a repeat signup is rejected.
-      await setDoc(doc(getFirestore(app), 'newsletterSubscribers', value), { email: value, createdAt: Date.now() });
+      await siteApi.subscribe(value);
       setEmail('');
       toast.success('Thanks for subscribing!');
     } catch (err) {
-      if ((err as { code?: string })?.code === 'permission-denied') {
-        setEmail('');
-        toast.success("You're already subscribed.");
-      } else {
-        console.error('Newsletter signup failed:', err);
-        toast.error('Could not subscribe right now. Please try again.');
-      }
+      toast.error(errorMessage(err, 'Could not subscribe right now. Please try again.'));
     } finally {
       setSubscribing(false);
     }

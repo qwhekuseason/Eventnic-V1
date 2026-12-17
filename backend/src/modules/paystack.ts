@@ -1,4 +1,4 @@
-import { HttpError } from './auth';
+import { HttpError } from '../lib/httpError';
 
 const PAYSTACK_API = 'https://api.paystack.co';
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -86,21 +86,6 @@ export const verifyPaystackPayment = async (reference: string): Promise<Verified
     email: body.data.customer?.email || '',
     metadata,
   };
-};
-
-/**
- * Checks that a verified payment covers at least `expectedSubtotal` (GH₵) for the given event.
- * The platform service fee sits on top of the subtotal, so we only require the face value
- * to be covered — that is the part that must never be skipped.
- */
-export const assertPaymentCovers = (payment: VerifiedPayment, eventId: string, expectedSubtotal: number) => {
-  if (payment.currency !== 'GHS') throw new HttpError(402, 'Unexpected payment currency');
-  if (payment.metadata.event_id && payment.metadata.event_id !== eventId) {
-    throw new HttpError(402, 'Payment does not belong to this event');
-  }
-  if (payment.amount < Math.round(expectedSubtotal * 100)) {
-    throw new HttpError(402, 'Payment amount is less than the order total');
-  }
 };
 
 export type MomoProvider = 'mtn' | 'vod' | 'atl';

@@ -3,10 +3,14 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useEvents, type Nominee } from '../contexts/EventsContext';
 import PageSkeleton from '../components/PageSkeleton';
 import { isVotingClosed } from '../utils/eventDates';
-import { money } from '../utils/eventFormat';
+import { money, nomineeCode } from '../utils/eventFormat';
+import { useLiveVotes } from '../lib/liveResults';
 
 /** Base USSD string from config, e.g. "*347*88". Hidden entirely when not configured. */
 const USSD_BASE = (import.meta.env.VITE_USSD_CODE as string | undefined)?.replace(/#$/, '');
+
+/** "7" finds nominee "07", like the USSD menu. */
+const sameCode = (code: string, typed: string) => code.toLowerCase().replace(/^0+(?=.)/, '') === typed.replace(/^0+(?=.)/, '');
 
 function NomineeCard({ nominee, rank, share, closed, onVote }: { nominee: Nominee; rank: number; share: number; closed: boolean; onVote: () => void }) {
   const leader = rank === 1 && (nominee.votes || 0) > 0;
@@ -29,7 +33,7 @@ function NomineeCard({ nominee, rank, share, closed, onVote }: { nominee: Nomine
           <h3 className="font-semibold text-on-surface truncate group-hover:text-primary">{nominee.name}</h3>
           {leader && <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-primary/10 text-primary shrink-0">Leading</span>}
         </div>
-        <p className="text-[12px] text-on-surface-variant">Code <span className="font-mono font-semibold text-on-surface">{nominee.id.slice(0, 4).toUpperCase()}</span></p>
+        <p className="text-[12px] text-on-surface-variant">Code <span className="font-mono font-semibold text-on-surface">{nomineeCode(nominee)}</span></p>
         <div className="mt-2 flex items-center gap-2">
           <div className="flex-1 h-1.5 rounded-full bg-surface-container overflow-hidden">
             <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${Math.max(share, (nominee.votes || 0) > 0 ? 3 : 0)}%` }} />
@@ -56,7 +60,14 @@ export default function PublicVotingPage() {
   const [search, setSearch] = useState('');
 
   const event = getEvent(slug || '');
-  const categories = useMemo(() => event?.votingCategories || [], [event]);
+  const live = useLiveVotes(event?.slug);
+  // Live counts (API mode) replace the counts loaded with the event.
+  const categories = useMemo(
+    () => (event?.votingCategories || []).map((c) => (live
+      ? { ...c, nominees: c.nominees.map((n) => ({ ...n, votes: live.get(n.id) ?? n.votes })) }
+      : c)),
+    [event, live],
+  );
 
   if (!event && !eventsLoaded) return <PageSkeleton />;
 
@@ -77,10 +88,11 @@ export default function PublicVotingPage() {
   const votePrice = Number(event.votePrice) || 0;
   const q = search.trim().toLowerCase();
   const visible = (tab === 'all' ? categories : categories.filter((c) => c.id === tab))
-    .map((c) => ({ ...c, nominees: q ? c.nominees.filter((n) => n.name.toLowerCase().includes(q) || n.id.slice(0, 4).toLowerCase() === q) : c.nominees }))
+    .map((c) => ({ ...c, nominees: q ? c.nominees.filter((n) => n.name.toLowerCase().includes(q) || sameCode(nomineeCode(n), q)) : c.nominees }))
     .filter((c) => c.nominees.length > 0 || !q);
   const totalVotes = categories.reduce((n, c) => n + c.nominees.reduce((m, x) => m + (x.votes || 0), 0), 0);
-  const ussd = USSD_BASE ? `${USSD_BASE}*${event.id.slice(0, 4).toUpperCase()}#` : null;
+  // Dial the platform code, then enter the organizer's event code.
+  const ussd = USSD_BASE && event.ussdCode ? `${USSD_BASE}#` : null;
 
   return (
     <main className="pt-[64px] pb-xxl">
@@ -100,11 +112,14 @@ export default function PublicVotingPage() {
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Voting open
                   </span>
                 )}
+                {live && !closed && (
+                  <span className="text-[12px] font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary" title="Counts update by themselves">Live</span>
+                )}
                 <span className="text-[12px] font-semibold px-2 py-0.5 rounded-md bg-surface-container text-on-surface-variant">
-                  {votePrice > 0 ? `${money(votePrice)} per vote` : 'Free voting'}
+                  {votePrice > 0 ? `${money(votePrice)} per vote` : 'Voting opens soon'}
                 </span>
               </div>
-              <h1 className="text-[30px] sm:text-[40px] font-extrabold text-on-surface leading-tight">{event.title}</h1>
+              <h1 className="text-[26px] sm:text-[32px] font-bold text-on-surface leading-tight">{event.title}</h1>
               <p className="text-on-surface-variant mt-1">
                 {categories.length} {categories.length === 1 ? 'category' : 'categories'} · {totalVotes.toLocaleString()} votes cast
               </p>
@@ -118,6 +133,9 @@ export default function PublicVotingPage() {
                 <span>
                   <span className="block text-[12px] text-on-surface-variant">No internet? Dial to vote</span>
                   <span className="block font-mono font-bold text-on-surface">{ussd}</span>
+                  {event.ussdCode && (
+                    <span className="block text-[12px] text-on-surface-variant">Event code <span className="font-mono font-semibold text-on-surface">{event.ussdCode}</span></span>
+                  )}
                 </span>
               </a>
             )}

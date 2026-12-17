@@ -6,7 +6,6 @@ import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './contexts/AuthContext';
 import { EventsProvider } from './contexts/EventsContext';
-import { NominationsProvider } from './contexts/NominationsContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { useAuth } from './contexts/AuthContext';
 import DashboardShell from './components/DashboardShell';
@@ -45,16 +44,19 @@ const EditEventEventnic = lazy(() => import('./pages/EditEventEventnic'));
 const EventnicEventManagementPlatform = lazy(() => import('./pages/EventnicEventManagementPlatform'));
 const EventOverviewAnalyticsEventnic = lazy(() => import('./pages/EventOverviewAnalyticsEventnic'));
 const ExploreEventsEventnic = lazy(() => import('./pages/ExploreEventsEventnic'));
-const ForgotPasswordEventnic = lazy(() => import('./pages/ForgotPasswordEventnic'));
+const ForgotPasswordEventnic = lazy(() => import('./pages/auth/PasswordResetApi').then((m) => ({ default: m.ForgotPasswordApi })));
 const HelpCenterEventnic = lazy(() => import('./pages/HelpCenterEventnic'));
 const HomeEventnic = lazy(() => import('./pages/HomeEventnic'));
-const LoginEventnic = lazy(() => import('./pages/LoginEventnic'));
+const LoginEventnic = lazy(() => import('./pages/auth/SignInApi'));
+const VerifyEmail = lazy(() => import('./pages/auth/VerifyEmail'));
+const ResetPasswordApi = lazy(() => import('./pages/auth/PasswordResetApi').then((m) => ({ default: m.ResetPasswordApi })));
+const TwoFactor = lazy(() => import('./pages/auth/TwoFactor'));
 const MyTicketsEventnic = lazy(() => import('./pages/MyTicketsEventnic'));
 const PricingEventnic = lazy(() => import('./pages/PricingEventnic'));
 const TicketingEventnic = lazy(() => import('./pages/TicketingEventnic'));
 const OrganizerDashboardEventnic = lazy(() => import('./pages/OrganizerDashboardEventnic'));
 const PaymentSuccessfulEventnic = lazy(() => import('./pages/PaymentSuccessfulEventnic'));
-const PayoutSettingsEventnic = lazy(() => import('./pages/PayoutSettingsEventnic'));
+const PayoutSettingsEventnic = lazy(() => import('./pages/PayoutSettingsApi'));
 const AccountSettingsEventnic = lazy(() => import('./pages/AccountSettingsEventnic'));
 
 const PrivacyPolicyEventnic = lazy(() => import('./pages/PrivacyPolicyEventnic'));
@@ -64,14 +66,13 @@ const TicketLookupEventnic = lazy(() => import('./pages/TicketLookupEventnic'));
 const PublicEventPage = lazy(() => import('./pages/PublicEventPage'));
 const PublicVotingPage = lazy(() => import('./pages/PublicVotingPage'));
 const PublicNomineeVotingPage = lazy(() => import('./pages/PublicNomineeVotingPage'));
-const SignupEventnic = lazy(() => import('./pages/SignupEventnic'));
-const SignupVerificationEventnic = lazy(() => import('./pages/SignupVerificationEventnic'));
+const SignupEventnic = lazy(() => import('./pages/auth/SignUpApi'));
 const TermsOfServiceEventnic = lazy(() => import('./pages/TermsOfServiceEventnic'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const NomineeDashboard = lazy(() => import('./pages/nominee/NomineeDashboard'));
-const AdminUserManagement = lazy(() => import('./pages/admin/AdminUserManagement'));
+const AdminUserManagement = lazy(() => import('./pages/admin/AdminUsersApi'));
 const AdminEventModeration = lazy(() => import('./pages/admin/AdminEventModeration'));
-const OrganizerEmailBroadcasts = lazy(() => import('./pages/organizer/OrganizerEmailBroadcasts'));
+const OrganizerEmailBroadcasts = lazy(() => import('./pages/organizer/OrganizerBroadcastsApi'));
 const OrganizerCheckInScanner = lazy(() => import('./pages/organizer/OrganizerCheckInScanner'));
 const OrganizerNominations = lazy(() => import('./pages/organizer/OrganizerNominations'));
 const VendorDashboard = lazy(() => import('./pages/vendor/VendorDashboard'));
@@ -83,7 +84,7 @@ const NomineeVoteResults = lazy(() => import('./pages/nominee/NomineeVoteResults
 const PublicNominationForm = lazy(() => import('./pages/PublicNominationForm'));
 const Marketplace = lazy(() => import('./pages/Marketplace'));
 const VoterDashboard = lazy(() => import('./pages/VoterDashboard'));
-const AdminTransactions = lazy(() => import('./pages/admin/AdminTransactions'));
+const AdminTransactions = lazy(() => import('./pages/admin/AdminTransactionsApi'));
 const AdminMessages = lazy(() => import('./pages/admin/AdminMessages'));
 const OrganizerTransactions = lazy(() => import('./pages/organizer/OrganizerTransactions'));
 const SettingsEventnic = lazy(() => import('./pages/SettingsEventnic'));
@@ -91,7 +92,7 @@ const SettingsEventnic = lazy(() => import('./pages/SettingsEventnic'));
 function Layout() {
   const location = useLocation();
   const { isAuthenticated } = useAuth();
-  const hideHeaderFooter = ['/login', '/signup', '/signup/verification', '/forgot-password'].includes(location.pathname);
+  const hideHeaderFooter = ['/login', '/signup', '/signup/verification', '/forgot-password', '/verify-email', '/reset-password', '/two-factor'].includes(location.pathname);
   // Signed-in app screens get the sidebar shell and no marketing footer.
   const inDashboard = isAuthenticated && isDashboardPath(location.pathname);
 
@@ -111,8 +112,12 @@ function Layout() {
 
             <Route path="/login" element={<LoginEventnic />} />
             <Route path="/signup" element={<SignupEventnic />} />
-            <Route path="/signup/verification" element={<SignupVerificationEventnic />} />
+            {/* Organizer business details now live in account settings. */}
+            <Route path="/signup/verification" element={<Navigate to="/settings/account" replace />} />
             <Route path="/forgot-password" element={<ForgotPasswordEventnic />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/reset-password" element={<ResetPasswordApi />} />
+            <Route path="/two-factor" element={<TwoFactor />} />
             <Route path="/event/:slug" element={<PublicEventPage />} />
             <Route path="/event/:slug/vote" element={<PublicVotingPage />} />
             <Route path="/event/:slug/vote/:categoryId/:nomineeId" element={<PublicNomineeVotingPage />} />
@@ -206,9 +211,7 @@ export default function App() {
       <BrowserRouter>
         <AuthProvider>
           <EventsProvider>
-              <NominationsProvider>
-                <Layout />
-              </NominationsProvider>
+            <Layout />
           </EventsProvider>
         </AuthProvider>
       </BrowserRouter>

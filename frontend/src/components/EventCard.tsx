@@ -57,7 +57,7 @@ export default function EventCard({ event }: { event: EventRecord }) {
 
       <div className="p-md flex flex-col flex-grow gap-1.5">
         <p className="text-[13px] font-semibold text-primary">{formatEventDate(event.date, event.time)}</p>
-        <h3 className="text-[17px] leading-snug font-bold text-on-surface line-clamp-2 group-hover:text-primary transition-colors">{event.title}</h3>
+        <h3 className="text-[16px] leading-snug font-bold text-on-surface line-clamp-2 group-hover:text-primary transition-colors">{event.title}</h3>
         <p className="text-[14px] text-on-surface-variant flex items-center gap-1 min-w-0">
           <span className="material-symbols-outlined !text-[16px] shrink-0">{event.locationType === 'online' ? 'videocam' : 'location_on'}</span>
           <span className="truncate">{event.locationType === 'online' ? 'Online event' : event.location || 'Venue TBA'}</span>

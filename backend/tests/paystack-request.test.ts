@@ -1,7 +1,5 @@
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
 
-jest.mock('firebase-admin/auth', () => ({ getAuth: jest.fn() }));
-jest.mock('firebase-admin/firestore', () => ({ getFirestore: jest.fn() }));
 
 import { paystackRequest, backoffDelay } from '../src/modules/paystack';
 

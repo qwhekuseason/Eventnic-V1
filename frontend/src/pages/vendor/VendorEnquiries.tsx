@@ -49,7 +49,7 @@ export default function VendorEnquiries() {
       ) : items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-outline-variant bg-surface px-lg py-xxl text-center">
           <span className="material-symbols-outlined text-on-surface-variant">forum</span>
-          <h2 className="text-[17px] font-bold text-on-surface mt-1">No enquiries yet</h2>
+          <h2 className="text-[16px] font-bold text-on-surface mt-1">No enquiries yet</h2>
           <p className="text-on-surface-variant mt-1 mb-lg">When organizers contact you through your listing, their messages appear here and in your email.</p>
           <Link to="/vendor" className="btn-outline inline-flex">Back to my listings</Link>
         </div>

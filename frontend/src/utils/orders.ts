@@ -1,10 +1,18 @@
-import { getAuth } from 'firebase/auth';
-import { app } from '../config/firebase';
-import { apiBaseUrl, secureId } from '../config/api';
+import { secureId } from '../config/api';
+import { api, ApiError } from '../lib/api';
+
+export interface IssuedTicket {
+  code: string;
+  tierName: string;
+  attendeeName: string;
+}
 
 export interface OrderResult {
   type: 'ticket' | 'vote' | 'listing';
+  /** Ticket codes; each opens /ticket-lookup?id=. */
   ticketIds?: string[];
+  tickets?: IssuedTicket[];
+  votes?: number;
   voteId?: string;
   listingId?: string;
 }
@@ -34,32 +42,24 @@ export class OrderError extends Error {
   }
 }
 
-const authHeader = async (): Promise<Record<string, string>> => {
-  const token = await getAuth(app).currentUser?.getIdToken().catch(() => null);
-  return token ? { Authorization: `Bearer ${token}` } : {};
-};
+/** The API returns ticket codes; pages also read them as `ticketIds`. */
+const normalizeResult = (r: OrderResult | undefined): OrderResult | undefined =>
+  r && r.tickets ? { ...r, ticketIds: r.tickets.map((t) => t.code) } : r;
 
 const post = async <T,>(path: string, body?: unknown): Promise<T> => {
-  let res: Response;
   try {
-    res = await fetch(`${apiBaseUrl}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(20_000),
-    });
-  } catch {
-    throw new OrderError('We could not reach Eventnic. Check your connection and try again.', 0);
+    // The session cookie identifies signed-in buyers; anonymous voter ids are not used.
+    const payload = body && typeof body === 'object' && 'voterId' in body ? { ...(body as Record<string, unknown>), voterId: undefined } : body;
+    const data = await api<T & { result?: OrderResult }>(path, { method: 'POST', body: payload ?? {} });
+    return (data.result ? { ...data, result: normalizeResult(data.result) } : data) as T;
+  } catch (err) {
+    if (err instanceof ApiError) throw new OrderError(err.message, err.status);
+    throw err;
   }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new OrderError(data.error || 'Something went wrong. Please try again.', res.status);
-  return data as T;
 };
 
-/** Stable id for anonymous voters (signed-in voters are identified by their account). */
+/** Stable id for anonymous voters (the server identifies signed-in voters by their session). */
 export const getVoterId = () => {
-  const uid = getAuth(app).currentUser?.uid;
-  if (uid) return uid;
   let id = localStorage.getItem('anonVoterId');
   if (!id) {
     id = secureId().slice(0, 8);
@@ -69,7 +69,14 @@ export const getVoterId = () => {
 };
 
 /** Prices the order on the server. Free orders come back already `paid`. */
-export const createOrder = (req: OrderRequest) => post<CreatedOrder>('/api/orders', req);
+export const createOrder = async (req: OrderRequest): Promise<CreatedOrder> => {
+  if (req.type === 'listing') {
+    // The API sends a listing for review and returns the fee to pay, if it is still unpaid.
+    const sent = await post<{ payment?: CreatedOrder }>(`/api/me/listings/${encodeURIComponent(req.listingId)}/submit`);
+    return sent.payment ?? { reference: '', status: 'paid', subtotal: 0, fee: 0, total: 0, currency: 'GHS', result: { type: 'listing', listingId: req.listingId } };
+  }
+  return post<CreatedOrder>('/api/orders', req);
+};
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

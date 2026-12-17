@@ -8,13 +8,13 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev:api": "vite --mode api --port 5174 --strictPort"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "^1.2.4",
     "@react-google-maps/api": "^2.20.8",
     "@tailwindcss/vite": "^4.3.0",
-    "firebase": "^12.15.0",
     "framer-motion": "^12.40.0",
     "html5-qrcode": "^2.3.8",
     "qrcode.react": "^4.2.0",

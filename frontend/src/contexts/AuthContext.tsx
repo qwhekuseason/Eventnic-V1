@@ -1,8 +1,8 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type { ReactNode } from 'react';
-import { getAuth, onAuthStateChanged, signOut } from 'firebase/auth';
-import { getFirestore, doc, getDoc } from 'firebase/firestore';
-import { app } from '../config/firebase';
+import { ApiError } from '../lib/api';
+import { authApi } from '../lib/authApi';
+import type { PublicUser, SessionBody } from '../lib/authApi';
 
 export type Role = 'ADMIN' | 'ORGANIZER' | 'NOMINEE' | 'VOTER' | 'VENDOR';
 
@@ -23,13 +23,25 @@ export interface User {
   imageUrl?: string;
   bio?: string;
   socialLink?: string;
+  /** API mode only. */
+  emailVerified?: boolean;
+  twoFactorEnabled?: boolean;
 }
 
 interface AuthContextType {
   user: User | null;
+  /** Signed in and past two-factor, if the account needs it. */
   isAuthenticated: boolean;
   login: (userData: User) => void;
   logout: () => Promise<void>;
+  /** API mode: signed in, but a two-factor code is still needed (`user` is set). */
+  mfaRequired: boolean;
+  /** API mode: an admin who must set up an authenticator first. */
+  mfaSetupRequired: boolean;
+  /** API mode: store the session a sign-in call returned. */
+  applySession: (body: SessionBody) => User;
+  /** API mode: re-read the session from the server. */
+  refresh: () => Promise<User | null>;
 }
 
 export function roleHomePath(role: Role): string {
@@ -45,86 +57,92 @@ export function roleHomePath(role: Role): string {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const auth = getAuth(app);
-const db = getFirestore(app);
+const Splash = () => (
+  <div className="min-h-screen bg-background flex items-center justify-center" aria-busy="true" aria-label="Loading">
+    <img src="/eventnic.png" alt="" className="w-10 h-10 animate-pulse" />
+  </div>
+);
 
+export const fromPublicUser = (u: PublicUser): User => ({
+  id: u.id,
+  name: u.name,
+  email: u.email ?? '',
+  role: u.role,
+  status: 'active',
+  verificationStatus: u.verificationStatus,
+  phone: u.phone ?? undefined,
+  imageUrl: u.avatarUrl ?? undefined,
+  emailVerified: u.emailVerified,
+  twoFactorEnabled: u.twoFactorEnabled,
+});
+
+/** Sign-in through our own API: an HttpOnly session cookie, read back through /api/auth/me. */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<{ user: User; mfaRequired: boolean; mfaSetupRequired: boolean } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
-        try {
-          // Fetch custom user profile (role, name) from Firestore
-          const userDocRef = doc(db, 'users', firebaseUser.uid);
-          const userDoc = await getDoc(userDocRef);
-          
-          if (userDoc.exists()) {
-            const data = userDoc.data();
-            setUser({
-              id: firebaseUser.uid,
-              name: data.name || firebaseUser.email?.split('@')[0] || 'User',
-              email: firebaseUser.email || '',
-              role: (data.role as Role) || 'VOTER',
-              status: (data.status as 'active' | 'suspended' | 'pending') || 'active',
-              verificationStatus: data.verificationStatus,
-              companyName: data.companyName,
-              registrationNumber: data.registrationNumber,
-              phone: data.phone,
-              ghanaCardNumber: data.ghanaCardNumber,
-              verificationDocumentUrl: data.verificationDocumentUrl,
-              votePrice: data.votePrice,
-              balance: data.balance || 0,
-              imageUrl: data.imageUrl,
-              bio: data.bio,
-              socialLink: data.socialLink,
-            });
-          } else {
-            // Fallback if no Firestore document exists yet
-            setUser({
-              id: firebaseUser.uid,
-              name: firebaseUser.email?.split('@')[0] || 'User',
-              email: firebaseUser.email || '',
-              role: 'VOTER',
-            });
-          }
-        } catch (error) {
-          console.error("Error fetching user data from Firestore", error);
-        }
-      } else {
-        setUser(null);
-      }
-      setIsLoading(false);
-    });
-
-    return () => unsubscribe();
+  const applySession = useCallback((body: SessionBody) => {
+    const user = fromPublicUser(body.user);
+    setSession({ user, mfaRequired: body.mfaRequired, mfaSetupRequired: body.mfaSetupRequired });
+    return user;
   }, []);
 
-  // Provide a manual login setter for immediate UI updates during the login flow
-  const login = (userData: User) => {
-    setUser(userData);
-  };
+  const refresh = useCallback(async () => {
+    try {
+      return applySession(await authApi.me());
+    } catch (err) {
+      // 401 just means signed out; keep the current state on network trouble.
+      if (err instanceof ApiError && err.status === 401) setSession(null);
+      else console.error('Could not load the session', err);
+      return null;
+    }
+  }, [applySession]);
 
-  const logout = async () => {
-    await signOut(auth);
-    setUser(null);
-  };
+  useEffect(() => {
+    // Loading the session from the server on mount (an external system), not derived state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    refresh().finally(() => setIsLoading(false));
+  }, [refresh]);
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center" aria-busy="true" aria-label="Loading">
-        <img src="/eventnic.png" alt="" className="w-10 h-10 animate-pulse" />
-      </div>
-    );
-  }
+  // Pick up sign-outs and role changes made in another tab or by an admin.
+  useEffect(() => {
+    const onFocus = () => { if (document.visibilityState === 'visible') void refresh(); };
+    document.addEventListener('visibilitychange', onFocus);
+    return () => document.removeEventListener('visibilitychange', onFocus);
+  }, [refresh]);
+
+  const login = useCallback((userData: User) => {
+    setSession((prev) => ({ user: userData, mfaRequired: prev?.mfaRequired ?? false, mfaSetupRequired: prev?.mfaSetupRequired ?? false }));
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await authApi.logout();
+    } finally {
+      setSession(null);
+    }
+  }, []);
+
+  if (isLoading) return <Splash />;
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, login, logout }}>
+    <AuthContext.Provider
+      value={{
+        user: session?.user ?? null,
+        isAuthenticated: !!session && !session.mfaRequired,
+        login,
+        logout,
+        mfaRequired: session?.mfaRequired ?? false,
+        mfaSetupRequired: session?.mfaSetupRequired ?? false,
+        applySession,
+        refresh,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
 }
+
 
 export function useAuth() {
   const context = useContext(AuthContext);

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useEvents, eventSold, eventCapacity, eventSoldPct, type EventRecord } from '../contexts/EventsContext';
-import { useNominations } from '../contexts/NominationsContext';
 import EventDetailsModal from '../components/EventDetailsModal';
 import DailyRevenueTracker from '../components/DailyRevenueTracker';
 import OrganizerTeamManager from '../components/OrganizerTeamManager';
@@ -26,14 +25,12 @@ export default function OrganizerDashboardEventnic() {
   const { user } = useAuth();
   const [selectedEvent, setSelectedEvent] = useState<EventRecord | null>(null);
   const { getEventsByOrganizer, organizerTotals } = useEvents();
-  const { nominations } = useNominations();
 
   const email = user?.email || '';
   const events = getEventsByOrganizer(email);
   const totals = organizerTotals(email);
   const isPending = user?.verificationStatus === 'PENDING';
   const isSuspended = user?.status === 'suspended';
-  const pendingFor = (id: string) => nominations.filter((n) => n.eventId === id && n.status === 'pending').length;
   const firstName = (user?.name || 'there').split(' ')[0];
 
   return (
@@ -86,7 +83,7 @@ export default function OrganizerDashboardEventnic() {
 
       <section className="bg-surface rounded-2xl border border-outline-variant overflow-hidden">
         <div className="px-lg py-md border-b border-outline-variant flex items-center justify-between gap-md">
-          <h2 className="text-[17px] font-bold text-on-surface">Your events</h2>
+          <h2 className="text-[16px] font-bold text-on-surface">Your events</h2>
           <span className="text-[13px] text-on-surface-variant">{events.length} total</span>
         </div>
 
@@ -116,7 +113,6 @@ export default function OrganizerDashboardEventnic() {
                   const sold = eventSold(e);
                   const cap = eventCapacity(e);
                   const pct = eventSoldPct(e);
-                  const pending = pendingFor(e.id);
                   return (
                     <tr key={e.id} onClick={() => setSelectedEvent(e)} className="hover:bg-surface-container-low cursor-pointer">
                       <td className="px-lg py-3">
@@ -128,7 +124,6 @@ export default function OrganizerDashboardEventnic() {
                             <p className="font-semibold text-on-surface truncate">{e.title}</p>
                             <p className="text-[13px] text-on-surface-variant truncate">
                               {e.location || 'Venue TBA'}
-                              {pending > 0 && <span className="ml-2 text-error font-semibold">· {pending} nomination{pending === 1 ? '' : 's'} to review</span>}
                             </p>
                           </div>
                         </div>

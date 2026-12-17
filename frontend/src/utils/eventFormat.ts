@@ -34,3 +34,6 @@ export const dateBadge = (date?: string) => {
 
 export const money = (n: number) =>
   'GH₵ ' + (Number(n) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** The code voters type on USSD; older Firestore events fall back to the id prefix. */
+export const nomineeCode = (n: { id: string; code?: string }) => n.code || n.id.slice(0, 4).toUpperCase();

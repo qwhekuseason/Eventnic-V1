@@ -12,10 +12,14 @@ interface ProtectedRouteProps {
 
 const ProtectedRoute = memo(function ProtectedRoute({ children, allowedRoles, allowPending = false }: ProtectedRouteProps) {
   const location = useLocation();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, mfaRequired } = useAuth();
+
+  if (mfaRequired) {
+    return <Navigate to={`/two-factor?next=${encodeURIComponent(location.pathname)}`} replace />;
+  }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   }
 
   if (user?.status === 'suspended') {

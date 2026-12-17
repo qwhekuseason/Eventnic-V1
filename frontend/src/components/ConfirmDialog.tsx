@@ -10,15 +10,19 @@ export interface ConfirmOptions {
   cancelLabel?: string;
   /** Destructive actions get a red primary button. */
   destructive?: boolean;
+  /** Ask for a short text answer too (e.g. a rejection reason). */
+  input?: { label: string; placeholder?: string; required?: boolean };
 }
 
 /** Accessible confirmation (Radix AlertDialog: focus trap, Escape cancels, labelled for screen readers). */
-export default function ConfirmDialog({ title, description, confirmLabel, cancelLabel = 'Cancel', destructive, onResult }: ConfirmOptions & { onResult: (ok: boolean) => void }) {
+export default function ConfirmDialog({ title, description, confirmLabel, cancelLabel = 'Cancel', destructive, input, onResult }: ConfirmOptions & { onResult: (ok: boolean, text?: string) => void }) {
   const [open, setOpen] = useState(true);
+  const [text, setText] = useState('');
   const finish = (ok: boolean) => {
     setOpen(false);
-    onResult(ok);
+    onResult(ok, ok ? text.trim() : undefined);
   };
+  const blocked = Boolean(input?.required && !text.trim());
 
   return (
     <AlertDialog.Root open={open} onOpenChange={(next) => { if (!next) finish(false); }}>
@@ -32,7 +36,7 @@ export default function ConfirmDialog({ title, description, confirmLabel, cancel
               </span>
             )}
             <div className="min-w-0">
-              <AlertDialog.Title className="text-[17px] font-bold text-on-surface">{title}</AlertDialog.Title>
+              <AlertDialog.Title className="text-[16px] font-bold text-on-surface">{title}</AlertDialog.Title>
               {description ? (
                 <AlertDialog.Description className="text-[14px] text-on-surface-variant mt-1.5">{description}</AlertDialog.Description>
               ) : (
@@ -40,6 +44,20 @@ export default function ConfirmDialog({ title, description, confirmLabel, cancel
               )}
             </div>
           </div>
+          {input && (
+            <div className="mt-md">
+              <label htmlFor="confirm-input" className="block text-[14px] font-medium text-on-surface mb-1.5">{input.label}</label>
+              <textarea
+                id="confirm-input"
+                rows={3}
+                maxLength={1000}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder={input.placeholder}
+                className="w-full"
+              />
+            </div>
+          )}
           <div className="mt-lg flex flex-col-reverse sm:flex-row sm:justify-end gap-sm">
             <AlertDialog.Cancel asChild>
               <button type="button" className="btn-outline">{cancelLabel}</button>
@@ -47,7 +65,8 @@ export default function ConfirmDialog({ title, description, confirmLabel, cancel
             <AlertDialog.Action asChild>
               <button
                 type="button"
-                onClick={(e) => { e.preventDefault(); finish(true); }}
+                disabled={blocked}
+                onClick={(e) => { e.preventDefault(); if (!blocked) finish(true); }}
                 className={destructive ? 'btn-primary !bg-error hover:!bg-error/90 !text-on-error' : 'btn-primary'}
               >
                 {confirmLabel}

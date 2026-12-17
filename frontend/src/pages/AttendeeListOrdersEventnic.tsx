@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { getFirestore, collection, query, getDocs, where } from 'firebase/firestore';
-import { app } from '../config/firebase';
+import { loadEventTickets } from '../utils/eventTickets';
 import { useEvents } from '../contexts/EventsContext';
 import { useAuth } from '../contexts/AuthContext';
 import toast from 'react-hot-toast';
@@ -12,44 +11,26 @@ export default function AttendeeListOrdersEventnic() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedEventId, setSelectedEventId] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'checked_in' | 'pending'>('all');
-  const db = getFirestore(app);
   const { user } = useAuth();
-  const { getEventsByOrganizer, getEvent } = useEvents();
+  const { getEventsByOrganizer, getEvent, eventsLoaded } = useEvents();
 
   const myEvents = useMemo(() => {
-    if (!user?.email) return [];
+    if (!user) return [];
     return getEventsByOrganizer(user.email);
   }, [user, getEventsByOrganizer]);
 
+  // Reload only when the set of events changes, not on every background refresh.
+  const idsKey = myEvents.map((e) => e.id).join(',');
+
   useEffect(() => {
     async function fetchAttendees() {
+      if (!eventsLoaded) return;
       if (!user) {
         setLoading(false);
         return;
       }
       try {
-        const eventIds = myEvents.map((e) => e.id);
-
-        if (eventIds.length === 0) {
-          setAttendees([]);
-          setLoading(false);
-          return;
-        }
-
-        const chunks = [];
-        for (let i = 0; i < eventIds.length; i += 10) {
-          chunks.push(eventIds.slice(i, i + 10));
-        }
-
-        let allData: any[] = [];
-        for (const chunk of chunks) {
-          const q = query(collection(db, 'tickets'), where('eventId', 'in', chunk));
-          const snap = await getDocs(q);
-          allData = allData.concat(snap.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
-        }
-
-        allData.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-        setAttendees(allData);
+        setAttendees(await loadEventTickets(idsKey ? idsKey.split(',') : []));
       } catch (err) {
         console.error('Failed to fetch attendees:', err);
       } finally {
@@ -57,7 +38,7 @@ export default function AttendeeListOrdersEventnic() {
       }
     }
     fetchAttendees();
-  }, [user, myEvents, db]);
+  }, [user, idsKey, eventsLoaded]);
 
   // Filtered attendees
   const filteredAttendees = useMemo(() => {
@@ -132,7 +113,7 @@ export default function AttendeeListOrdersEventnic() {
           <div>
             <div className="flex items-center gap-xs">
               <span className="material-symbols-outlined text-primary text-[28px]">group</span>
-              <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Attendee Management</h1>
+              <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface leading-tight">Attendee Management</h1>
             </div>
             <p className="font-body-md text-secondary mt-1 max-w-[36rem]">
               Track real-time registrations, check-in statuses, and export your guest lists.

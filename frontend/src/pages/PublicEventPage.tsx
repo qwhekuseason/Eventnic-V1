@@ -226,7 +226,7 @@ export default function PublicEventPage() {
                 <span className="material-symbols-outlined !text-[16px]">{eventTypeIcon(event.category)}</span>
                 {event.category || 'Event'}
               </p>
-              <h1 className="text-[30px] sm:text-[40px] leading-[1.1] font-extrabold text-on-surface">{event.title}</h1>
+              <h1 className="text-[26px] sm:text-[32px] leading-[1.1] font-bold text-on-surface">{event.title}</h1>
               <p className="text-on-surface-variant mt-sm flex items-center gap-2 text-[15px]">
                 <span className="w-7 h-7 rounded-full bg-primary/10 text-primary text-[13px] font-bold flex items-center justify-center">
                   {(event.organizerName || 'O').charAt(0).toUpperCase()}

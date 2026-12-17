@@ -1,11 +1,10 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { useEvents } from '../../contexts/EventsContext';
+import { useMyNominees } from '../../lib/myNominees';
 
 export default function NomineeVoteResults() {
   const { user } = useAuth();
-  const { nomineeStandings } = useEvents();
-  const results = nomineeStandings(user?.name || '');
+  const { standings: results } = useMyNominees();
 
   const exportReport = () => {
     const cell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
@@ -28,7 +27,7 @@ export default function NomineeVoteResults() {
               <Link to="/nominee" className="text-secondary hover:text-primary transition-colors">
                 <span className="material-symbols-outlined text-[20px]">arrow_back</span>
               </Link>
-              <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Voting Results</h1>
+              <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface leading-tight">Voting Results</h1>
             </div>
             <p className="text-secondary font-body-lg">Track your performance across all nominated categories.</p>
           </div>

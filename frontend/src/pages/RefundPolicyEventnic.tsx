@@ -10,7 +10,7 @@ export default function RefundPolicyEventnic() {
         </div>
         <div className="max-w-container-max mx-auto px-margin relative z-10 text-center">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-            <h1 className="font-display text-[48px] text-on-surface tracking-tight mb-md">Refund Policy</h1>
+            <h1 className="font-display text-[34px] text-on-surface tracking-tight mb-md">Refund Policy</h1>
             <p className="text-on-surface-variant font-body-md">Last updated: January 1, 2026</p>
           </motion.div>
         </div>

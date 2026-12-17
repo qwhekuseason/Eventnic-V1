@@ -1,12 +1,7 @@
-import {
-  getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where, orderBy, limit,
-} from 'firebase/firestore';
-import { app } from '../config/firebase';
-import { apiBaseUrl, secureId } from '../config/api';
+import { api, ApiError } from '../lib/api';
+import { loadApiFees } from '../lib/liveResults';
 
-const db = getFirestore(app);
-
-export type ListingStatus = 'draft' | 'pending_review' | 'approved' | 'rejected';
+export type ListingStatus = 'draft' | 'pending_review' | 'approved' | 'rejected' | 'archived';
 
 export interface VendorListing {
   id: string;
@@ -21,7 +16,7 @@ export interface VendorListing {
   email: string;
   whatsapp: string;
   phone: string;
-  /** Compressed image data URLs (max 4; Firestore documents are capped at 1 MB). */
+  /** Cloudinary photo URLs. Max 4. */
   images: string[];
   status: ListingStatus;
   paid: boolean;
@@ -66,62 +61,52 @@ export const whatsappLink = (raw: string, text?: string) => {
 
 /* -------------------------------- Reads -------------------------------- */
 
-const asListings = (snap: Awaited<ReturnType<typeof getDocs>>) => snap.docs.map((d) => d.data() as VendorListing);
-
-/** Public marketplace: approved listings only (the rules reject anything wider). */
+/** Public marketplace: approved listings only. */
 export const fetchApprovedListings = async () =>
-  asListings(await getDocs(query(collection(db, 'marketplace'), where('status', '==', 'approved'), limit(200))))
-    .sort((a, b) => (b.reviewedAt || b.updatedAt) - (a.reviewedAt || a.updatedAt));
+  (await api<{ listings: VendorListing[] }>('/api/marketplace', { query: { limit: 100 } })).listings;
 
 export const fetchListing = async (id: string) => {
-  const snap = await getDoc(doc(db, 'marketplace', id));
-  return snap.exists() ? (snap.data() as VendorListing) : null;
+  try {
+    return await api<VendorListing>(`/api/marketplace/${encodeURIComponent(id)}`);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
 };
 
-export const fetchMyListings = async (ownerId: string) =>
-  asListings(await getDocs(query(collection(db, 'marketplace'), where('ownerId', '==', ownerId)))).sort((a, b) => b.updatedAt - a.updatedAt);
+/** The signed-in vendor's listings (the server knows who is asking). */
+export const fetchMyListings = async () =>
+  (await api<{ listings: VendorListing[] }>('/api/me/listings')).listings;
 
 /** Admin review queue. */
 export const fetchListingsByStatus = async (status: ListingStatus) =>
-  asListings(await getDocs(query(collection(db, 'marketplace'), where('status', '==', status), limit(200)))).sort(
-    (a, b) => (a.submittedAt || a.updatedAt) - (b.submittedAt || b.updatedAt),
-  );
+  (await api<{ listings: VendorListing[] }>('/api/admin/listings', { query: { status } })).listings;
 
 /* ------------------------------- Writes -------------------------------- */
 
 export type ListingDraft = Pick<VendorListing, 'businessName' | 'title' | 'category' | 'description' | 'priceFrom' | 'location' | 'email' | 'whatsapp' | 'phone' | 'images'>;
 
-export const createListing = async (ownerId: string, draft: ListingDraft) => {
-  const id = secureId().replace(/-/g, '').slice(0, 20);
-  const now = Date.now();
-  const listing: VendorListing = { ...draft, id, ownerId, status: 'draft', paid: false, createdAt: now, updatedAt: now };
-  await setDoc(doc(db, 'marketplace', id), listing);
-  return listing;
-};
+export const createListing = async (draft: ListingDraft) =>
+  api<VendorListing>('/api/me/listings', { method: 'POST', body: draft });
 
-/** Saves vendor edits. Editing an approved listing sends it back for review (enforced by the rules too). */
-export const updateListing = async (listing: VendorListing, draft: ListingDraft) => {
-  const resubmit = listing.status === 'approved';
-  await updateDoc(doc(db, 'marketplace', listing.id), {
-    ...draft,
-    updatedAt: Date.now(),
-    ...(resubmit ? { status: 'pending_review', submittedAt: Date.now() } : {}),
-  });
-  return resubmit;
-};
+/** Saves vendor edits. Editing an approved listing sends it back for review. */
+export const updateListing = async (listing: VendorListing, draft: ListingDraft) =>
+  (await api<{ resubmitted: boolean }>(`/api/me/listings/${listing.id}`, { method: 'PATCH', body: draft })).resubmitted;
 
 /** A paid listing that was rejected can be fixed and resubmitted without paying again. */
-export const resubmitListing = (id: string) =>
-  updateDoc(doc(db, 'marketplace', id), { status: 'pending_review', submittedAt: Date.now(), updatedAt: Date.now() });
+export const resubmitListing = async (id: string) => {
+  await api(`/api/me/listings/${id}/submit`, { method: 'POST' });
+};
 
-export const deleteListing = (id: string) => deleteDoc(doc(db, 'marketplace', id));
+export const deleteListing = async (id: string) => {
+  await api(`/api/me/listings/${id}`, { method: 'DELETE' });
+};
 
-export const reviewListing = (id: string, decision: 'approved' | 'rejected', reason?: string) =>
-  updateDoc(doc(db, 'marketplace', id), {
-    status: decision,
-    reviewedAt: Date.now(),
-    rejectionReason: decision === 'rejected' ? reason || 'Please review and update your listing.' : null,
+export const reviewListing = async (id: string, decision: 'approved' | 'rejected', reason?: string) => {
+  await api(`/api/admin/listings/${id}/${decision === 'approved' ? 'approve' : 'reject'}`, {
+    method: 'POST', body: decision === 'rejected' ? { reason: reason || 'Please review and update your listing.' } : {},
   });
+};
 
 /* ------------------------------ Enquiries ------------------------------ */
 
@@ -139,36 +124,22 @@ export interface Enquiry {
   createdAt: number;
 }
 
-export const fetchMyEnquiries = async (vendorId: string) =>
-  (await getDocs(query(collection(db, 'enquiries'), where('vendorId', '==', vendorId), orderBy('createdAt', 'desc'), limit(200)))).docs.map(
-    (d) => d.data() as Enquiry,
-  );
+export const fetchMyEnquiries = async (vendorId: string): Promise<Enquiry[]> =>
+  (await api<{ enquiries: Array<Enquiry & { vendorId?: string }> }>('/api/me/enquiries')).enquiries.map((e) => ({ ...e, vendorId }));
 
-export const setEnquiryStatus = (id: string, status: Enquiry['status']) => updateDoc(doc(db, 'enquiries', id), { status });
+export const setEnquiryStatus = async (id: string, status: Enquiry['status']) => {
+  await api(`/api/me/enquiries/${id}`, { method: 'PATCH', body: { status } });
+};
 
 /** Sends an enquiry through the server, which stores it and emails the vendor. */
 export const sendEnquiry = async (payload: { listingId: string; name: string; email: string; phone?: string; eventDate?: string; message: string }) => {
-  let res: Response;
+  const { listingId, ...body } = payload;
   try {
-    res = await fetch(`${apiBaseUrl}/api/enquiries`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(20_000),
-    });
-  } catch {
-    throw new Error('We could not reach Eventnic. Check your connection and try again.');
-  }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const first = Array.isArray(data.issues) && data.issues[0]?.message;
-    throw new Error(first ? `${data.error} ${first}` : data.error || 'Your enquiry could not be sent.');
+    await api(`/api/marketplace/${encodeURIComponent(listingId)}/enquiries`, { method: 'POST', body });
+  } catch (err) {
+    throw new Error(err instanceof ApiError ? err.message : 'Your enquiry could not be sent.', { cause: err });
   }
 };
 
 /** Current one-time listing fee, as configured by admins (default GH₵ 50). */
-export const fetchListingFee = async () => {
-  const data = (await getDoc(doc(db, 'platformSettings', 'finance'))).data() || {};
-  const fee = Number(data.vendorListingFee);
-  return Number.isFinite(fee) && data.vendorListingFee !== undefined && data.vendorListingFee !== '' ? Math.max(0, fee) : 50;
-};
+export const fetchListingFee = async () => (await loadApiFees()).vendorListingFee ?? 50;

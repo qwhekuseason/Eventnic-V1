@@ -46,8 +46,8 @@ export default function Marketplace() {
       <section className="hero-section pt-[112px] pb-xl md:pt-[128px]">
         <div className="max-w-container-max mx-auto px-margin">
           <div className="max-w-[44rem]">
-            <h1 className="text-[34px] sm:text-[44px] font-extrabold text-on-surface leading-tight">Find trusted vendors for your event</h1>
-            <p className="text-on-surface-variant text-[17px] mt-sm">
+            <h1 className="text-[28px] sm:text-[36px] font-bold text-on-surface leading-tight">Find trusted vendors for your event</h1>
+            <p className="text-on-surface-variant text-[16px] mt-sm">
               Venues, photographers, caterers, decorators, MCs and more across Ghana. Every vendor is reviewed by our team before they appear here.
             </p>
           </div>

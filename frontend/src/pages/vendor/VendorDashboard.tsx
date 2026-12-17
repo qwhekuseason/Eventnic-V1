@@ -27,7 +27,7 @@ export default function VendorDashboard() {
   const load = useCallback(async () => {
     if (!user) return;
     try {
-      setListings(await fetchMyListings(user.id));
+      setListings(await fetchMyListings());
     } catch {
       toast.error('Could not load your listings.');
       setListings([]);
@@ -36,7 +36,7 @@ export default function VendorDashboard() {
 
   useEffect(() => {
     if (!user) return;
-    fetchMyListings(user.id)
+    fetchMyListings()
       .then(setListings)
       .catch(() => {
         toast.error('Could not load your listings.');
@@ -128,7 +128,7 @@ export default function VendorDashboard() {
                   <ListingStatusBadge status={l.status} />
                   <span className="text-[12px] text-on-surface-variant">{categoryLabel(l.category)}</span>
                 </div>
-                <h3 className="font-bold text-on-surface text-[17px] mt-1 truncate">{l.title}</h3>
+                <h3 className="font-bold text-on-surface text-[16px] mt-1 truncate">{l.title}</h3>
                 <p className="text-[14px] text-on-surface-variant">
                   {l.status === 'draft' && (fee === null ? 'Not submitted yet.' : `Not submitted yet. A one-time fee of ${money(fee)} submits it for review.`)}
                   {l.status === 'pending_review' && 'Our team is reviewing it — usually within a day.'}

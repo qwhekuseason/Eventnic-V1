@@ -1,14 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { getFirestore, collection, query, where, getDocs } from 'firebase/firestore';
 import { QRCodeSVG } from 'qrcode.react';
-import { app } from '../config/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { useEvents, type EventRecord } from '../contexts/EventsContext';
 import { EventCover } from '../components/EventCard';
 import { isEventPast } from '../utils/eventDates';
 import { formatEventDate } from '../utils/eventFormat';
+import { api } from '../lib/api';
 
 interface TicketDoc {
   id: string;
@@ -18,7 +17,23 @@ interface TicketDoc {
   attendeeName?: string;
   customerName?: string;
   createdAt?: number;
+  /** Postgres API: the ticket brings its own tier and event summary. */
+  tierName?: string;
+  admits?: number;
+  eventSummary?: { id: string; slug: string; title: string; date: string; time: string; location: string; coverImage: string };
 }
+
+interface ApiTicket {
+  code: string;
+  tierName: string;
+  admits: number;
+  attendeeName: string;
+  checkedIn: boolean;
+  event: NonNullable<TicketDoc['eventSummary']>;
+}
+
+/** Ticket codes (EVN-XXXXX-XXXXX) are short enough to show whole; old ids are cut to 8. */
+const shortId = (id: string) => (id.startsWith('EVN-') ? id : id.slice(0, 8).toUpperCase());
 
 interface TicketView extends TicketDoc {
   event?: EventRecord;
@@ -38,9 +53,9 @@ function TicketRow({ ticket, past, onOpen }: { ticket: TicketView; past: boolean
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <span className={`text-[12px] font-semibold px-2 py-0.5 rounded-md ${status === 'Valid' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-surface-container text-on-surface-variant'}`}>{status}</span>
-            <span className="text-[12px] font-mono text-on-surface-variant">{ticket.id.slice(0, 8).toUpperCase()}</span>
+            <span className="text-[12px] font-mono text-on-surface-variant">{shortId(ticket.id)}</span>
           </div>
-          <h3 className="font-bold text-on-surface text-[17px] truncate">{ev?.title || 'Event no longer available'}</h3>
+          <h3 className="font-bold text-on-surface text-[16px] truncate">{ev?.title || 'Event no longer available'}</h3>
           <p className="text-[14px] text-on-surface-variant">{formatEventDate(ev?.date, ev?.time)}{ev?.location ? ` · ${ev.location}` : ''}</p>
           <p className="text-[14px] text-on-surface-variant mt-0.5">
             {ticket.tierName}{ticket.admitsCount > 1 ? ` · admits ${ticket.admitsCount}` : ''}{ticket.attendeeName ? ` · ${ticket.attendeeName}` : ''}
@@ -65,8 +80,14 @@ export default function MyTicketsEventnic() {
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
-    getDocs(query(collection(getFirestore(app), 'tickets'), where('userId', '==', user.id)))
-      .then((snap) => { if (!cancelled) setDocs(snap.docs.map((d) => d.data() as TicketDoc)); })
+    api<{ tickets: ApiTicket[] }>('/api/me/tickets')
+      .then(({ tickets }) => {
+        if (cancelled) return;
+        setDocs(tickets.map((t) => ({
+          id: t.code, eventId: t.event.id, tierId: '', status: t.checkedIn ? 'checked_in' : 'valid',
+          attendeeName: t.attendeeName, tierName: t.tierName, admits: t.admits, eventSummary: t.event,
+        })));
+      })
       .catch((e) => { console.error('Failed to fetch tickets:', e); if (!cancelled) setDocs([]); });
     return () => { cancelled = true; };
   }, [user]);
@@ -90,9 +111,11 @@ export default function MyTicketsEventnic() {
   const loading = docs === null || !eventsLoaded;
   const tickets: TicketView[] = (docs || [])
     .map((t) => {
-      const event = events.find((e) => e.id === t.eventId);
+      // Ended events drop out of the public list, so fall back to the summary the ticket carries.
+      const event = events.find((e) => e.id === t.eventId)
+        ?? (t.eventSummary ? ({ ...t.eventSummary, category: '', ticketTiers: [] } as unknown as EventRecord) : undefined);
       const tier = event?.ticketTiers?.find((x) => x.id === t.tierId);
-      return { ...t, event, tierName: tier?.name || 'General admission', admitsCount: tier?.admitsCount || 1 };
+      return { ...t, event, tierName: t.tierName || tier?.name || 'General admission', admitsCount: t.admits || tier?.admitsCount || 1 };
     })
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const isPast = (t: TicketView) => t.status !== 'valid' || (t.event ? isEventPast(t.event) : true);
@@ -165,14 +188,14 @@ export default function MyTicketsEventnic() {
                   <span className="material-symbols-outlined !text-[20px]">close</span>
                 </button>
                 <p className="text-[13px] font-semibold text-primary">{selected.tierName}</p>
-                <h3 className="text-[19px] font-bold text-on-surface leading-tight px-lg">{selected.event?.title}</h3>
+                <h3 className="text-[17px] font-bold text-on-surface leading-tight px-lg">{selected.event?.title}</h3>
                 <p className="text-[14px] text-on-surface-variant mt-1">{formatEventDate(selected.event?.date, selected.event?.time)}</p>
               </div>
               <div className="p-lg flex flex-col items-center">
                 <div className="bg-white p-3 rounded-2xl border border-outline-variant">
                   <QRCodeSVG value={selected.id} size={200} level="H" />
                 </div>
-                <p className="font-mono font-semibold tracking-widest text-on-surface mt-md select-all">{selected.id.slice(0, 8).toUpperCase()}</p>
+                <p className="font-mono font-semibold tracking-widest text-on-surface mt-md select-all">{shortId(selected.id)}</p>
                 {selected.attendeeName && <p className="text-[14px] text-on-surface-variant">{selected.attendeeName}</p>}
                 <p className="text-[12px] text-on-surface-variant text-center mt-md">Turn your screen brightness up when scanning.</p>
               </div>

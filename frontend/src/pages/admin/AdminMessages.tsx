@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getFirestore, collection, query, orderBy, limit, getDocs, doc, updateDoc } from 'firebase/firestore';
 import toast from 'react-hot-toast';
-import { app } from '../../config/firebase';
+import { adminApi } from '../../lib/platformApi';
 
 interface ContactMessage {
   id: string;
+  name?: string;
   firstName?: string;
   lastName?: string;
   email: string;
@@ -16,7 +16,6 @@ interface ContactMessage {
 }
 
 export default function AdminMessages() {
-  const db = getFirestore(app);
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [subscribers, setSubscribers] = useState<{ email: string; createdAt: number }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -25,12 +24,9 @@ export default function AdminMessages() {
   useEffect(() => {
     (async () => {
       try {
-        const [msgSnap, subSnap] = await Promise.all([
-          getDocs(query(collection(db, 'contactMessages'), orderBy('createdAt', 'desc'), limit(200))),
-          getDocs(query(collection(db, 'newsletterSubscribers'), orderBy('createdAt', 'desc'))),
-        ]);
-        setMessages(msgSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ContactMessage, 'id'>) })));
-        setSubscribers(subSnap.docs.map((d) => d.data() as { email: string; createdAt: number }));
+        const [msgs, subs] = await Promise.all([adminApi.messages(), adminApi.subscribers()]);
+        setMessages(msgs);
+        setSubscribers(subs);
       } catch (err) {
         console.error('Failed to load messages:', err);
         toast.error('Could not load messages.');
@@ -38,11 +34,11 @@ export default function AdminMessages() {
         setLoading(false);
       }
     })();
-  }, [db]);
+  }, []);
 
   const markRead = async (m: ContactMessage) => {
     if (m.status === 'read') return;
-    await updateDoc(doc(db, 'contactMessages', m.id), { status: 'read' });
+    await adminApi.markRead([m.id]).catch(() => undefined);
     setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, status: 'read' } : x)));
   };
 
@@ -63,7 +59,7 @@ export default function AdminMessages() {
         <Link to="/admin" className="text-secondary hover:text-primary text-sm font-bold flex items-center gap-xs mb-md">
           <span className="material-symbols-outlined text-[18px]">arrow_back</span> Admin Dashboard
         </Link>
-        <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight mb-lg">Inbox</h1>
+        <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface leading-tight mb-lg">Inbox</h1>
 
         <div className="flex gap-sm mb-lg">
           {(['messages', 'subscribers'] as const).map((t) => (
@@ -97,7 +93,7 @@ export default function AdminMessages() {
                 >
                   <summary className="cursor-pointer flex flex-wrap items-center gap-sm">
                     {m.status === 'new' && <span className="w-2 h-2 rounded-full bg-primary" />}
-                    <span className="font-bold text-on-surface">{[m.firstName, m.lastName].filter(Boolean).join(' ') || m.email}</span>
+                    <span className="font-bold text-on-surface">{m.name || [m.firstName, m.lastName].filter(Boolean).join(' ') || m.email}</span>
                     <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold">{m.subject || 'General Inquiry'}</span>
                     <span className="text-xs text-secondary ml-auto">{new Date(m.createdAt).toLocaleString()}</span>
                   </summary>

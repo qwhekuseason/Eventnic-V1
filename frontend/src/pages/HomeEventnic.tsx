@@ -162,12 +162,12 @@ export default function HomeEventnic() {
               <span className="w-2 h-2 rounded-full bg-gold" />
               Ticketing, voting and payouts, built for Ghana
             </motion.span>
-            <h1 className="text-[42px] sm:text-[58px] lg:text-[72px] leading-[1.02] font-extrabold tracking-[-0.035em] max-w-[13ch]">
+            <h1 className="text-[36px] sm:text-[46px] lg:text-[54px] leading-[1.02] font-bold tracking-[-0.035em] max-w-[13ch]">
               {['Sell tickets.', 'Run awards.', 'Get paid fast.'].map((line) => (
                 <motion.span key={line} variants={heroItem} className="block">{line}</motion.span>
               ))}
             </h1>
-            <motion.p variants={heroItem} className="mt-lg text-[17px] sm:text-[19px] leading-relaxed text-white/80 max-w-[36rem]">
+            <motion.p variants={heroItem} className="mt-lg text-[16px] sm:text-[17px] leading-relaxed text-white/80 max-w-[36rem]">
               Ticket sales, nominations, live voting online and by USSD, and Mobile Money payouts. Everything your event needs, in one place.
             </motion.p>
 
@@ -228,8 +228,8 @@ export default function HomeEventnic() {
         <div className="max-w-container-max mx-auto px-margin">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-md mb-xl">
             <div>
-              <h2 className="text-[30px] sm:text-[38px] font-extrabold tracking-[-0.03em] text-on-surface">For every kind of event</h2>
-              <p className="text-on-surface-variant mt-1 text-[17px]">From award nights in Accra to weddings in Kumasi.</p>
+              <h2 className="text-[24px] sm:text-[30px] font-bold tracking-[-0.03em] text-on-surface">For every kind of event</h2>
+              <p className="text-on-surface-variant mt-1 text-[16px]">From award nights in Accra to weddings in Kumasi.</p>
             </div>
             <Link to="/explore" className="btn-outline !min-h-10 self-start sm:self-auto">Browse all events</Link>
           </div>
@@ -244,7 +244,7 @@ export default function HomeEventnic() {
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.06]" />
                 <div className={`absolute inset-0 bg-gradient-to-t ${k.tint} via-transparent to-transparent`} />
                 <div className="absolute inset-x-0 bottom-0 p-md text-white">
-                  <h3 className="text-[17px] sm:text-[19px] font-bold leading-tight">{k.title}</h3>
+                  <h3 className="text-[16px] sm:text-[17px] font-bold leading-tight">{k.title}</h3>
                   <p className="hidden sm:block text-[13px] text-white/85 mt-1 leading-snug">{k.body}</p>
                 </div>
                 <span className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 text-[#16141f] flex items-center justify-center opacity-0 -translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition" aria-hidden>
@@ -262,7 +262,7 @@ export default function HomeEventnic() {
         <div className="max-w-container-max mx-auto px-margin">
           <div className="flex items-end justify-between gap-md mb-xl">
             <div>
-              <h2 className="text-[30px] sm:text-[38px] font-extrabold tracking-[-0.03em] text-on-surface">Upcoming events</h2>
+              <h2 className="text-[24px] sm:text-[30px] font-bold tracking-[-0.03em] text-on-surface">Upcoming events</h2>
               <p className="text-on-surface-variant mt-1">Get tickets and cast your votes before they're gone.</p>
             </div>
             <Link to="/explore" className="btn-ghost !px-3 shrink-0">
@@ -299,8 +299,8 @@ export default function HomeEventnic() {
       <section className="py-[72px] md:py-[104px] bg-surface-container-low border-y border-outline-variant">
         <div className="max-w-container-max mx-auto px-margin">
           <div className="max-w-[44rem] mb-xxl">
-            <h2 className="text-[30px] sm:text-[42px] font-extrabold tracking-[-0.03em] leading-[1.08] text-on-surface">Everything your event needs, on one dashboard</h2>
-            <p className="text-on-surface-variant mt-md text-[17px]">Stop stitching together forms, spreadsheets and payment links. Here's what you get the moment you publish.</p>
+            <h2 className="text-[26px] sm:text-[32px] font-bold tracking-[-0.03em] leading-[1.08] text-on-surface">Everything your event needs, on one dashboard</h2>
+            <p className="text-on-surface-variant mt-md text-[16px]">Stop stitching together forms, spreadsheets and payment links. Here's what you get the moment you publish.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-6 gap-md">
@@ -310,7 +310,7 @@ export default function HomeEventnic() {
               <div className="relative grid sm:grid-cols-2 gap-lg items-center">
                 <div>
                   <span className="material-symbols-outlined !text-[28px] text-gold" aria-hidden>how_to_vote</span>
-                  <h3 className="mt-sm text-[24px] font-extrabold tracking-[-0.02em]">Live voting, paid or free</h3>
+                  <h3 className="mt-sm text-[20px] font-bold tracking-[-0.01em]">Live voting, paid or free</h3>
                   <p className="mt-sm text-white/80">Fans vote online or by USSD with Mobile Money. Results update in real time, and every vote is paid for before it counts.</p>
                 </div>
                 <div className="bg-white text-[#16141f] rounded-2xl p-md shadow-xl" aria-hidden>
@@ -329,18 +329,18 @@ export default function HomeEventnic() {
             {/* Payouts */}
             <BentoCard className="md:col-span-2 bg-kente-green text-white" delay={0.08}>
               <span className="material-symbols-outlined !text-[28px] text-gold" aria-hidden>payments</span>
-              <h3 className="mt-sm text-[22px] font-extrabold tracking-[-0.02em]">Fast payouts</h3>
+              <h3 className="mt-sm text-[19px] font-bold tracking-[-0.01em]">Fast payouts</h3>
               <p className="mt-sm text-white/85">Card and Mobile Money through Paystack. Withdraw to MoMo or your bank.</p>
               <div className="mt-lg bg-white/12 border border-white/20 rounded-2xl p-3" aria-hidden>
                 <p className="text-[12px] text-white/75">Available balance</p>
-                <p className="text-[26px] font-extrabold tabular-nums"><CountUp to={12480} decimals={2} prefix="GH₵ " /></p>
+                <p className="text-[22px] font-bold tabular-nums"><CountUp to={12480} decimals={2} prefix="GH₵ " /></p>
               </div>
             </BentoCard>
 
             {/* Ticket */}
             <BentoCard className="md:col-span-2 bg-surface border border-outline-variant" delay={0}>
               <span className="material-symbols-outlined !text-[28px] text-primary" aria-hidden>local_activity</span>
-              <h3 className="mt-sm text-[20px] font-extrabold tracking-[-0.02em] text-on-surface">QR tickets by email</h3>
+              <h3 className="mt-sm text-[18px] font-bold tracking-[-0.01em] text-on-surface">QR tickets by email</h3>
               <p className="mt-sm text-on-surface-variant text-[15px]">Tiers, attendee names and a QR code delivered the moment someone pays.</p>
               <div className="mt-lg flex items-stretch rounded-2xl overflow-hidden bg-night text-white" aria-hidden>
                 <div className="flex-1 p-3">
@@ -355,7 +355,7 @@ export default function HomeEventnic() {
             {/* Sales chart */}
             <BentoCard className="md:col-span-2 bg-surface border border-outline-variant" delay={0.08}>
               <span className="material-symbols-outlined !text-[28px] text-clay" aria-hidden>monitoring</span>
-              <h3 className="mt-sm text-[20px] font-extrabold tracking-[-0.02em] text-on-surface">Live analytics</h3>
+              <h3 className="mt-sm text-[18px] font-bold tracking-[-0.01em] text-on-surface">Live analytics</h3>
               <p className="mt-sm text-on-surface-variant text-[15px]">Revenue, tickets sold and votes cast, every day.</p>
               <div className="mt-lg flex items-end gap-2 h-[96px]" aria-hidden>
                 {SALES.map((v, i) => (
@@ -372,7 +372,7 @@ export default function HomeEventnic() {
             {/* USSD */}
             <BentoCard className="md:col-span-2 bg-night text-white" delay={0.16}>
               <span className="material-symbols-outlined !text-[28px] text-gold" aria-hidden>dialpad</span>
-              <h3 className="mt-sm text-[20px] font-extrabold tracking-[-0.02em]">Vote by USSD</h3>
+              <h3 className="mt-sm text-[18px] font-bold tracking-[-0.01em]">Vote by USSD</h3>
               <p className="mt-sm text-white/75 text-[15px]">No smartphone or data needed. Fans dial, pick a nominee and approve with MoMo.</p>
               <div className="mt-lg mx-auto w-[180px] rounded-[22px] border-4 border-white/15 bg-[#0b0820] p-3 font-mono text-[12px] leading-relaxed text-[#9ef0c4]" aria-hidden>
                 {[USSD_CODE || 'Dial the USSD code', '1. Vote for a nominee', '2. Enter nominee code', '3. Number of votes', 'Approve on MoMo'].map((line, i, all) => (
@@ -393,7 +393,7 @@ export default function HomeEventnic() {
               <div className="absolute inset-0 bg-gradient-to-t from-night via-night/50 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-lg sm:p-xl">
                 <span className="material-symbols-outlined !text-[28px] text-gold" aria-hidden>qr_code_scanner</span>
-                <h3 className="mt-sm text-[22px] font-extrabold tracking-[-0.02em]">Check guests in from any phone</h3>
+                <h3 className="mt-sm text-[19px] font-bold tracking-[-0.01em]">Check guests in from any phone</h3>
                 <p className="mt-1 text-white/80">Duplicates and fake tickets are flagged instantly.</p>
               </div>
             </BentoCard>
@@ -401,7 +401,7 @@ export default function HomeEventnic() {
             {/* Nominations */}
             <BentoCard className="md:col-span-3 bg-gold text-[#1a1208]" delay={0.08}>
               <span className="material-symbols-outlined !text-[28px]" aria-hidden>stars</span>
-              <h3 className="mt-sm text-[22px] font-extrabold tracking-[-0.02em]">Nominations, handled</h3>
+              <h3 className="mt-sm text-[19px] font-bold tracking-[-0.01em]">Nominations, handled</h3>
               <p className="mt-sm text-[#1a1208]/80">Open a public nomination form, review entries, and publish nominees in one click. Each nominee gets a page to share with fans.</p>
               <div className="mt-lg flex -space-x-2" aria-hidden>
                 {['#5b3fd6', '#0e8f5a', '#e0482f', '#140d33', '#ffffff'].map((c, i) => (
@@ -425,13 +425,13 @@ export default function HomeEventnic() {
               className="hidden sm:block absolute right-0 lg:right-4 bottom-[-24px] w-[44%] aspect-square object-cover rounded-3xl border-[6px] border-background shadow-xl" />
           </div>
           <div>
-            <h2 className="text-[30px] sm:text-[42px] font-extrabold tracking-[-0.03em] leading-[1.08] text-on-surface">Live in minutes, paid in days</h2>
+            <h2 className="text-[26px] sm:text-[32px] font-bold tracking-[-0.03em] leading-[1.08] text-on-surface">Live in minutes, paid in days</h2>
             <ol className="mt-xl space-y-lg">
               {STEPS.map((s, i) => (
                 <motion.li key={s.title} {...fadeUp(reduce, i * 0.06)} className="flex gap-md">
                   <span className={`w-11 h-11 rounded-2xl shrink-0 flex items-center justify-center font-extrabold text-[18px] ${['bg-primary text-white', 'bg-gold text-[#1a1208]', 'bg-kente-green text-white'][i]}`}>{i + 1}</span>
                   <div>
-                    <h3 className="text-[19px] font-bold text-on-surface">{s.title}</h3>
+                    <h3 className="text-[17px] font-bold text-on-surface">{s.title}</h3>
                     <p className="text-on-surface-variant mt-1 leading-relaxed">{s.body}</p>
                   </div>
                 </motion.li>
@@ -458,8 +458,8 @@ export default function HomeEventnic() {
               <span className="inline-flex items-center gap-1.5 rounded-full bg-gold text-[#1a1208] px-3 py-1 text-[13px] font-bold mb-md">
                 <span className="material-symbols-outlined !text-[16px]" aria-hidden>storefront</span> Vendor marketplace
               </span>
-              <h2 className="text-[28px] sm:text-[36px] font-extrabold tracking-[-0.03em] text-on-surface leading-tight">Find the people who make events happen</h2>
-              <p className="text-on-surface-variant mt-sm text-[17px]">
+              <h2 className="text-[24px] sm:text-[30px] font-bold tracking-[-0.03em] text-on-surface leading-tight">Find the people who make events happen</h2>
+              <p className="text-on-surface-variant mt-sm text-[16px]">
                 Photographers, caterers, decorators, venues, MCs and DJs, every vendor reviewed by our team. Message them on WhatsApp in one tap.
               </p>
               <div className="flex flex-col sm:flex-row gap-sm mt-lg">
@@ -476,8 +476,8 @@ export default function HomeEventnic() {
         <div className="max-w-container-max mx-auto rounded-[28px] bg-[#5b3fd6] text-white overflow-hidden relative bg-[radial-gradient(ellipse_50%_90%_at_100%_0%,rgb(245_179_1/0.28),transparent_65%)]">
           <div className="grid md:grid-cols-[1fr_auto] gap-lg items-center px-lg py-xxl md:px-xxl md:py-[72px]">
             <div>
-              <h2 className="text-[30px] sm:text-[44px] font-extrabold tracking-[-0.03em] leading-[1.05]">Ready to pack the house?</h2>
-              <p className="text-white/85 mt-sm text-[17px] max-w-[36rem]">Create your event for free. You only pay a small fee when you sell.</p>
+              <h2 className="text-[26px] sm:text-[34px] font-bold tracking-[-0.03em] leading-[1.05]">Ready to pack the house?</h2>
+              <p className="text-white/85 mt-sm text-[16px] max-w-[36rem]">Create your event for free. You only pay a small fee when you sell.</p>
             </div>
             <div className="flex flex-col sm:flex-row gap-sm">
               <Link to="/create-event/basic-info" className="inline-flex items-center justify-center h-12 px-6 rounded-xl bg-gold text-[#1a1208] font-bold hover:bg-[#ffc42e]">

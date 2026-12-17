@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getFirestore, doc, updateDoc } from 'firebase/firestore';
-import { app } from '../config/firebase';
 import { useAuth } from '../contexts/AuthContext';
+import { errorMessage } from '../lib/api';
+import { siteApi } from '../lib/platformApi';
 
 export default function AccountSettingsEventnic() {
   const { user, login } = useAuth();
-  const db = getFirestore(app);
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [companyName, setCompanyName] = useState(user?.companyName || '');
@@ -23,6 +22,18 @@ export default function AccountSettingsEventnic() {
     setRegistrationNumber(user.registrationNumber || '');
     setGhanaCardNumber(user.ghanaCardNumber || '');
   }, [user]);
+
+  // Business details live in the profile, not the session.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    siteApi.profile().then((p) => {
+      setCompanyName(p.organizer.companyName || '');
+      setRegistrationNumber(p.organizer.registrationNumber || '');
+      setGhanaCardNumber(p.organizer.ghanaCardNumber || '');
+    }).catch(() => undefined);
+  }, [userId]);
+  const showBusiness = user?.role === 'ORGANIZER';
 
   if (!user) {
     return (
@@ -42,28 +53,15 @@ export default function AccountSettingsEventnic() {
     setMessage('');
 
     try {
-      const userRef = doc(db, 'users', user.id);
-      await updateDoc(userRef, {
+      const saved = await siteApi.saveProfile({
         name: name.trim(),
-        phone: phone.trim() || null,
-        companyName: companyName.trim() || null,
-        registrationNumber: registrationNumber.trim() || null,
-        ghanaCardNumber: ghanaCardNumber.trim() || null,
+        ...(user.role === 'ORGANIZER' ? { organizer: { companyName: companyName.trim(), registrationNumber: registrationNumber.trim(), ghanaCardNumber: ghanaCardNumber.trim() } } : {}),
       });
-
-      const updatedUser = {
-        ...user,
-        name: name.trim(),
-        phone: phone.trim() || undefined,
-        companyName: companyName.trim() || undefined,
-        registrationNumber: registrationNumber.trim() || undefined,
-        ghanaCardNumber: ghanaCardNumber.trim() || undefined,
-      };
-      login(updatedUser);
-      setMessage('Account information saved successfully.');
-    } catch (error) {
-      console.error('Failed to save account settings:', error);
-      setMessage('Unable to save account settings. Please try again.');
+      login({ ...user, name: saved.name });
+      setGhanaCardNumber(saved.organizer.ghanaCardNumber || '');
+      setMessage('Saved.');
+    } catch (err) {
+      setMessage(errorMessage(err, 'Unable to save your details. Please try again.'));
     } finally {
       setSaving(false);
     }
@@ -72,7 +70,7 @@ export default function AccountSettingsEventnic() {
   return (
     <main className="max-w-container-max mx-auto px-margin py-xxl">
       <div className="mb-xxl">
-        <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface mb-sm">Account Settings</h1>
+        <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface mb-sm">Account Settings</h1>
         <p className="font-body-md text-body-md text-secondary">Update your profile details and review your account metadata.</p>
       </div>
 
@@ -132,11 +130,14 @@ export default function AccountSettingsEventnic() {
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full border border-outline-variant p-md rounded-lg focus:ring-2 focus:ring-primary focus:outline-none"
-                  placeholder="+233 24 000 0000"
+                  disabled
+                  className="w-full border border-outline-variant p-md rounded-lg focus:ring-2 focus:ring-primary focus:outline-none disabled:bg-surface-container-high disabled:text-on-surface-variant"
+                  placeholder="Not added"
                 />
+                <p className="text-xs text-secondary">Your phone number is used to sign in, so it can't be changed here.</p>
               </div>
 
+              {showBusiness && <>
               <div className="rounded-2xl bg-surface p-lg border border-outline-variant space-y-md">
                 <label className="font-label-md text-label-md text-on-surface">Company Name</label>
                 <input
@@ -166,9 +167,10 @@ export default function AccountSettingsEventnic() {
                   value={ghanaCardNumber}
                   onChange={(e) => setGhanaCardNumber(e.target.value)}
                   className="w-full border border-outline-variant p-md rounded-lg focus:ring-2 focus:ring-primary focus:outline-none"
-                  placeholder="Ghana card or national ID"
+                  placeholder="GHA-123456789-0"
                 />
               </div>
+              </>}
 
               <div className="md:col-span-2 flex flex-col sm:flex-row items-center justify-between gap-md pt-md border-t border-outline-variant">
                 <div>

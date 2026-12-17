@@ -20,3 +20,16 @@ export const confirmAction = (options: ConfirmOptions): Promise<boolean> =>
     };
     root.render(createElement(ConfirmDialog, { ...options, onResult }));
   });
+
+/** Like confirmAction, but also asks for text. Resolves the trimmed text, or null when cancelled. */
+export const promptText = (options: ConfirmOptions & { input: NonNullable<ConfirmOptions['input']> }): Promise<string | null> =>
+  new Promise((resolve) => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const onResult = (ok: boolean, text?: string) => {
+      resolve(ok ? text ?? '' : null);
+      setTimeout(() => { root.unmount(); host.remove(); }, 0);
+    };
+    root.render(createElement(ConfirmDialog, { ...options, onResult }));
+  });

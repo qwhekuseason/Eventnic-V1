@@ -7,7 +7,7 @@ export default function SettingsEventnic() {
   return (
     <main className="max-w-container-max mx-auto px-margin py-xxl">
       <div className="mb-xxl">
-        <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface mb-sm">Settings</h1>
+        <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface mb-sm">Settings</h1>
         <p className="font-body-md text-body-md text-secondary">Manage your account settings and system preferences in one place.</p>
       </div>
 

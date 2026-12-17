@@ -14,7 +14,7 @@ export default function PricingEventnic() {
           <span className="inline-block py-1 px-4 rounded-full bg-white/10 text-gold border border-white/15 text-sm font-bold uppercase tracking-wider mb-sm">
             Fair & Transparent
           </span>
-          <h1 className="font-display text-[44px] md:text-[60px] leading-[1.1] text-on-surface tracking-tight mb-md">
+          <h1 className="font-display text-[34px] md:text-[46px] leading-[1.1] text-on-surface tracking-tight mb-md">
             Simple, Transparent Pricing
           </h1>
           <p className="font-body-lg text-[18px] text-secondary">

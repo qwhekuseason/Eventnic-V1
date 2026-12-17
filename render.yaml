@@ -1,0 +1,52 @@
+# Eventnic API on Render. Secrets are marked `sync: false`: Render asks for them in its
+# dashboard and they never live in this repository.
+services:
+  - type: web
+    name: eventnic-api
+    runtime: node
+    region: oregon # same region as the Neon database
+    rootDir: backend
+    # NODE_ENV=production would make npm skip devDependencies, and the build needs TypeScript.
+    buildCommand: npm ci --include=dev && npm run build
+    # Migrations are idempotent; running them before each start keeps Neon in step with the code.
+    startCommand: npm run db:migrate && npm start
+    healthCheckPath: /health/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: APP_URL
+        value: https://eventnic-v1-nw.vercel.app
+      - key: CORS_ORIGIN
+        value: https://eventnic-v1-nw.vercel.app
+      - key: VERCEL_PROJECT
+        value: eventnic-v1
+      - key: DATABASE_URL # Neon pooled connection string
+        sync: false
+      - key: DATABASE_URL_OWNER # Neon direct owner connection string (migrations)
+        sync: false
+      - key: AUTH_SECRET
+        sync: false
+      - key: USSD_SECRET
+        sync: false
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: SMS_PROVIDER
+        value: log
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON # Neon → Firebase backup, every 6 hours
+        sync: false

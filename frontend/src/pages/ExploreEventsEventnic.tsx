@@ -41,7 +41,7 @@ export default function ExploreEventsEventnic() {
         </div>
         <div className="max-w-container-max mx-auto px-margin relative z-10 text-center">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <h1 className="font-display text-[48px] md:text-[64px] leading-[1.1] text-on-surface tracking-tight mb-md">
+            <h1 className="font-display text-[34px] md:text-[64px] leading-[1.1] text-on-surface tracking-tight mb-md">
               Explore <span className="text-primary">Events</span>
             </h1>
             <p className="font-body-lg text-[18px] text-on-surface-variant max-w-[640px] mx-auto mb-xl">
@@ -116,7 +116,7 @@ export default function ExploreEventsEventnic() {
               <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-lg">
                 <span className="material-symbols-outlined text-[48px] text-primary">event_busy</span>
               </div>
-              <h2 className="font-display text-[32px] text-on-surface mb-sm">{matching.length ? 'No upcoming events' : 'No events found'}</h2>
+              <h2 className="font-display text-[24px] text-on-surface mb-sm">{matching.length ? 'No upcoming events' : 'No events found'}</h2>
               <p className="font-body-lg mb-lg max-w-[384px] mx-auto">We couldn't find any events matching your current filters. Try adjusting your search.</p>
               <button onClick={() => { setQuery(''); setCategory('All'); }} className="btn-outline w-fit mx-auto rounded-full">
                 Clear Filters

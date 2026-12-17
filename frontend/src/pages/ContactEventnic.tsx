@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
-import { getFirestore, collection, addDoc } from 'firebase/firestore';
-import { app } from '../config/firebase';
+import { errorMessage } from '../lib/api';
+import { siteApi } from '../lib/platformApi';
 
 const emptyForm = { firstName: '', lastName: '', email: '', subject: '', message: '' };
 
@@ -20,21 +20,16 @@ export default function ContactEventnic() {
     }
     setSending(true);
     try {
-      // Saved to Firestore; admins read these in the `contactMessages` collection.
-      await addDoc(collection(getFirestore(app), 'contactMessages'), {
-        firstName: form.firstName.trim().slice(0, 100),
-        lastName: form.lastName.trim().slice(0, 100),
-        email: form.email.trim().toLowerCase(),
-        subject: form.subject || 'General Inquiry',
-        message: form.message.trim().slice(0, 5000),
-        status: 'new',
-        createdAt: Date.now(),
+      await siteApi.contact({
+        name: [form.firstName, form.lastName].map((s) => s.trim()).filter(Boolean).join(' ').slice(0, 120) || form.email.trim(),
+        email: form.email.trim(),
+        subject: (form.subject || 'General Inquiry').slice(0, 200),
+        message: form.message.trim(),
       });
       setForm(emptyForm);
       toast.success('Thanks! Your message has been sent. We usually reply within 24 hours.');
     } catch (err) {
-      console.error('Contact form failed:', err);
-      toast.error('We could not send your message. Please email support@eventnic.com instead.');
+      toast.error(errorMessage(err, 'We could not send your message. Please email support@eventnic.com instead.'));
     } finally {
       setSending(false);
     }
@@ -50,7 +45,7 @@ export default function ContactEventnic() {
         </div>
         <div className="max-w-container-max mx-auto px-margin relative z-10 text-center">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <h1 className="font-display text-[48px] md:text-[64px] leading-[1.1] text-on-surface tracking-tight mb-md">
+            <h1 className="font-display text-[34px] md:text-[64px] leading-[1.1] text-on-surface tracking-tight mb-md">
               Let's build your <span className="text-primary">next event</span> together.
             </h1>
             <p className="font-body-lg text-[18px] text-on-surface-variant max-w-[512px] mx-auto">
@@ -107,7 +102,7 @@ export default function ContactEventnic() {
               transition={{ duration: 0.5 }}
               className="lg:col-span-3 bg-surface rounded-2xl p-xl md:p-xxl border border-outline-variant shadow-xl"
             >
-              <h2 className="font-display text-[32px] text-on-surface mb-xs">Send us a message</h2>
+              <h2 className="font-display text-[24px] text-on-surface mb-xs">Send us a message</h2>
               <p className="text-secondary font-body-md mb-xl">Fill out the form below and we'll get back to you shortly.</p>
 
               <form className="space-y-lg" onSubmit={handleSubmit}>

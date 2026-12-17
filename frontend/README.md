@@ -76,17 +76,13 @@ export default defineConfig([
 
 This project uses Vite environment variables at build time. In production, Vercel will not automatically use `.env.example`; you must define the values in your Vercel dashboard.
 
-Required frontend environment variables:
+Frontend environment variables:
 
-- `VITE_FIREBASE_API_KEY`
-- `VITE_FIREBASE_AUTH_DOMAIN`
-- `VITE_FIREBASE_PROJECT_ID`
-- `VITE_FIREBASE_STORAGE_BUCKET`
-- `VITE_FIREBASE_MESSAGING_SENDER_ID`
-- `VITE_FIREBASE_APP_ID`
-- `VITE_PAYSTACK_PUBLIC_KEY`
-- `VITE_API_URL` (your backend URL)
+- `VITE_PAYSTACK_PUBLIC_KEY` (required for checkout)
+- `VITE_GOOGLE_MAPS_API_KEY` (optional: venue picker and event map)
+- `VITE_USSD_CODE` (optional: shows "dial to vote")
 
-If these are missing or invalid, Firebase will fail during app initialization with `auth/invalid-api-key`.
+The app calls the API on its own origin. `vercel.json` rewrites `/api/*` to the Render backend,
+and `npm run dev` proxies `/api` to `http://localhost:5000` (set `DEV_API_PROXY` to change it).
 
 For local development, copy `.env.example` to `.env` and fill in your values.

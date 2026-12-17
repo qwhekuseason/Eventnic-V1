@@ -12,7 +12,7 @@ export default function TicketingEventnic() {
           animate={{ opacity: 1, y: 0 }}
           className="text-center max-w-3xl mx-auto"
         >
-          <h1 className="font-display text-[48px] md:text-[64px] leading-[1.1] text-on-surface tracking-tight mb-md">
+          <h1 className="font-display text-[34px] md:text-[64px] leading-[1.1] text-on-surface tracking-tight mb-md">
             Seamless Ticketing for Modern Events
           </h1>
           <p className="font-body-lg text-[18px] text-secondary mb-lg">

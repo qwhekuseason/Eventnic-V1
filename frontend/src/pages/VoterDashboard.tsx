@@ -1,115 +1,105 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { getFirestore, collection, query, where, getDocs } from 'firebase/firestore';
-import { app } from '../config/firebase';
-import { useEvents } from '../contexts/EventsContext';
+import { api, errorMessage } from '../lib/api';
+import { money } from '../utils/eventFormat';
+
+interface ApiTicketRow { code: string; tierName: string; checkedIn: boolean; event: { title: string; date?: string } }
+interface ApiVoteRow { reference: string; eventSlug: string; eventTitle: string; categoryId: string; category: string; nomineeId: string; nominee: string; votes: number; total: number; paidAt: number }
 
 export default function VoterDashboard() {
-  const { user } = useAuth();
-  const { getEvent } = useEvents();
-  const db = getFirestore(app);
-
-  const [tickets, setTickets] = useState<any[]>([]);
-  const [votes, setVotes] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { user, refresh } = useAuth();
+  const [tickets, setTickets] = useState<ApiTicketRow[] | null>(null);
+  const [votes, setVotes] = useState<ApiVoteRow[] | null>(null);
+  const [error, setError] = useState('');
+  const [nominated, setNominated] = useState(false);
 
   useEffect(() => {
-    async function fetchData() {
-      if (!user) return;
-      try {
-        // Fetch Tickets
-        const tQuery = query(collection(db, 'tickets'), where('userId', '==', user.id));
-        const tSnap = await getDocs(tQuery);
-        const fetchedTickets = tSnap.docs.map(doc => doc.data());
-        setTickets(fetchedTickets);
+    let alive = true;
+    Promise.all([
+      api<{ tickets: ApiTicketRow[] }>('/api/me/tickets'),
+      api<{ votes: ApiVoteRow[] }>('/api/me/votes'),
+    ]).then(([t, v]) => {
+      if (!alive) return;
+      setTickets(t.tickets);
+      setVotes(v.votes);
+    }).catch((err) => alive && setError(errorMessage(err, 'Your activity could not be loaded.')));
+    // An organizer may have added this person as a nominee since they signed in.
+    api<{ nominees: unknown[] }>('/api/me/nominees/claim', { method: 'POST' })
+      .then(({ nominees }) => { if (alive && nominees.length) { setNominated(true); void refresh(); } })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [refresh]);
 
-        // Fetch Votes
-        const vQuery = query(collection(db, 'votes'), where('voterId', '==', user.id));
-        const vSnap = await getDocs(vQuery);
-        const fetchedVotes = vSnap.docs.map(doc => doc.data());
-        setVotes(fetchedVotes);
-
-      } catch (err) {
-        console.error("Failed to fetch voter data:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchData();
-  }, [user, db]);
-
-  if (loading) {
-    return <div className="min-h-screen flex items-center justify-center">Loading your dashboard...</div>;
-  }
+  const loading = tickets === null && !error;
 
   return (
     <div className="pt-lg md:pt-xl pb-[80px] px-margin">
       <div className="max-w-container-max mx-auto">
-        <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight mb-xs">Welcome back, {user?.name}</h1>
-        <p className="font-body-lg text-secondary mb-xl">Here is your activity across all events.</p>
+        <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface leading-tight mb-xs">Welcome back, {user?.name}</h1>
+        <p className="text-on-surface-variant mb-xl">Your tickets and votes across Eventnic.</p>
+
+        {nominated && (
+          <div className="mb-xl rounded-2xl border border-primary/30 bg-primary/5 p-lg flex flex-col sm:flex-row sm:items-center gap-md">
+            <span className="material-symbols-outlined text-primary">emoji_events</span>
+            <p className="flex-1 text-on-surface">You've been nominated! Follow your votes and edit your campaign card on your nominee dashboard.</p>
+            <Link to="/nominee" className="btn-primary shrink-0">Open dashboard</Link>
+          </div>
+        )}
+
+        {error && <p className="mb-lg rounded-2xl border border-error/30 bg-error/5 p-lg text-on-surface">{error}</p>}
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-xl">
-          {/* Tickets & RSVPs */}
-          <div className="bg-surface border border-outline-variant rounded-2xl p-xl shadow-sm">
-            <div className="flex items-center gap-sm mb-lg border-b border-outline-variant pb-sm">
-              <span className="material-symbols-outlined text-[32px] text-primary">local_activity</span>
-              <h2 className="font-headline-md font-bold text-on-surface">My Tickets & RSVPs</h2>
+          <section className="bg-surface border border-outline-variant rounded-2xl p-lg">
+            <div className="flex items-center justify-between mb-md">
+              <h2 className="text-[18px] font-bold text-on-surface">My tickets</h2>
+              <Link to="/my-tickets" className="text-[14px] font-semibold text-primary hover:underline">See all</Link>
             </div>
-            
-            {tickets.length === 0 ? (
-              <p className="text-secondary py-lg text-center">You haven't bought any tickets or RSVP'd yet.</p>
+            {loading ? (
+              <div className="space-y-sm" aria-busy="true">{[0, 1].map((i) => <div key={i} className="h-16 rounded-xl bg-surface-container animate-pulse" />)}</div>
+            ) : !tickets?.length ? (
+              <p className="text-on-surface-variant py-lg text-center">No tickets yet. <Link to="/explore" className="text-primary font-semibold hover:underline">Find an event</Link></p>
             ) : (
-              <div className="space-y-md">
-                {tickets.map(t => {
-                  const event = getEvent(t.eventId);
-                  return (
-                    <div key={t.id} className="bg-background border border-outline rounded-xl p-md flex items-center justify-between">
-                      <div>
-                        <h4 className="font-bold text-on-surface">{event?.title || 'Unknown Event'}</h4>
-                        <p className="text-secondary text-sm">Ticket ID: {t.id.slice(0, 8)}</p>
-                      </div>
-                      <div className={`px-sm py-xs rounded-full text-xs font-bold uppercase tracking-wider ${t.status === 'valid' ? 'bg-emerald-100 text-emerald-700' : 'bg-surface-variant text-secondary'}`}>
-                        {t.status}
-                      </div>
+              <ul className="space-y-sm">
+                {tickets.slice(0, 6).map((t) => (
+                  <li key={t.code} className="rounded-xl border border-outline-variant p-md flex items-center justify-between gap-md">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-on-surface truncate">{t.event.title}</p>
+                      <p className="text-[13px] text-on-surface-variant">{t.tierName} · <span className="font-mono">{t.code}</span></p>
                     </div>
-                  );
-                })}
-              </div>
+                    <span className={`text-[12px] font-semibold px-2 py-0.5 rounded-md shrink-0 ${t.checkedIn ? 'bg-surface-container text-on-surface-variant' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'}`}>
+                      {t.checkedIn ? 'Used' : 'Valid'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             )}
-            
-            <div className="mt-lg">
-              <Link to="/explore" className="text-primary font-bold hover:underline">Find more events &rarr;</Link>
-            </div>
-          </div>
+          </section>
 
-          {/* Voting History */}
-          <div className="bg-surface border border-outline-variant rounded-2xl p-xl shadow-sm">
-            <div className="flex items-center gap-sm mb-lg border-b border-outline-variant pb-sm">
-              <span className="material-symbols-outlined text-[32px] text-tertiary">how_to_vote</span>
-              <h2 className="font-headline-md font-bold text-on-surface">My Votes</h2>
-            </div>
-            
-            {votes.length === 0 ? (
-              <p className="text-secondary py-lg text-center">You haven't cast any votes yet.</p>
+          <section className="bg-surface border border-outline-variant rounded-2xl p-lg">
+            <h2 className="text-[18px] font-bold text-on-surface mb-md">My votes</h2>
+            {loading ? (
+              <div className="space-y-sm" aria-busy="true">{[0, 1].map((i) => <div key={i} className="h-16 rounded-xl bg-surface-container animate-pulse" />)}</div>
+            ) : !votes?.length ? (
+              <p className="text-on-surface-variant py-lg text-center">No votes yet. Votes you pay for while signed in show up here.</p>
             ) : (
-              <div className="space-y-md">
-                {votes.map(v => {
-                  const event = getEvent(v.eventId);
-                  const category = event?.votingCategories?.find(c => c.id === v.categoryId);
-                  const nominee = category?.nominees.find(n => n.id === v.nomineeId);
-                  
-                  return (
-                    <div key={v.id} className="bg-background border border-outline rounded-xl p-md">
-                      <div className="text-xs text-secondary mb-xs">{new Date(v.createdAt).toLocaleDateString()}</div>
-                      <h4 className="font-bold text-on-surface">{nominee?.name || 'Unknown Nominee'}</h4>
-                      <p className="text-secondary text-sm">{category?.name || 'Unknown Category'} &mdash; {event?.title || 'Unknown Event'}</p>
-                    </div>
-                  );
-                })}
-              </div>
+              <ul className="space-y-sm">
+                {votes.map((v) => (
+                  <li key={v.reference}>
+                    <Link to={`/event/${v.eventSlug}/vote/${v.categoryId}/${v.nomineeId}`} className="block rounded-xl border border-outline-variant p-md hover:border-outline">
+                      <div className="flex justify-between gap-md">
+                        <p className="font-semibold text-on-surface truncate">{v.nominee}</p>
+                        <p className="text-on-surface tabular-nums shrink-0">{v.votes.toLocaleString()} {v.votes === 1 ? 'vote' : 'votes'}</p>
+                      </div>
+                      <p className="text-[13px] text-on-surface-variant truncate">
+                        {v.category} · {v.eventTitle} · {money(v.total)} on {new Date(v.paidAt).toLocaleDateString()}
+                      </p>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             )}
-          </div>
+          </section>
         </div>
       </div>
     </div>

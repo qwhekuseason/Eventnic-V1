@@ -48,7 +48,7 @@ export default function CreateEventScheduleEventnic() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-xxl">
         <div className="lg:col-span-7">
           <header className="mb-xl">
-            <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface mb-xs">Event Agenda</h1>
+            <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface mb-xs">Event Agenda</h1>
             <p className="font-body-md text-body-md text-on-surface-variant">Define the timeline for your event. Clear schedules help attendees plan their experience.</p>
           </header>
           <div className="bg-surface p-lg rounded-xl border border-outline-variant shadow-sm space-y-lg">

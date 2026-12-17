@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useEvents } from '../contexts/EventsContext';
-import { getFirestore, doc, getDoc } from 'firebase/firestore';
-import { app } from '../config/firebase';
+import { loadApiFees } from '../lib/liveResults';
 import { isEventPast, isVotingClosed } from '../utils/eventDates';
 import PageSkeleton from '../components/PageSkeleton';
 import { createOrder, completeOrder, getVoterId, OrderError, type CreatedOrder, type OrderRequest, type OrderResult } from '../utils/orders';
@@ -51,7 +50,6 @@ export default function CheckoutEventnic() {
   const [platformSettings, setPlatformSettings] = useState({ deductionFeePercent: 2.5, votingFeePercent: 10, baseVotePrice: 0 });
   const [paystackLoaded, setPaystackLoaded] = useState(false);
   const [paystackError, setPaystackError] = useState('');
-  const db = getFirestore(app);
 
   const salesClosed = !!event && (isVote ? isVotingClosed(event) : isEventPast(event));
   const feePercent = isVote ? platformSettings.votingFeePercent : platformSettings.deductionFeePercent;
@@ -84,17 +82,9 @@ export default function CheckoutEventnic() {
 
     const fetchSettings = async () => {
       try {
-        const financeDoc = await getDoc(doc(db, 'platformSettings', 'finance'));
-        if (financeDoc.exists()) {
-          const data = financeDoc.data();
-          const pct = (value: unknown, fallback: number) =>
-            value !== undefined && value !== null && Number.isFinite(Number(value)) ? Number(value) : fallback;
-          setPlatformSettings({
-            deductionFeePercent: pct(data.deductionFeePercent, 2.5),
-            votingFeePercent: pct(data.voteFeePercent ?? data.deductionFeePercent, 10),
-            baseVotePrice: Number(data.baseVotePrice) || 0,
-          });
-        }
+        // The same fees the server will charge.
+        const fees = await loadApiFees();
+        setPlatformSettings({ deductionFeePercent: fees.ticketFeePercent, votingFeePercent: fees.voteFeePercent, baseVotePrice: 0 });
       } catch (error) {
         console.error('Failed to load platform settings:', error);
       }
@@ -239,7 +229,7 @@ export default function CheckoutEventnic() {
           {isVote ? 'Back to voting' : 'Back to event'}
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-sm">
-          <h1 className="text-[28px] sm:text-[32px] font-bold text-on-surface">{isVote ? 'Complete your vote' : 'Checkout'}</h1>
+          <h1 className="text-[24px] sm:text-[28px] font-bold text-on-surface">{isVote ? 'Complete your vote' : 'Checkout'}</h1>
           <span className="inline-flex items-center gap-1.5 text-[13px] text-on-surface-variant">
             <span className="material-symbols-outlined !text-[16px] text-emerald-600">lock</span>
             Secure, encrypted payment

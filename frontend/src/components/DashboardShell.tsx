@@ -1,8 +1,6 @@
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { useNominations } from '../contexts/NominationsContext';
-import { useEvents } from '../contexts/EventsContext';
 
 interface NavItem {
   to: string;
@@ -14,18 +12,13 @@ interface NavItem {
 
 function useNav(): { title: string; items: NavItem[] }[] {
   const { user } = useAuth();
-  const { nominations } = useNominations();
-  const { getEventsByOrganizer } = useEvents();
   const role = user?.role;
-
-  const myEventIds = new Set(getEventsByOrganizer(user?.email || '').map((e) => e.id));
-  const pendingNominations = nominations.filter((n) => n.status === 'pending' && myEventIds.has(n.eventId)).length;
 
   const organizer: NavItem[] = [
     { to: '/dashboard', label: 'Overview', icon: 'space_dashboard', end: true },
     { to: '/event-analytics', label: 'Event analytics', icon: 'monitoring' },
     { to: '/event-attendees', label: 'Attendees', icon: 'group' },
-    { to: '/organizer/nominations', label: 'Nominations', icon: 'how_to_reg', badge: pendingNominations },
+    { to: '/organizer/nominations', label: 'Nominations', icon: 'how_to_reg' },
     { to: '/organizer/scanner', label: 'Check-in scanner', icon: 'qr_code_scanner' },
     { to: '/organizer/broadcasts', label: 'Broadcasts', icon: 'campaign' },
     { to: '/organizer/transactions', label: 'Transactions', icon: 'receipt_long' },
@@ -179,7 +172,7 @@ export function PageHeader({ title, description, actions, back }: { title: React
       )}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-md">
         <div className="min-w-0">
-          <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">{title}</h1>
+          <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface leading-tight">{title}</h1>
           {description && <p className="text-on-surface-variant mt-1">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-sm shrink-0">{actions}</div>}
@@ -205,7 +198,7 @@ export function StatCard({ label, value, icon, hint, tone = 'primary' }: { label
           <span className="material-symbols-outlined !text-[20px]">{icon}</span>
         </span>
       </div>
-      <p className="text-[30px] font-extrabold tracking-[-0.02em] text-on-surface mt-2 leading-tight tabular-nums">{value}</p>
+      <p className="text-[24px] font-bold tracking-[-0.01em] text-on-surface mt-2 leading-tight tabular-nums">{value}</p>
       {hint && <div className="text-[13px] text-on-surface-variant mt-1">{hint}</div>}
     </div>
   );

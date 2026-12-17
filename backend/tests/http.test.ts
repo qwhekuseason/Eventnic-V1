@@ -1,53 +1,53 @@
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 import request from 'supertest';
 
-const firestoreGet = jest.fn<() => Promise<unknown>>();
-
-jest.mock('firebase-admin/app', () => ({
-  initializeApp: jest.fn(),
-  cert: jest.fn(),
-  applicationDefault: jest.fn(),
-  getApps: jest.fn(() => [{ name: '[DEFAULT]' }]),
-  getApp: jest.fn(),
-}));
-jest.mock('firebase-admin/auth', () => ({ getAuth: jest.fn() }));
-jest.mock('firebase-admin/firestore', () => ({
-  getFirestore: () => ({ collection: () => ({ limit: () => ({ get: () => firestoreGet() }) }) }),
-  Transaction: class {},
+// The HTTP shell without a database: health, CORS, problem details, body limits. The API routes
+// themselves are covered against PGlite in data-api, voting-api and platform-api tests.
+let dbConfigured = false;
+const pingDb = jest.fn<() => Promise<void>>();
+jest.mock('../src/db/client', () => ({
+  isDatabaseConfigured: () => dbConfigured,
+  pingDb: () => pingDb(),
+  closeDb: jest.fn(async () => undefined),
 }));
 
 import app from '../src/app';
 import { markShuttingDown } from '../src/modules/health';
 
 beforeEach(() => {
-  firestoreGet.mockReset();
-  firestoreGet.mockResolvedValue({ docs: [] });
+  dbConfigured = false;
+  pingDb.mockReset();
+  pingDb.mockResolvedValue(undefined);
 });
 
 describe('health checks', () => {
   it('liveness answers without touching the database', async () => {
+    dbConfigured = true;
     const res = await request(app).get('/health/live');
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: 'ok' });
-    expect(firestoreGet).not.toHaveBeenCalled();
+    expect(pingDb).not.toHaveBeenCalled();
   });
 
   it('keeps the legacy /api/health response', async () => {
     const res = await request(app).get('/api/health');
+    expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: 'ok', message: 'Eventnic API is running' });
   });
 
-  it('readiness is 200 when Firestore answers', async () => {
+  it('readiness is 200 when Postgres answers', async () => {
+    dbConfigured = true;
     const res = await request(app).get('/health/ready');
     expect(res.status).toBe(200);
-    expect(res.body.checks.firestore.status).toBe('ok');
+    expect(res.body.checks.postgres.status).toBe('ok');
   });
 
-  it('readiness is 503 when Firestore is down', async () => {
-    firestoreGet.mockRejectedValue(new Error('unavailable'));
+  it('readiness is 503 when Postgres is down', async () => {
+    dbConfigured = true;
+    pingDb.mockRejectedValue(new Error('unavailable'));
     const res = await request(app).get('/health/ready');
     expect(res.status).toBe(503);
-    expect(res.body.checks.firestore.status).toBe('down');
+    expect(res.body.checks.postgres.status).toBe('down');
   });
 });
 
@@ -85,13 +85,6 @@ describe('errors use RFC 9457 problem details', () => {
     expect(typeof res.body.error).toBe('string'); // kept for existing clients
   });
 
-  it('422 with field issues for invalid input', async () => {
-    const res = await request(app).post('/api/orders').send({ type: 'ticket', eventId: 'e1', qty: 0 });
-    expect(res.status).toBe(422);
-    expect(res.body.title).toBe('Unprocessable Entity');
-    expect(res.body.issues.map((i: { path: string }) => i.path)).toEqual(expect.arrayContaining(['body.tierId', 'body.qty']));
-  });
-
   it('400 for malformed JSON', async () => {
     const res = await request(app).post('/api/orders').set('Content-Type', 'application/json').send('{"type":');
     expect(res.status).toBe(400);
@@ -103,9 +96,9 @@ describe('errors use RFC 9457 problem details', () => {
     expect(res.status).toBe(413);
   });
 
-  it('allows larger bodies on image routes (rejected later by auth, not by size)', async () => {
-    const res = await request(app).post('/api/nominees/profile').send({ imageUrl: 'x'.repeat(500_000) });
-    expect(res.status).toBe(401);
+  it('allows larger bodies on event routes (past the size check)', async () => {
+    const res = await request(app).post('/api/events').send({ coverImage: 'x'.repeat(500_000) });
+    expect(res.status).not.toBe(413);
   });
 });
 
@@ -126,22 +119,6 @@ describe('shutdown', () => {
     markShuttingDown();
     const res = await request(app).get('/health/ready');
     expect(res.status).toBe(503);
-    expect(firestoreGet).not.toHaveBeenCalled();
+    expect(pingDb).not.toHaveBeenCalled();
   });
 });
-
-describe('vendor enquiries', () => {
-  it('rejects incomplete enquiries with field issues', async () => {
-    const res = await request(app).post('/api/enquiries').send({ listingId: 'l1', name: 'A', email: 'not-an-email', message: 'hi' });
-    expect(res.status).toBe(422);
-    expect(res.body.issues.map((i: { path: string }) => i.path)).toEqual(expect.arrayContaining(['body.name', 'body.email', 'body.message']));
-  });
-});
-
-describe('listing orders', () => {
-  it('require sign-in', async () => {
-    const res = await request(app).post('/api/orders').send({ type: 'listing', listingId: 'l1' });
-    expect(res.status).toBe(401);
-  });
-});
-

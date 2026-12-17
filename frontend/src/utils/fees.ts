@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getFirestore, doc, getDoc } from 'firebase/firestore';
-import { app } from '../config/firebase';
+import { loadApiFees } from '../lib/liveResults';
 
 /** Platform commission on ticket revenue (%). */
 export const DEFAULT_TICKET_FEE_PERCENT = 2.5;
@@ -36,19 +35,8 @@ export function usePlatformFees(): PlatformFees {
     let cancelled = false;
     (async () => {
       try {
-        const snap = await getDoc(doc(getFirestore(app), 'platformSettings', 'finance'));
-        const data = snap.exists() ? snap.data() : {};
-        if (cancelled) return;
-        setFees({
-          ticketFeePercent: Number.isFinite(Number(data.ticketFeePercent)) && data.ticketFeePercent !== undefined
-            ? Number(data.ticketFeePercent)
-            : DEFAULT_TICKET_FEE_PERCENT,
-          voteFeePercent: Number.isFinite(Number(data.voteFeePercent)) && data.voteFeePercent !== undefined
-            ? Number(data.voteFeePercent)
-            : DEFAULT_VOTE_FEE_PERCENT,
-          baseVotePrice: Number(data.baseVotePrice) || 0,
-          loaded: true,
-        });
+        const api = await loadApiFees();
+        if (!cancelled) setFees({ ticketFeePercent: api.ticketFeePercent, voteFeePercent: api.voteFeePercent, baseVotePrice: 0, loaded: true });
       } catch (err) {
         console.error('Failed to load platform fees:', err);
         if (!cancelled) setFees((f) => ({ ...f, loaded: true }));

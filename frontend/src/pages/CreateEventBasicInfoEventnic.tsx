@@ -237,7 +237,7 @@ export default function CreateEventBasicInfoEventnic() {
               <div className="flex justify-between items-center">
                 <div>
                   <h3 className="font-headline-sm text-on-surface">Community Voting / Awards</h3>
-                  <p className="text-secondary font-body-sm">Enable live voting for categories like "Startup of the Year". No account required for voters.</p>
+                  <p className="text-secondary font-body-sm">Paid voting for categories like "Startup of the Year". Voters need no account. Nominees see their standing by signing in with the email or phone you enter.</p>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer shrink-0 ml-sm">
                   <input type="checkbox" className="sr-only peer" checked={draft.votingEnabled} onChange={toggleVoting} />
@@ -258,8 +258,32 @@ export default function CreateEventBasicInfoEventnic() {
                       />
                     </div>
                     <div className="space-y-xs">
-                      <label className="font-label-md text-label-md text-on-surface">Voting Notes</label>
-                      <p className="text-secondary font-body-sm">Set a voting end date so live voting closes automatically after the selected day.</p>
+                      <label htmlFor="vote-price" className="font-label-md text-label-md text-on-surface">Price per vote (GH₵)</label>
+                      <input
+                        id="vote-price"
+                        type="number"
+                        inputMode="decimal"
+                        min={0.1}
+                        step={0.1}
+                        value={draft.votePrice ?? ''}
+                        onChange={(e) => set({ votePrice: e.target.value === '' ? undefined : Math.round(Number(e.target.value) * 100) / 100 })}
+                        placeholder="1.00"
+                        className="w-full h-11 px-md rounded-lg border border-outline-variant focus:ring-2 focus:ring-primary focus:ring-offset-2 outline-none transition-all text-body-md"
+                      />
+                      <p className="text-secondary font-body-sm">Voters pay this for each vote, by MoMo or card. They can buy as many votes as they like.</p>
+                    </div>
+                    <div className="space-y-xs md:col-span-2">
+                      <label htmlFor="ussd-code" className="font-label-md text-label-md text-on-surface">USSD event code <span className="text-secondary font-normal">(optional)</span></label>
+                      <input
+                        id="ussd-code"
+                        value={draft.ussdCode ?? ''}
+                        onChange={(e) => set({ ussdCode: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) })}
+                        placeholder="e.g. GCA24"
+                        maxLength={8}
+                        autoCapitalize="characters"
+                        className="w-full md:w-1/2 h-11 px-md rounded-lg border border-outline-variant focus:ring-2 focus:ring-primary focus:ring-offset-2 outline-none transition-all text-body-md font-mono uppercase placeholder:normal-case placeholder:font-sans"
+                      />
+                      <p className="text-secondary font-body-sm">3 to 8 letters or digits. Voters without internet dial the Eventnic code, then enter this to find your event.</p>
                     </div>
                   </div>
                   {draft.votingCategories.map((cat) => (
@@ -274,6 +298,7 @@ export default function CreateEventBasicInfoEventnic() {
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-md items-end">
                               <input value={nom.name} onChange={(e) => updateNominee(cat.id, nom.id, 'name', e.target.value)} className="w-full h-10 px-md rounded-lg border border-outline-variant focus:ring-2 focus:ring-primary outline-none transition-all text-body-sm" placeholder="Nominee Name" type="text" />
                               <input value={nom.email || ''} onChange={(e) => updateNominee(cat.id, nom.id, 'email', e.target.value)} className="w-full h-10 px-md rounded-lg border border-outline-variant focus:ring-2 focus:ring-primary outline-none transition-all text-body-sm" placeholder="Nominee Email" type="email" />
+                              <input value={nom.phone || ''} onChange={(e) => updateNominee(cat.id, nom.id, 'phone', e.target.value)} className="w-full h-10 px-md rounded-lg border border-outline-variant focus:ring-2 focus:ring-primary outline-none transition-all text-body-sm" placeholder="Nominee Phone (optional)" type="tel" inputMode="tel" />
                               <input value={nom.description} onChange={(e) => updateNominee(cat.id, nom.id, 'description', e.target.value)} className="w-full h-10 px-md rounded-lg border border-outline-variant focus:ring-2 focus:ring-primary outline-none transition-all text-body-sm" placeholder="Short Description" type="text" />
                               <label className="relative cursor-pointer w-full">
                                 <input type="file" accept="image/*" onChange={(e) => onNomineeImageUpload(e, cat.id, nom.id)} className="sr-only" />

@@ -1,7 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
-import { getFirestore, collection, query, where, getDocs } from 'firebase/firestore';
-import { app } from '../config/firebase';
 import type { EventRecord } from '../contexts/EventsContext';
+import { payoutApi } from '../lib/platformApi';
 
 interface DailyRevenueTrackerProps {
   events: EventRecord[];
@@ -23,151 +22,31 @@ const money = (n: number) => 'GH₵ ' + n.toLocaleString(undefined, { minimumFra
 export default function DailyRevenueTracker({ events }: DailyRevenueTrackerProps) {
   const [selectedEventId, setSelectedEventId] = useState<string>('all');
   const [rangeDays, setRangeDays] = useState<number>(7);
-  const [tickets, setTickets] = useState<any[]>([]);
-  const [votes, setVotes] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const db = getFirestore(app);
-
-  const eventIds = useMemo(() => events.map(e => e.id), [events]);
-  const activeEvents = useMemo(() => {
-    if (selectedEventId === 'all') return events;
-    return events.filter(e => e.id === selectedEventId);
-  }, [events, selectedEventId]);
+  // Paid orders grouped by day on the server.
+  const [apiDays, setApiDays] = useState<Awaited<ReturnType<typeof payoutApi.revenue>> | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    async function loadData() {
-      if (eventIds.length === 0) {
-        setLoading(false);
-        return;
-      }
-      setLoading(true);
-      try {
-        const chunks = [];
-        for (let i = 0; i < eventIds.length; i += 10) {
-          chunks.push(eventIds.slice(i, i + 10));
-        }
-
-        let allTickets: any[] = [];
-        let allVotes: any[] = [];
-
-        for (const chunk of chunks) {
-          const tq = query(collection(db, 'tickets'), where('eventId', 'in', chunk));
-          const tSnap = await getDocs(tq);
-          allTickets = allTickets.concat(tSnap.docs.map(d => d.data()));
-
-          const vq = query(collection(db, 'votes'), where('eventId', 'in', chunk));
-          const vSnap = await getDocs(vq);
-          allVotes = allVotes.concat(vSnap.docs.map(d => d.data()));
-        }
-
-        if (!cancelled) {
-          setTickets(allTickets);
-          setVotes(allVotes);
-        }
-      } catch (err) {
-        console.error('Failed to load transaction data for revenue tracker:', err);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-    loadData();
+    payoutApi.revenue(rangeDays, selectedEventId === 'all' ? undefined : selectedEventId)
+      .then((d) => { if (!cancelled) setApiDays(d); })
+      .catch((err) => { console.error('Revenue could not be loaded', err); if (!cancelled) setApiDays([]); })
+      .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [eventIds.join(',')]);
+  }, [rangeDays, selectedEventId]);
 
   // Aggregate by day
   const dailyStats = useMemo<DayStat[]>(() => {
-    const daysMap = new Map<string, DayStat>();
-
-    // Pre-fill the date range (e.g., past N days up to today)
-    const now = new Date();
-    for (let i = rangeDays - 1; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(now.getDate() - i);
-      const key = d.toISOString().split('T')[0];
-      const displayDate = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-      daysMap.set(key, {
-        dateKey: key,
-        displayDate,
-        ticketRevenue: 0,
-        votingRevenue: 0,
-        totalRevenue: 0,
-        ticketCount: 0,
-        voteCount: 0,
-      });
-    }
-
-    const filteredTickets = selectedEventId === 'all'
-      ? tickets
-      : tickets.filter(t => t.eventId === selectedEventId);
-
-    // Unpaid or failed USSD votes are not revenue.
-    const paidVotes = votes.filter(v => !v.status || v.status === 'paid');
-    const filteredVotes = selectedEventId === 'all'
-      ? paidVotes
-      : paidVotes.filter(v => v.eventId === selectedEventId);
-
-    // Group tickets
-    for (const t of filteredTickets) {
-      if (!t.createdAt) continue;
-      const key = new Date(t.createdAt).toISOString().split('T')[0];
-      const stat = daysMap.get(key);
-      if (stat) {
-        // Price lookup
-        const ev = events.find(e => e.id === t.eventId);
-        const tier = ev?.ticketTiers.find(x => x.id === t.tierId);
-        const price = tier ? Number(tier.price) : 0;
-        stat.ticketRevenue += price;
-        stat.ticketCount += 1;
-        stat.totalRevenue += price;
-      }
-    }
-
-    // Group votes
-    for (const v of filteredVotes) {
-      if (!v.createdAt) continue;
-      const key = new Date(v.createdAt).toISOString().split('T')[0];
-      const stat = daysMap.get(key);
-      if (stat) {
-        const ev = events.find(e => e.id === v.eventId);
-        const votePrice = ev?.votePrice || 0;
-        const count = Number(v.quantity) || 1;
-        const rev = count * votePrice;
-        stat.votingRevenue += rev;
-        stat.voteCount += count;
-        stat.totalRevenue += rev;
-      }
-    }
-
-    // If there were no live transactions yet, derive reasonable daily view from event totals
-    const totalAgg = Array.from(daysMap.values()).reduce((sum, s) => sum + s.totalRevenue, 0);
-    if (totalAgg === 0 && activeEvents.length > 0) {
-      const totalTicketRev = activeEvents.reduce((acc, e) => acc + e.ticketTiers.reduce((n, t) => n + (t.sold || 0) * (t.price || 0), 0), 0);
-      const totalVoteRev = activeEvents.reduce((acc, e) => {
-        if (!e.votingEnabled) return acc;
-        const votes = e.votingCategories.reduce((catAcc, c) => catAcc + c.nominees.reduce((n, nom) => n + nom.votes, 0), 0);
-        return acc + votes * (e.votePrice || 0);
-      }, 0);
-
-      // Distribute realistically across today and yesterday for an immediate live tracker visual
-      const entries = Array.from(daysMap.values());
-      if (entries.length > 0 && (totalTicketRev > 0 || totalVoteRev > 0)) {
-        const last = entries[entries.length - 1];
-        last.ticketRevenue = totalTicketRev * 0.7;
-        last.votingRevenue = totalVoteRev * 0.7;
-        last.totalRevenue = last.ticketRevenue + last.votingRevenue;
-
-        if (entries.length > 1) {
-          const prev = entries[entries.length - 2];
-          prev.ticketRevenue = totalTicketRev * 0.3;
-          prev.votingRevenue = totalVoteRev * 0.3;
-          prev.totalRevenue = prev.ticketRevenue + prev.votingRevenue;
-        }
-      }
-    }
-
-    return Array.from(daysMap.values());
-  }, [tickets, votes, rangeDays, selectedEventId, events, activeEvents]);
+    return (apiDays ?? []).map((d) => ({
+      dateKey: d.date,
+      displayDate: new Date(`${d.date}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }),
+      ticketRevenue: d.ticketRevenue,
+      votingRevenue: d.votingRevenue,
+      totalRevenue: d.ticketRevenue + d.votingRevenue,
+      ticketCount: d.ticketCount,
+      voteCount: d.voteCount,
+    }));
+  }, [apiDays]);
 
   const maxDailyRevenue = useMemo(() => {
     const max = Math.max(1, ...dailyStats.map(s => s.totalRevenue));

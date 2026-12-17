@@ -21,7 +21,7 @@ export default function AboutEventnic() {
         <div className="max-w-container-max mx-auto px-margin relative z-10 text-center">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
             <p className="text-primary font-label-md uppercase tracking-widest mb-md">About Eventnic</p>
-            <h1 className="font-display text-[48px] md:text-[64px] leading-[1.1] text-on-surface tracking-tight mb-lg">
+            <h1 className="font-display text-[34px] md:text-[64px] leading-[1.1] text-on-surface tracking-tight mb-lg">
               Every event deserves a <br className="hidden md:block" />
               <span className="text-primary">stage worth standing on.</span>
             </h1>
@@ -45,7 +45,7 @@ export default function AboutEventnic() {
                 transition={{ duration: 0.4, delay: i * 0.1 }}
                 className="text-center"
               >
-                <div className="font-display text-[48px] text-primary mb-xs">{stat.value}</div>
+                <div className="font-display text-[34px] text-primary mb-xs">{stat.value}</div>
                 <p className="text-secondary font-label-md">{stat.label}</p>
               </motion.div>
             ))}

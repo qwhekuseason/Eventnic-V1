@@ -3,15 +3,13 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useEvents } from '../contexts/EventsContext';
 import { isVotingClosed } from '../utils/eventDates';
 import PageSkeleton from '../components/PageSkeleton';
-import { useNominations } from '../contexts/NominationsContext';
 import toast from 'react-hot-toast';
-import { compressImage } from '../utils/imageCompressor';
+import { api, errorMessage } from '../lib/api';
 
 export default function PublicNominationForm() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { getEvent, eventsLoaded } = useEvents();
-  const { submitNomination } = useNominations();
   
   const event = getEvent(slug || '');
   
@@ -20,7 +18,6 @@ export default function PublicNominationForm() {
   const [nomineeDescription, setNomineeDescription] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [imageFile, setImageFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -35,12 +32,17 @@ export default function PublicNominationForm() {
     );
   }
 
-  if (isVotingClosed(event)) {
+  const formClosed = isVotingClosed(event) || !(event as { nominationsOpen?: boolean }).nominationsOpen;
+  if (formClosed) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-md px-margin text-center">
         <span className="material-symbols-outlined text-[48px] text-outline">event_busy</span>
         <h1 className="font-headline-md text-on-surface">Nominations are closed</h1>
-        <p className="text-secondary max-w-[28rem]">Voting for {event.title} has ended, so new nominations are no longer accepted.</p>
+        <p className="text-secondary max-w-[28rem]">
+          {isVotingClosed(event)
+            ? `Voting for ${event.title} has ended, so new nominations are no longer accepted.`
+            : `${event.title} isn't taking nominations right now.`}
+        </p>
         <Link to={`/event/${event.slug}`} className="btn-outline rounded-full">Back to event</Link>
       </div>
     );
@@ -52,25 +54,19 @@ export default function PublicNominationForm() {
     
     setIsSubmitting(true);
     try {
-      let uploadedImageUrl = '';
-      if (imageFile) {
-        // Phone photos are several MB; Firestore documents max out at 1 MB, so shrink first.
-        uploadedImageUrl = await compressImage(imageFile, 400, 400, 0.8);
-      }
-
-      await submitNomination({
-        eventId: event.id,
-        categoryId,
-        nomineeName,
-        nomineeDescription,
-        phone,
-        email,
-        imageUrl: uploadedImageUrl,
+      await api(`/api/events/${event.id}/nominations`, {
+        method: 'POST',
+        body: {
+          categoryId,
+          nomineeName: nomineeName.trim(),
+          nomineeEmail: email.trim(),
+          nomineePhone: phone.trim(),
+          reason: nomineeDescription.trim() || undefined,
+        },
       });
       setSubmitted(true);
     } catch (err) {
-      console.error('Failed to submit nomination:', err);
-      toast.error('We could not submit the nomination. Please try again.');
+      toast.error(errorMessage(err, 'We could not submit the nomination. Please try again.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -86,6 +82,7 @@ export default function PublicNominationForm() {
             <h2 className="text-[26px] font-bold text-on-surface mb-sm">Nomination submitted</h2>
             <p className="font-body-md text-secondary mb-xl">
               Thank you for submitting your nomination. The organizers will review it shortly.
+              {' If it’s accepted, the nominee can sign in with the email or phone you gave to follow their votes.'}
             </p>
             <button 
               onClick={() => navigate(`/event/${event.slug}`)}
@@ -152,10 +149,9 @@ export default function PublicNominationForm() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
                 <div>
-                  <label className="block text-[14px] font-medium text-on-surface mb-1.5">Nominee Email Address <span className="text-error">*</span></label>
+                  <label className="block text-[14px] font-medium text-on-surface mb-1.5">Nominee Email Address</label>
                   <input 
                     type="email" 
-                    required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="nominee@example.com"
@@ -163,7 +159,7 @@ export default function PublicNominationForm() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[14px] font-medium text-on-surface mb-1.5">Contact Phone (Optional)</label>
+                  <label className="block text-[14px] font-medium text-on-surface mb-1.5">Nominee Phone</label>
                   <input 
                     type="tel" 
                     value={phone}
@@ -174,41 +170,8 @@ export default function PublicNominationForm() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[14px] font-medium text-on-surface mb-1.5">Profile Picture (Optional)</label>
-                {imageFile ? (
-                  <div className="flex items-center gap-md p-md bg-surface border border-outline-variant rounded-2xl">
-                    <img
-                      src={URL.createObjectURL(imageFile)}
-                      alt="Preview"
-                      className="w-16 h-16 rounded-xl object-cover border border-outline-variant"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="font-bold text-sm text-on-surface truncate">{imageFile.name}</p>
-                      <p className="text-xs text-secondary">{(imageFile.size / 1024).toFixed(1)} KB</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setImageFile(null)}
-                      className="p-2 text-secondary hover:text-error transition-colors rounded-lg hover:bg-surface-container"
-                    >
-                      <span className="material-symbols-outlined text-[20px]">delete</span>
-                    </button>
-                  </div>
-                ) : (
-                  <label className="border-2 border-dashed border-outline-variant hover:border-primary rounded-2xl p-lg flex flex-col items-center justify-center cursor-pointer transition-colors bg-surface-container-lowest text-center">
-                    <span className="material-symbols-outlined text-[32px] text-primary mb-1">add_a_photo</span>
-                    <span className="text-sm font-bold text-on-surface">Upload Nominee Photo</span>
-                    <span className="text-xs text-secondary mt-0.5">PNG, JPG or WEBP · resized automatically</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-                      className="hidden"
-                    />
-                  </label>
-                )}
-              </div>
+              <p className="text-[13px] text-on-surface-variant -mt-2">Give an email or a phone number. The nominee uses it to sign in and add their own photo.</p>
+
               
               <div>
                 <label className="block text-[14px] font-medium text-on-surface mb-1.5">Why do they deserve to win? (Optional)</label>
@@ -223,7 +186,7 @@ export default function PublicNominationForm() {
             
             <button 
               type="submit" 
-              disabled={isSubmitting || !categoryId || !nomineeName || !email}
+              disabled={isSubmitting || !categoryId || !nomineeName || (!email.trim() && !phone.trim())}
               className="btn-primary w-full !min-h-12 text-[16px] mt-md"
             >
               {isSubmitting ? (

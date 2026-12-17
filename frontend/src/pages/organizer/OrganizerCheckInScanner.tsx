@@ -1,9 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
-import { getFirestore, doc, getDoc, updateDoc } from 'firebase/firestore';
-import { app } from '../../config/firebase';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import toast from 'react-hot-toast';
+import { api, ApiError } from '../../lib/api';
+import { useAuth } from '../../contexts/AuthContext';
+import { useEvents } from '../../contexts/EventsContext';
+import { isEventPast } from '../../utils/eventDates';
+
+interface CheckInResponse {
+  status: 'checked_in' | 'already_checked_in';
+  ticket: { code: string; tierName: string; attendeeName: string; checkedInAt: number | null };
+}
 
 // Simple sound synthesis for instant door feedback
 function playSound(type: 'success' | 'error' | 'warning') {
@@ -42,7 +49,6 @@ function playSound(type: 'success' | 'error' | 'warning') {
 }
 
 export default function OrganizerCheckInScanner() {
-  const db = getFirestore(app);
   const [scanStatus, setScanStatus] = useState<'idle' | 'success' | 'already_checked_in' | 'error'>('idle');
   const [lastScanned, setLastScanned] = useState<{ name: string; ticketType: string; id: string; time?: string } | null>(null);
   const [lookupId, setLookupId] = useState('');
@@ -53,6 +59,14 @@ export default function OrganizerCheckInScanner() {
   // The camera callback is registered once, so it calls the latest handleScan through a ref
   // (otherwise it would keep using the first render's version).
   const handleScanRef = useRef<(raw: string) => Promise<void>>(async () => {});
+
+  // With the Postgres API, a scan is checked against one chosen event.
+  const { user } = useAuth();
+  const { getEventsByOrganizer } = useEvents();
+  const [params, setParams] = useSearchParams();
+  const myEvents = user ? getEventsByOrganizer(user.email).filter((e) => e.status === 'published' && e.ticketTiers.length > 0) : [];
+  const defaultEvent = myEvents.find((e) => !isEventPast(e)) ?? myEvents[0];
+  const eventId = params.get('event') ?? defaultEvent?.id ?? '';
 
   useEffect(() => {
     let cancelled = false;
@@ -120,59 +134,26 @@ export default function OrganizerCheckInScanner() {
     setIsLookingUp(true);
 
     try {
-      const ticketRef = doc(db, 'tickets', ticketId);
-      const ticketSnap = await getDoc(ticketRef);
-
-      if (!ticketSnap.exists()) {
-        setScanStatus('error');
-        playSound('error');
-        toast.error('Ticket not found in database!');
+      if (!eventId) throw new ApiError(422, 'no_event', 'Choose the event you are checking people in for.');
+      const res = await api<CheckInResponse>(`/api/events/${eventId}/check-in`, { method: 'POST', body: { code: ticketId } });
+      const name = res.ticket.attendeeName || 'Attendee';
+      const at = res.ticket.checkedInAt ? new Date(res.ticket.checkedInAt) : new Date();
+      const info = { id: res.ticket.code, name, ticketType: res.ticket.tierName, time: at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+      setLastScanned(info);
+      if (res.status === 'already_checked_in') {
+        setScanStatus('already_checked_in');
+        playSound('warning');
+        toast.error(`Already checked in at ${info.time}`);
       } else {
-        const tData = ticketSnap.data();
-
-        // Check if already checked in
-        if (tData.status === 'checked_in') {
-          const checkedInTime = tData.checkedInAt ? new Date(tData.checkedInAt).toLocaleTimeString() : 'Earlier';
-          const info = {
-            id: ticketId,
-            name: tData.attendeeName || tData.customerName || 'Attendee',
-            ticketType: tData.tierName || 'Standard Entry',
-            time: checkedInTime,
-          };
-          setLastScanned(info);
-          setScanStatus('already_checked_in');
-          playSound('warning');
-          toast.error(`Already checked in at ${checkedInTime}`);
-        } else {
-          // Valid ticket -> Mark checked in
-          const now = Date.now();
-          await updateDoc(ticketRef, {
-            status: 'checked_in',
-            checkedInAt: now,
-          });
-
-          const userName = tData.attendeeName || tData.customerName || 'Attendee';
-          const tier = tData.tierName || tData.tierId || 'General Admission';
-          const scannedData = {
-            id: ticketId,
-            name: userName,
-            ticketType: tier,
-            time: new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          };
-
-          setLastScanned(scannedData);
-          setScanStatus('success');
-          playSound('success');
-
-          setRecentCheckIns((prev) => [scannedData, ...prev.filter((x) => x.id !== ticketId)].slice(0, 8));
-          toast.success(`Verified: ${userName}`);
-        }
+        setScanStatus('success');
+        playSound('success');
+        setRecentCheckIns((prev) => [info, ...prev.filter((x) => x.id !== info.id)].slice(0, 8));
+        toast.success(`Verified: ${name}`);
       }
-    } catch (e) {
-      console.error(e);
+    } catch (err) {
       setScanStatus('error');
       playSound('error');
-      toast.error('Failed to verify ticket.');
+      toast.error(err instanceof ApiError ? err.message : 'Failed to verify ticket.');
     } finally {
       setIsLookingUp(false);
       setTimeout(() => setScanStatus('idle'), 4000);
@@ -200,9 +181,23 @@ export default function OrganizerCheckInScanner() {
                 Dashboard
               </Link>
             </div>
-            <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Check-In Scanner</h1>
+            <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface leading-tight">Check-In Scanner</h1>
             <p className="text-secondary font-body-md mt-0.5">Scan attendee QR codes or enter Ticket IDs for entry verification.</p>
           </div>
+          {(
+            <div className="w-full md:w-auto">
+              <label htmlFor="checkin-event" className="block text-[13px] font-medium text-on-surface-variant mb-1">Checking in for</label>
+              <select
+                id="checkin-event"
+                value={eventId}
+                onChange={(e) => setParams({ event: e.target.value }, { replace: true })}
+                className="h-11 w-full md:w-72"
+              >
+                {myEvents.length === 0 && <option value="">No published events with tickets</option>}
+                {myEvents.map((e) => <option key={e.id} value={e.id}>{e.title}{e.date ? ` · ${e.date}` : ''}</option>)}
+              </select>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl max-w-5xl mx-auto">

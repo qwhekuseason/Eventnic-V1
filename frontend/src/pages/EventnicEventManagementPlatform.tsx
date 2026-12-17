@@ -10,7 +10,7 @@ export default function EventnicEventManagementPlatform() {
 <section className="relative overflow-hidden bg-surface py-xxl md:py-[120px]">
 <div className="max-w-container-max mx-auto px-margin grid grid-cols-1 lg:grid-cols-2 gap-xl items-center relative z-10">
 <div className="space-y-lg">
-<h1 className="font-display text-[40px] md:text-display leading-tight text-on-surface">
+<h1 className="font-display text-[32px] md:text-[40px] leading-tight text-on-surface">
                         Host <span className="text-gradient">unforgettable</span> events with ease.
                     </h1>
 <p className="font-body-lg text-secondary max-w-[540px]">

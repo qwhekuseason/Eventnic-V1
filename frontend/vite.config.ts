@@ -1,15 +1,23 @@
 import { defineConfig } from 'vitest/config'
+import { loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   test: {
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/setupTests.ts',
   },
   plugins: [react(), tailwindcss()],
+  // Same-origin /api in development, like the Vercel rewrite in production, so the
+  // session cookie is first-party.
+  server: {
+    proxy: {
+      '/api': { target: loadEnv(mode, process.cwd(), '').DEV_API_PROXY || 'http://localhost:5000', changeOrigin: false },
+    },
+  },
   build: {
     // Optimize build output
     target: 'esnext',
@@ -37,4 +45,4 @@ export default defineConfig({
   optimizeDeps: {
     include: ['react', 'react-dom', 'react-router-dom', 'framer-motion'],
   },
-})
+}))

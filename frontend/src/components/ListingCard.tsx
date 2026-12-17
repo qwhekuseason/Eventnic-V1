@@ -24,7 +24,7 @@ export default function ListingCard({ listing }: { listing: VendorListing }) {
         </span>
       </div>
       <div className="p-md flex flex-col gap-1 flex-1">
-        <h3 className="text-[17px] font-bold text-on-surface leading-snug line-clamp-2 group-hover:text-primary">{listing.title}</h3>
+        <h3 className="text-[16px] font-bold text-on-surface leading-snug line-clamp-2 group-hover:text-primary">{listing.title}</h3>
         <p className="text-[14px] text-on-surface-variant truncate">{listing.businessName}</p>
         <div className="mt-auto pt-3 flex items-center justify-between gap-md text-[13px]">
           <span className="text-on-surface-variant flex items-center gap-1 min-w-0">

@@ -33,7 +33,7 @@ export default function HelpCenterEventnic() {
         </div>
         <div className="max-w-container-max mx-auto px-margin relative z-10 text-center">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <h1 className="font-display text-[48px] md:text-[64px] leading-[1.1] text-on-surface tracking-tight mb-md">
+            <h1 className="font-display text-[34px] md:text-[64px] leading-[1.1] text-on-surface tracking-tight mb-md">
               Help <span className="text-primary">Center</span>
             </h1>
             <p className="font-body-lg text-[18px] text-on-surface-variant max-w-[512px] mx-auto mb-xl">
@@ -50,7 +50,7 @@ export default function HelpCenterEventnic() {
       {/* Categories */}
       <section className="py-xxl">
         <div className="max-w-container-max mx-auto px-margin">
-          <h2 className="font-display text-[32px] text-on-surface mb-xl text-center">Browse by Category</h2>
+          <h2 className="font-display text-[24px] text-on-surface mb-xl text-center">Browse by Category</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-lg">
             {CATEGORIES.map((cat, i) => (
               <motion.div
@@ -77,7 +77,7 @@ export default function HelpCenterEventnic() {
       <section className="py-xxl bg-surface-container-low">
         <div className="max-w-container-max mx-auto px-margin">
           <div className="text-center mb-xxl">
-            <h2 className="font-display text-[32px] text-on-surface mb-md">Frequently Asked Questions</h2>
+            <h2 className="font-display text-[24px] text-on-surface mb-md">Frequently Asked Questions</h2>
             <p className="text-secondary font-body-lg max-w-[576px] mx-auto">Quick answers to the most common questions.</p>
           </div>
 
@@ -110,7 +110,7 @@ export default function HelpCenterEventnic() {
           <div className="absolute -top-[50%] -left-[10%] w-[400px] h-[400px] rounded-full bg-white/10 blur-[80px]" />
           <div className="absolute -bottom-[50%] -right-[10%] w-[400px] h-[400px] rounded-full bg-white/5 blur-[80px]" />
           <div className="relative z-10">
-            <h2 className="font-display text-[32px] text-white mb-md">Still need help?</h2>
+            <h2 className="font-display text-[24px] text-white mb-md">Still need help?</h2>
             <p className="text-white/80 font-body-lg mb-xl max-w-[448px] mx-auto">Our support team is available 24/7. Reach out and we'll get back to you in no time.</p>
             <Link to="/contact" className="inline-block bg-white text-primary font-semibold px-[32px] py-[14px] rounded-full shadow-xl hover:scale-105 active:scale-95 transition-all">
               Contact Support

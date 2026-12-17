@@ -201,14 +201,14 @@ const Header = memo(function Header() {
                     key={link.name}
                     to={link.path}
                     className={({ isActive }) =>
-                      `py-3 text-[17px] font-medium border-b border-outline-variant flex items-center justify-between ${isActive ? 'text-primary' : 'text-on-surface'}`
+                      `py-3 text-[16px] font-medium border-b border-outline-variant flex items-center justify-between ${isActive ? 'text-primary' : 'text-on-surface'}`
                     }
                   >
                     {link.name}
                     <span className="material-symbols-outlined text-[20px] text-outline">chevron_right</span>
                   </NavLink>
                 ))}
-                <button onClick={toggleTheme} className="py-3 text-[17px] font-medium text-on-surface flex items-center justify-between text-left">
+                <button onClick={toggleTheme} className="py-3 text-[16px] font-medium text-on-surface flex items-center justify-between text-left">
                   {isDark ? 'Light mode' : 'Dark mode'}
                   <span className="material-symbols-outlined text-[20px] text-outline">{isDark ? 'light_mode' : 'dark_mode'}</span>
                 </button>

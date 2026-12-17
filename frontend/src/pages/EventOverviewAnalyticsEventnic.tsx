@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useEvents, eventSold, eventCapacity, eventRevenue, eventSoldPct, eventTotalVotes, eventVotingRevenue, eventTotalRevenue } from '../contexts/EventsContext';
-import { useNominations } from '../contexts/NominationsContext';
 import toast from 'react-hot-toast';
 import EventNominationsTab from '../components/EventNominationsTab';
 
@@ -11,7 +10,6 @@ export default function EventOverviewAnalyticsEventnic() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { getEvent, getPublishedEvents } = useEvents();
-  const { nominations } = useNominations();
   const [activeTab, setActiveTab] = useState('Overview');
 
   const eventId = params.get('event');
@@ -39,8 +37,6 @@ export default function EventOverviewAnalyticsEventnic() {
   const totalRev = eventTotalRevenue(event);
 
   // Nomination counts for badge
-  const eventNominations = nominations.filter(n => n.eventId === event.id);
-  const pendingNominations = eventNominations.filter(n => n.status === 'pending').length;
 
   const exportCsv = () => {
     const rows: (string | number)[][] = [['Tier', 'Price', 'Sold', 'Quantity', 'Revenue']];
@@ -58,7 +54,7 @@ export default function EventOverviewAnalyticsEventnic() {
     { key: 'Overview', icon: 'dashboard', badge: 0 },
     { key: 'Ticketing', icon: 'confirmation_number', badge: 0 },
     { key: 'Voting', icon: 'how_to_vote', badge: 0 },
-    { key: 'Nominations', icon: 'person_add', badge: pendingNominations },
+    { key: 'Nominations', icon: 'person_add', badge: 0 },
     { key: 'Event Details', icon: 'info', badge: 0 },
   ];
 
@@ -72,7 +68,7 @@ export default function EventOverviewAnalyticsEventnic() {
             <span className="material-symbols-outlined text-[16px]">chevron_right</span>
             <span className="text-primary">{event.title}</span>
           </nav>
-          <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface">{event.title}</h1>
+          <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface">{event.title}</h1>
           <p className="text-secondary font-body-md text-body-md">{[event.location, event.date].filter(Boolean).join(' • ') || '—'}</p>
         </div>
         <div className="flex items-center gap-md flex-wrap">
@@ -154,7 +150,6 @@ export default function EventOverviewAnalyticsEventnic() {
                   <span className="material-symbols-outlined">person_add</span>
                 </div>
                 <span className="font-label-md text-on-surface text-center">Nominations</span>
-                {pendingNominations > 0 && <span className="bg-error text-white text-[10px] font-bold px-2 py-0.5 rounded-full">{pendingNominations} pending</span>}
               </button>
               <button onClick={() => setActiveTab('Ticketing')} className="flex flex-col items-center gap-sm p-lg rounded-xl bg-surface border border-outline-variant hover:border-primary hover:shadow-md transition-all group">
                 <div className="w-12 h-12 rounded-full bg-tertiary/10 flex items-center justify-center group-hover:bg-tertiary group-hover:text-white transition-colors text-tertiary">

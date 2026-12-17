@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { getAuth } from 'firebase/auth';
 import { useAuth } from '../../contexts/AuthContext';
-import { useEvents, type NomineeStanding } from '../../contexts/EventsContext';
-import { app } from '../../config/firebase';
-import { apiBaseUrl } from '../../config/api';
+import { type NomineeStanding } from '../../contexts/EventsContext';
+import { errorMessage } from '../../lib/api';
+import { saveMyNomineeProfiles, useMyNominees } from '../../lib/myNominees';
 import { compressImage } from '../../utils/imageCompressor';
 
 const voteLink = (s: NomineeStanding) => `${window.location.origin}/event/${s.eventSlug}/vote/${s.categoryId}/${s.nomineeId}`;
@@ -29,16 +28,20 @@ const shareLink = async (url: string, title: string) => {
 };
 
 export default function NomineeDashboard() {
-  const { user, login } = useAuth();
-  const { nomineeStandings } = useEvents();
-
-  const standings = nomineeStandings(user?.name || '');
+  const { user } = useAuth();
+  const { standings, loading, error: loadError, reload } = useMyNominees();
   const totalVotes = standings.reduce((n, s) => n + s.votes, 0);
   const bestRank = standings.length ? Math.min(...standings.map((s) => s.rank)) : null;
 
-  const [bio, setBio] = useState(user?.bio ?? standings[0]?.description ?? '');
-  const [socialLink, setSocialLink] = useState(user?.socialLink ?? standings[0]?.socialLink ?? '');
-  const [photo, setPhoto] = useState<string | undefined>(user?.imageUrl ?? standings[0]?.imageUrl);
+  // The card lives on the nominee profile, so start from it once it loads.
+  const [edited, setEdited] = useState<{ bio?: string; socialLink?: string; photo?: string }>({});
+  const first = standings[0];
+  const bio = edited.bio ?? first?.description ?? '';
+  const socialLink = edited.socialLink ?? first?.socialLink ?? '';
+  const photo = edited.photo ?? first?.imageUrl ?? undefined;
+  const setBio = (v: string) => setEdited((e) => ({ ...e, bio: v }));
+  const setSocialLink = (v: string) => setEdited((e) => ({ ...e, socialLink: v }));
+  const setPhoto = (v: string) => setEdited((e) => ({ ...e, photo: v }));
   const [photoChanged, setPhotoChanged] = useState(false);
   const [saving, setSaving] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -60,26 +63,23 @@ export default function NomineeDashboard() {
   };
 
   const handleSave = async () => {
-    if (socialLink && !/^https?:\/\//i.test(socialLink)) {
+    if (socialLink && !/^https:\/\//i.test(socialLink)) {
       toast.error('Social link must start with https://');
       return;
     }
     setSaving(true);
     try {
-      const token = await getAuth(app).currentUser?.getIdToken();
-      const newPhoto = photoChanged && photo ? { imageUrl: photo } : {};
-      const res = await fetch(`${apiBaseUrl}/api/nominees/profile`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ bio, socialLink, ...newPhoto }),
+      await saveMyNomineeProfiles(standings.map((s) => s.nomineeId), {
+        description: bio.trim(),
+        socialLink: socialLink.trim(),
+        ...(photoChanged && photo ? { imageUrl: photo } : {}),
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Failed to save profile');
-      if (user) login({ ...user, bio, socialLink, ...newPhoto });
+      await reload();
+      setEdited({});
       setPhotoChanged(false);
-      toast.success(data.updatedEntries ? 'Profile saved — your voting page is updated.' : 'Profile saved.');
+      toast.success('Profile saved. Your voting page is updated.');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to save profile');
+      toast.error(errorMessage(err, 'Failed to save profile'));
     } finally {
       setSaving(false);
     }
@@ -90,7 +90,7 @@ export default function NomineeDashboard() {
       <div className="max-w-container-max mx-auto">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-xl gap-md">
           <div>
-            <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Nominee Dashboard</h1>
+            <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface leading-tight">Nominee Dashboard</h1>
             <p className="text-secondary font-body-lg">Manage your campaign, {user?.name}.</p>
           </div>
           <div className="flex gap-sm flex-wrap">
@@ -121,15 +121,22 @@ export default function NomineeDashboard() {
 
             <div className="bg-surface rounded-2xl p-lg border border-outline-variant shadow-sm">
               <h3 className="font-bold text-on-surface mb-sm">Current Nominations</h3>
-              {standings.length === 0 ? (
-                <p className="text-secondary font-body-sm">You aren't nominated in any active events yet. When an organizer adds you to a voting category, it will show up here.</p>
+              {loading ? (
+                <div className="space-y-sm" aria-busy="true">{[0, 1].map((i) => <div key={i} className="h-12 rounded-lg bg-surface-container animate-pulse" />)}</div>
+              ) : loadError ? (
+                <p className="text-error font-body-sm">{loadError}</p>
+              ) : standings.length === 0 ? (
+                <p className="text-secondary font-body-sm">
+                  You aren't nominated in any events yet. When an organizer adds you
+                  {` with ${user?.email || user?.phone || 'your email or phone'}`}, it shows up here.
+                </p>
               ) : (
                 <div className="space-y-sm">
                   {standings.map((s) => (
-                    <div key={s.categoryId} className="flex justify-between items-center bg-surface-container-lowest p-sm rounded-lg">
+                    <div key={s.nomineeId} className="flex justify-between items-center bg-surface-container-lowest p-sm rounded-lg">
                       <div>
                         <div className="font-bold text-on-surface text-sm">{s.category}</div>
-                        <div className="text-secondary text-xs">{s.eventTitle}</div>
+                        <div className="text-secondary text-xs">{s.eventTitle}{s.code ? ` · Code ${s.code}` : ''}{s.ussdCode ? ` · USSD ${s.ussdCode}` : ''}</div>
                       </div>
                       <div className="flex items-center gap-xs">
                         <span className={`text-xs font-bold px-sm py-xs rounded-full ${s.rank === 1 ? 'bg-emerald-100 text-emerald-700' : 'bg-secondary-container text-on-secondary-container'}`}>#{s.rank} of {s.totalNominees}</span>
@@ -183,7 +190,7 @@ export default function NomineeDashboard() {
                 </div>
 
                 <div className="pt-sm">
-                  <button onClick={handleSave} disabled={saving} className="bg-primary text-white font-bold px-xl py-sm rounded-full shadow-md hover:scale-105 transition-transform w-full sm:w-auto disabled:opacity-60 disabled:hover:scale-100">
+                  <button onClick={handleSave} disabled={saving || standings.length === 0} className="bg-primary text-white font-bold px-xl py-sm rounded-full shadow-md hover:scale-105 transition-transform w-full sm:w-auto disabled:opacity-60 disabled:hover:scale-100">
                     {saving ? 'Saving…' : 'Save Profile'}
                   </button>
                 </div>

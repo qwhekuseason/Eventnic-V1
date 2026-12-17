@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { getFirestore, doc, getDoc } from 'firebase/firestore';
 import { useEvents } from '../contexts/EventsContext';
-import { app } from '../config/firebase';
 import { createOrder, completeOrder, getVoterId, OrderError, type CreatedOrder } from '../utils/orders';
 import { isVotingClosed } from '../utils/eventDates';
-import { money } from '../utils/eventFormat';
+import { money, nomineeCode } from '../utils/eventFormat';
+import { loadApiFees, useLiveVotes } from '../lib/liveResults';
 import PageSkeleton from '../components/PageSkeleton';
 
 const BUNDLES = [1, 5, 10, 20, 50];
@@ -17,7 +16,12 @@ export default function PublicNomineeVotingPage() {
   const { getEvent, eventsLoaded } = useEvents();
 
   const event = getEvent(slug || '');
-  const category = event?.votingCategories?.find((c) => c.id === categoryId);
+  const live = useLiveVotes(event?.slug);
+  const loadedCategory = event?.votingCategories?.find((c) => c.id === categoryId);
+  // Live counts (API mode) replace the counts loaded with the event.
+  const category = loadedCategory && live
+    ? { ...loadedCategory, nominees: loadedCategory.nominees.map((n) => ({ ...n, votes: live.get(n.id) ?? n.votes })) }
+    : loadedCategory;
   const nominee = category?.nominees.find((n) => n.id === nomineeId);
 
   const [feePercent, setFeePercent] = useState(10);
@@ -36,14 +40,7 @@ export default function PublicNomineeVotingPage() {
       script.async = true;
       document.body.appendChild(script);
     }
-    // Same fee rule as the main checkout: vote fee, else the general fee, else 10%.
-    getDoc(doc(getFirestore(app), 'platformSettings', 'finance'))
-      .then((snap) => {
-        const data = snap.data() || {};
-        const pct = Number(data.voteFeePercent ?? data.deductionFeePercent);
-        if (Number.isFinite(pct)) setFeePercent(pct);
-      })
-      .catch(() => {});
+    loadApiFees().then((f) => setFeePercent(f.voteFeePercent)).catch(() => {});
   }, []);
 
   if (!event && !eventsLoaded) return <PageSkeleton />;
@@ -65,14 +62,15 @@ export default function PublicNomineeVotingPage() {
   const firstName = nominee.name.split(' ')[0];
 
   const votePrice = Number(event.votePrice) || 0;
-  const isFree = votePrice <= 0;
+  // Votes are always paid on the API; an unpriced event just isn't open yet.
+  const notPriced = votePrice <= 0;
   const subtotal = votePrice * qty;
   const isAbsorbed = event.feeBearer === 'organizer';
   const serviceFee = isAbsorbed ? 0 : Math.round(subtotal * (feePercent / 100) * 100) / 100;
   const total = subtotal + serviceFee;
   const votingClosed = isVotingClosed(event);
   const emailValid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(buyerEmail.trim());
-  const canVote = !votingClosed && !processing && qty >= 1 && (isFree || emailValid);
+  const canVote = !votingClosed && !notPriced && !processing && qty >= 1 && emailValid;
 
   const shareNominee = async () => {
     const url = window.location.href;
@@ -193,17 +191,17 @@ export default function PublicNomineeVotingPage() {
               </div>
               <div className="min-w-0">
                 <p className="text-[14px] font-semibold text-primary">{category.name}</p>
-                <h1 className="text-[30px] sm:text-[36px] font-extrabold text-on-surface leading-tight">{nominee.name}</h1>
+                <h1 className="text-[24px] sm:text-[30px] font-bold text-on-surface leading-tight">{nominee.name}</h1>
                 <p className="text-[14px] text-on-surface-variant mt-1">{event.title}</p>
                 <div className="flex flex-wrap gap-2 mt-md justify-center sm:justify-start">
                   <span className="text-[13px] font-semibold px-2.5 py-1 rounded-lg bg-surface-container text-on-surface">
-                    Code <span className="font-mono text-primary">{nominee.id.slice(0, 4).toUpperCase()}</span>
+                    Code <span className="font-mono text-primary">{nomineeCode(nominee)}</span>
                   </span>
                   <button onClick={shareNominee} className="text-[13px] font-semibold px-2.5 py-1 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low inline-flex items-center gap-1">
                     <span className="material-symbols-outlined !text-[16px]">ios_share</span> Share
                   </button>
-                  {(nominee as { socialLink?: string }).socialLink && /^https?:\/\//i.test((nominee as { socialLink?: string }).socialLink!) && (
-                    <a href={(nominee as { socialLink?: string }).socialLink} target="_blank" rel="noopener noreferrer nofollow" className="text-[13px] font-semibold px-2.5 py-1 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low inline-flex items-center gap-1">
+                  {nominee.socialLink && /^https:\/\//i.test(nominee.socialLink) && (
+                    <a href={nominee.socialLink} target="_blank" rel="noopener noreferrer nofollow" className="text-[13px] font-semibold px-2.5 py-1 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low inline-flex items-center gap-1">
                       <span className="material-symbols-outlined !text-[16px]">link</span> Follow {firstName}
                     </a>
                   )}
@@ -237,10 +235,16 @@ export default function PublicNomineeVotingPage() {
           <aside className="md:sticky md:top-24 bg-surface rounded-2xl border border-outline-variant shadow-lg overflow-hidden">
             <div className="px-lg pt-lg pb-md border-b border-outline-variant">
               <h2 className="text-[18px] font-bold text-on-surface">Vote for {firstName}</h2>
-              <p className="text-[14px] text-on-surface-variant">{isFree ? 'Voting is free.' : `${money(votePrice)} per vote`}</p>
+              <p className="text-[14px] text-on-surface-variant">{notPriced ? 'Voting opens soon.' : `${money(votePrice)} per vote`}</p>
             </div>
 
-            {votingClosed ? (
+            {notPriced && !votingClosed ? (
+              <div className="p-lg text-center">
+                <span className="material-symbols-outlined text-on-surface-variant">schedule</span>
+                <p className="font-semibold text-on-surface mt-1">Voting isn't open yet</p>
+                <p className="text-[14px] text-on-surface-variant">The organizer hasn't set a vote price. Check back soon.</p>
+              </div>
+            ) : votingClosed ? (
               <div className="p-lg text-center">
                 <span className="material-symbols-outlined text-on-surface-variant">lock</span>
                 <p className="font-semibold text-on-surface mt-1">Voting has closed</p>
@@ -283,7 +287,7 @@ export default function PublicNomineeVotingPage() {
                   )}
                 </div>
 
-                {!isFree && (
+                {(
                   <div className="space-y-md">
                     <div>
                       <label className="block text-[14px] font-medium text-on-surface mb-1.5" htmlFor="voter-email">Email for your receipt</label>
@@ -307,10 +311,10 @@ export default function PublicNomineeVotingPage() {
                 )}
 
                 <button onClick={handleVote} disabled={!canVote} className="btn-primary w-full !min-h-12 text-[16px]">
-                  {processing ? 'Processing…' : isFree ? `Cast ${qty} ${qty === 1 ? 'vote' : 'votes'}` : `Pay ${money(total)}`}
+                  {processing ? 'Processing…' : `Pay ${money(total)}`}
                 </button>
 
-                {!isFree && (
+                {(
                   <p className="text-[12px] text-on-surface-variant text-center flex items-center justify-center gap-1">
                     <span className="material-symbols-outlined !text-[14px]">lock</span>
                     Paid securely via Paystack · MoMo &amp; cards

@@ -4,6 +4,7 @@ import { useEvents } from '../contexts/EventsContext';
 import { useAuth } from '../contexts/AuthContext';
 import LocationInput from '../components/LocationInput';
 import toast from 'react-hot-toast';
+import { errorMessage } from '../lib/api';
 import { GoogleMap, Marker } from '@react-google-maps/api';
 
 export default function EditEventEventnic() {
@@ -21,6 +22,8 @@ export default function EditEventEventnic() {
   const [location, setLocation] = useState('');
   const [locationCoordinates, setLocationCoordinates] = useState<{ lat: number, lng: number } | null>(null);
   const [locationType, setLocationType] = useState('physical');
+  const [votePrice, setVotePrice] = useState('');
+  const [ussdCode, setUssdCode] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -32,6 +35,8 @@ export default function EditEventEventnic() {
       setLocation(event.location || '');
       setLocationCoordinates(event.locationCoordinates || null);
       setLocationType(event.locationType || 'physical');
+      setVotePrice(event.votePrice ? String(event.votePrice) : '');
+      setUssdCode(event.ussdCode || '');
     }
   }, [event]);
 
@@ -40,12 +45,27 @@ export default function EditEventEventnic() {
   }
 
   // Security check: Only the organizer or an admin can edit
-  if (user?.role !== 'ADMIN' && user?.email !== event.organizerEmail) {
+  // (By id too, so phone-only organizers work; an empty email never counts as a match.)
+  const ownerId = (event as { organizerId?: string }).organizerId;
+  const email = user?.email.toLowerCase() ?? '';
+  const canEdit = user?.role === 'ADMIN'
+    || (!!user && ownerId === user.id)
+    || (email !== '' && (event.organizerEmail.toLowerCase() === email || (event.coAdmins ?? []).some((a) => a.email.toLowerCase() === email && a.role === 'co_organizer')));
+  if (!canEdit) {
     return <div className="pt-lg md:pt-xl text-center">You do not have permission to edit this event.</div>;
   }
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const price = Math.round(Number(votePrice) * 100) / 100;
+    if (event.votingEnabled && !(price > 0)) {
+      toast.error('Set a price per vote. Votes on Eventnic are always paid.');
+      return;
+    }
+    if (ussdCode && !/^[A-Z0-9]{3,8}$/.test(ussdCode)) {
+      toast.error('The USSD event code needs 3 to 8 letters or digits.');
+      return;
+    }
     setIsSaving(true);
     try {
       await updateEvent(event.id, {
@@ -55,13 +75,14 @@ export default function EditEventEventnic() {
         time,
         location,
         locationCoordinates,
-        locationType
+        locationType,
+        ...(event.votingEnabled ? { votePrice: price, ussdCode } : {}),
       });
       toast.success('Event updated successfully!');
       navigate(`/event-analytics`); // Can't easily navigate directly to the specific event's analytics since that page uses its own selector, but we'll take them to the dashboard
     } catch (err) {
       console.error(err);
-      toast.error('Failed to update event.');
+      toast.error(errorMessage(err, 'Failed to update event.'));
     } finally {
       setIsSaving(false);
     }
@@ -74,7 +95,7 @@ export default function EditEventEventnic() {
           <Link to="/event-analytics" className="text-secondary hover:text-primary transition-colors flex items-center justify-center w-10 h-10 rounded-full bg-surface-variant">
             <span className="material-symbols-outlined">arrow_back</span>
           </Link>
-          <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Edit Event</h1>
+          <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface leading-tight">Edit Event</h1>
         </div>
 
         <form onSubmit={handleSave} className="flex flex-col gap-lg">
@@ -177,6 +198,36 @@ export default function EditEventEventnic() {
               </div>
             )}
           </div>
+
+          {event.votingEnabled && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
+              <div>
+                <label htmlFor="edit-vote-price" className="block font-label-md text-on-surface mb-xs">Price per vote (GH₵)</label>
+                <input
+                  id="edit-vote-price"
+                  type="number"
+                  inputMode="decimal"
+                  min={0.1}
+                  step={0.1}
+                  required
+                  value={votePrice}
+                  onChange={(e) => setVotePrice(e.target.value)}
+                  className="w-full bg-background border border-outline-variant rounded-xl px-md py-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-ussd" className="block font-label-md text-on-surface mb-xs">USSD event code <span className="text-secondary font-normal">(optional)</span></label>
+                <input
+                  id="edit-ussd"
+                  value={ussdCode}
+                  maxLength={8}
+                  onChange={(e) => setUssdCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8))}
+                  placeholder="e.g. GCA24"
+                  className="w-full bg-background border border-outline-variant rounded-xl px-md py-md text-on-surface font-mono uppercase placeholder:normal-case placeholder:font-sans focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+                />
+              </div>
+            </div>
+          )}
 
           <div className="flex justify-end mt-lg border-t border-outline-variant pt-lg">
             <button 

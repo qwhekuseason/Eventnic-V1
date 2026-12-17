@@ -31,7 +31,7 @@ export default function AdminEventModeration() {
               <Link to="/admin" className="text-secondary hover:text-primary transition-colors">
                 <span className="material-symbols-outlined text-[20px]">arrow_back</span>
               </Link>
-              <h1 className="text-[26px] sm:text-[30px] font-bold text-on-surface leading-tight">Event Moderation</h1>
+              <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface leading-tight">Event Moderation</h1>
             </div>
             <p className="text-secondary font-body-lg">Review, approve, or inspect all details of event submissions.</p>
           </div>

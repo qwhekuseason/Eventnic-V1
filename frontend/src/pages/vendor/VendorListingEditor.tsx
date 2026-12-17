@@ -5,13 +5,14 @@ import { useAuth } from '../../contexts/AuthContext';
 import { PageHeader } from '../../components/DashboardShell';
 import PageSkeleton from '../../components/PageSkeleton';
 import { compressImage } from '../../utils/imageCompressor';
+import { errorMessage } from '../../lib/api';
+import { uploadImage } from '../../lib/platformApi';
 import {
   createListing, fetchListing, updateListing, MAX_LISTING_IMAGES, VENDOR_CATEGORIES,
   type ListingDraft, type VendorListing,
 } from '../../utils/marketplace';
 
 /** Keep the whole listing well under Firestore's 1 MB document limit. */
-const MAX_TOTAL_IMAGE_CHARS = 800_000;
 
 const empty = (email = ''): ListingDraft => ({
   businessName: '', title: '', category: 'photography', description: '', priceFrom: null,
@@ -62,15 +63,15 @@ export default function VendorListingEditor() {
     setImageBusy(true);
     try {
       const picked = [...files].filter((f) => f.type.startsWith('image/')).slice(0, room);
-      const compressed = await Promise.all(picked.map((f) => compressImage(f, 1000, 750, 0.72)));
-      const next = [...draft.images, ...compressed];
-      if (next.join('').length > MAX_TOTAL_IMAGE_CHARS) {
-        toast.error('These photos are too large together. Try fewer or smaller photos.');
-        return;
-      }
-      set('images', next);
-    } catch {
-      toast.error('Could not read one of the photos.');
+      const compressed = await Promise.all(picked.map((f) => compressImage(f, 1600, 1200, 0.82)));
+      // Shrink in the browser, then upload straight to Cloudinary; only the URL is saved.
+      const urls = await Promise.all(compressed.map(async (dataUrl, i) => {
+        const blob = await (await fetch(dataUrl)).blob();
+        return uploadImage(new File([blob], picked[i].name.replace(/\.\w+$/, '') + '.jpg', { type: blob.type || 'image/jpeg' }), 'listing');
+      }));
+      set('images', [...draft.images, ...urls]);
+    } catch (err) {
+      toast.error(errorMessage(err, 'The photo did not upload. Please try again.'));
     } finally {
       setImageBusy(false);
     }
@@ -113,7 +114,7 @@ export default function VendorListingEditor() {
     setSaving(true);
     try {
       if (isNew) {
-        const created = await createListing(user!.id, clean);
+        const created = await createListing(clean);
         toast.success('Listing saved. Submit it for review when you are ready.');
         navigate(`/vendor?created=${created.id}`);
       } else {
@@ -121,8 +122,9 @@ export default function VendorListingEditor() {
         toast.success(resubmitted ? 'Changes saved and sent for a quick review.' : 'Changes saved.');
         navigate('/vendor');
       }
-    } catch {
-      toast.error('Could not save the listing. Please try again.');
+    } catch (err) {
+      console.error('Saving the listing failed', err);
+      toast.error(errorMessage(err, 'Could not save the listing. Please try again.'));
     } finally {
       setSaving(false);
     }
@@ -140,7 +142,7 @@ export default function VendorListingEditor() {
 
       <form onSubmit={save} className="space-y-lg">
         <section className="bg-surface rounded-2xl border border-outline-variant p-lg sm:p-xl space-y-md">
-          <h2 className="text-[17px] font-bold text-on-surface">Your business</h2>
+          <h2 className="text-[16px] font-bold text-on-surface">Your business</h2>
           <div>
             <label className={label} htmlFor="businessName">Business name</label>
             <input id="businessName" className="w-full h-11" value={draft.businessName} onChange={(e) => set('businessName', e.target.value)} placeholder="e.g. Kofi Lens Studios" maxLength={100} />
@@ -170,7 +172,7 @@ export default function VendorListingEditor() {
         </section>
 
         <section className="bg-surface rounded-2xl border border-outline-variant p-lg sm:p-xl space-y-md">
-          <h2 className="text-[17px] font-bold text-on-surface">Your service</h2>
+          <h2 className="text-[16px] font-bold text-on-surface">Your service</h2>
           <div>
             <label className={label} htmlFor="title">Listing title</label>
             <input id="title" className="w-full h-11" value={draft.title} onChange={(e) => set('title', e.target.value)} placeholder="e.g. Wedding & event photography" maxLength={90} />
@@ -195,7 +197,7 @@ export default function VendorListingEditor() {
         <section className="bg-surface rounded-2xl border border-outline-variant p-lg sm:p-xl space-y-md">
           <div className="flex items-start justify-between gap-md">
             <div>
-              <h2 className="text-[17px] font-bold text-on-surface">Photos</h2>
+              <h2 className="text-[16px] font-bold text-on-surface">Photos</h2>
               <p className="text-[14px] text-on-surface-variant">Up to {MAX_LISTING_IMAGES}. The first photo is your cover. Listings with photos get far more enquiries.</p>
             </div>
             <span className="text-[13px] text-on-surface-variant shrink-0">{draft.images.length}/{MAX_LISTING_IMAGES}</span>
@@ -228,7 +230,7 @@ export default function VendorListingEditor() {
 
         <section className="bg-surface rounded-2xl border border-outline-variant p-lg sm:p-xl space-y-md">
           <div>
-            <h2 className="text-[17px] font-bold text-on-surface">How organizers reach you</h2>
+            <h2 className="text-[16px] font-bold text-on-surface">How organizers reach you</h2>
             <p className="text-[14px] text-on-surface-variant">Shown on your listing. Enquiries from the form are emailed to you.</p>
           </div>
           <div className="grid sm:grid-cols-2 gap-md">

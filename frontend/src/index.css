@@ -99,13 +99,13 @@
   --font-body-md: "Inter", system-ui, sans-serif;
   --font-body-sm: "Inter", system-ui, sans-serif;
 
-  --text-display: 48px;
-  --text-display--line-height: 56px;
-  --text-display--font-weight: 800;
+  --text-display: 40px;
+  --text-display--line-height: 46px;
+  --text-display--font-weight: 700;
   --text-display--letter-spacing: -0.03em;
 
-  --text-headline-lg: 32px;
-  --text-headline-lg--line-height: 40px;
+  --text-headline-lg: 28px;
+  --text-headline-lg--line-height: 36px;
   --text-headline-lg--font-weight: 700;
   --text-headline-lg--letter-spacing: -0.02em;
   --text-headline-lg-mobile: 24px;

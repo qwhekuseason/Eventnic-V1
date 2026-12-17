@@ -1,26 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getFirestore, collection, query, where, getCountFromServer } from 'firebase/firestore';
 import { useAuth } from '../../contexts/AuthContext';
 import { useEvents, eventRevenue, type EventRecord } from '../../contexts/EventsContext';
 import EventDetailsModal from '../../components/EventDetailsModal';
 import { PageHeader, StatCard } from '../../components/DashboardShell';
 import { EventCover } from '../../components/EventCard';
-import { app } from '../../config/firebase';
 import { formatEventDate, money } from '../../utils/eventFormat';
+import { adminApi } from '../../lib/platformApi';
 
 /** Live counts for the "Needs attention" panel; null while loading or if the query isn't allowed. */
 function useAttentionCounts() {
   const [counts, setCounts] = useState<{ unverified: number | null; messages: number | null; withdrawals: number | null; listings: number | null }>({ unverified: null, messages: null, withdrawals: null, listings: null });
   useEffect(() => {
-    const db = getFirestore(app);
-    const count = (q: ReturnType<typeof query>) => getCountFromServer(q).then((r) => r.data().count).catch(() => null);
-    Promise.all([
-      count(query(collection(db, 'users'), where('verificationStatus', '==', 'PENDING'))),
-      count(query(collection(db, 'contactMessages'), where('status', '==', 'new'))),
-      count(query(collection(db, 'withdrawalRequests'), where('status', '==', 'PENDING'))),
-      count(query(collection(db, 'marketplace'), where('status', '==', 'pending_review'))),
-    ]).then(([unverified, messages, withdrawals, listings]) => setCounts({ unverified, messages, withdrawals, listings }));
+    adminApi.overview()
+      .then((o) => setCounts({ unverified: o.pendingOrganizers, messages: o.newMessages, withdrawals: o.pendingWithdrawals, listings: o.pendingListings }))
+      .catch(() => setCounts({ unverified: null, messages: null, withdrawals: null, listings: null }));
   }, []);
   return counts;
 }
@@ -68,7 +62,7 @@ export default function AdminDashboard() {
         <div className="lg:col-span-2 space-y-lg">
           <section className="bg-surface rounded-2xl border border-outline-variant overflow-hidden">
             <div className="px-lg py-md border-b border-outline-variant flex items-center justify-between">
-              <h2 className="text-[17px] font-bold text-on-surface">Approval queue</h2>
+              <h2 className="text-[16px] font-bold text-on-surface">Approval queue</h2>
               {pending.length > 0 && <Link to="/admin/moderation" className="text-[14px] font-semibold text-primary hover:underline">Open moderation</Link>}
             </div>
             {pending.length === 0 ? (
@@ -98,7 +92,7 @@ export default function AdminDashboard() {
           </section>
 
           <section className="bg-surface rounded-2xl border border-outline-variant p-lg">
-            <h2 className="text-[17px] font-bold text-on-surface mb-md">Top events by revenue</h2>
+            <h2 className="text-[16px] font-bold text-on-surface mb-md">Top events by revenue</h2>
             {byRevenue.length === 0 ? (
               <p className="text-on-surface-variant py-md">No published events yet.</p>
             ) : (
@@ -123,7 +117,7 @@ export default function AdminDashboard() {
         </div>
 
         <aside className="bg-surface rounded-2xl border border-outline-variant p-lg h-fit">
-          <h2 className="text-[17px] font-bold text-on-surface mb-md">Needs attention</h2>
+          <h2 className="text-[16px] font-bold text-on-surface mb-md">Needs attention</h2>
           <ul className="space-y-1">
             {attentionItems.map((item) => (
               <li key={item.label}>

@@ -24,8 +24,8 @@ export default function AuthBrandPanel({ title, subtitle, audience = 'organizer'
       />
       <div className="absolute inset-0 bg-gradient-to-t from-night via-night/85 to-night/40" aria-hidden />
       <div className="relative z-10 mt-auto mb-xxl mx-auto max-w-[440px] px-xl">
-        <h2 className="text-[36px] font-extrabold leading-tight">{title}</h2>
-        <p className="text-white/80 text-[17px] mt-sm">{subtitle}</p>
+        <h2 className="text-[36px] font-bold leading-tight">{title}</h2>
+        <p className="text-white/80 text-[16px] mt-sm">{subtitle}</p>
         <ul className="mt-xl space-y-md">
           {points.map((p) => (
             <li key={p.icon} className="flex items-center gap-md">
