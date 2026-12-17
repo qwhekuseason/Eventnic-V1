@@ -16,11 +16,11 @@ const STEPS = [
 
 /** One kind of event per tile; `category` matches the Explore filter names. `tint` colours the photo overlay. */
 const EVENT_KINDS = [
-  { title: 'Concerts & shows', body: 'Tiered tickets and gate scanning.', img: 'category-concerts', category: 'Concert', tint: 'from-[#5b3fd6]/90' },
-  { title: 'Awards & pageants', body: 'Nominations and paid voting, web and USSD.', img: 'category-awards', category: 'Awards Night', tint: 'from-[#b07f00]/90' },
-  { title: 'Conferences', body: 'Registrations and badges at the door.', img: 'category-conferences', category: 'Conference', tint: 'from-[#0e8f5a]/90' },
-  { title: 'Weddings', body: 'Guest lists, RSVPs and vendors.', img: 'category-weddings', category: 'Wedding', tint: 'from-[#c23a22]/90' },
-  { title: 'Parties & nights out', body: 'Sell out, then party.', img: 'category-parties', category: 'Party', tint: 'from-[#140d33]/95' },
+  { title: 'Concerts and shows', body: 'Tiered tickets and gate scanning.', img: 'category-concerts', category: 'Concert', block: 'block-violet' },
+  { title: 'Awards and pageants', body: 'Nominations and paid voting, web and USSD.', img: 'category-awards', category: 'Awards Night', block: 'block-sun' },
+  { title: 'Conferences', body: 'Registrations and badges at the door.', img: 'category-conferences', category: 'Conference', block: 'block-teal' },
+  { title: 'Weddings', body: 'Guest lists, RSVPs and vendors.', img: 'category-weddings', category: 'Wedding', block: 'block-coral' },
+  { title: 'Parties and nights out', body: 'Sell out, then party.', img: 'category-parties', category: 'Party', block: 'block-pink' },
 ];
 
 const fadeUp = (reduce: boolean | null, delay = 0) =>
@@ -81,9 +81,9 @@ function CountUp({ to, decimals = 0, prefix = '' }: { to: number; decimals?: num
 
 /** Hero results card: votes keep arriving every couple of seconds, like a real live tally. */
 const NOMINEES = [
-  { name: 'Ama K.', bar: 'bg-primary', start: 640 },
-  { name: 'Kofi B.', bar: 'bg-gold', start: 480 },
-  { name: 'Efua M.', bar: 'bg-kente-green', start: 310 },
+  { name: 'Ama K.', bar: 'bg-pink', start: 640 },
+  { name: 'Kofi B.', bar: 'bg-sun', start: 480 },
+  { name: 'Efua M.', bar: 'bg-cyan', start: 310 },
 ];
 function LiveVotes() {
   const reduce = useReducedMotion();
@@ -109,9 +109,9 @@ function LiveVotes() {
           <div key={n.name} className="mb-2 last:mb-0">
             <div className="flex justify-between text-[12px] mb-1">
               <span className="font-medium">{n.name}</span>
-              <span className="text-[#5f5c70] tabular-nums">{votes[i].toLocaleString()} votes · {pct}%</span>
+              <span className="text-[var(--vote-muted,#5f5c70)] tabular-nums">{votes[i].toLocaleString()} votes, {pct}%</span>
             </div>
-            <div className="h-2 rounded-full bg-[#f3f2f7] overflow-hidden">
+            <div className="h-2 rounded-full bg-[var(--vote-track,#f3f2f7)] overflow-hidden">
               <motion.div className={`h-full rounded-full ${n.bar}`}
                 initial={reduce ? false : { width: 0 }}
                 animate={{ width: `${Math.min(100, pct * 1.4)}%` }}
@@ -153,16 +153,16 @@ export default function HomeEventnic() {
           className="absolute inset-0 -z-10 w-full h-full object-cover"
           {...(reduce ? {} : { initial: { scale: 1.12 }, animate: { scale: 1 }, transition: { duration: 2.6, ease: [0.22, 1, 0.36, 1] } })}
         />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-night via-night/85 to-night/30" aria-hidden />
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_60%_80%_at_0%_100%,rgb(124_92_255/0.45),transparent_70%)]" aria-hidden />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-night via-night/85 to-night/25" aria-hidden />
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_55%_80%_at_0%_100%,rgb(255_61_154/0.38),transparent_70%),radial-gradient(ellipse_45%_60%_at_95%_0%,rgb(122_60_255/0.55),transparent_70%),radial-gradient(ellipse_35%_45%_at_60%_110%,rgb(61_232_255/0.22),transparent_70%)]" aria-hidden />
 
         <div className="max-w-container-max mx-auto px-margin pt-[112px] pb-[88px] md:pt-[150px] md:pb-[120px] grid lg:grid-cols-[minmax(0,1fr)_340px] gap-xxl items-center">
           <motion.div className="min-w-0" variants={heroList} initial={reduce ? false : 'hidden'} animate="show">
             <motion.span variants={heroItem} className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 backdrop-blur px-3 py-1 text-[13px] font-medium text-white/90 mb-lg">
-              <span className="w-2 h-2 rounded-full bg-gold" />
+              <span className="w-2 h-2 rounded-full bg-cyan shadow-[0_0_10px_var(--color-cyan)]" />
               Ticketing, voting and payouts, built for Ghana
             </motion.span>
-            <h1 className="text-[36px] sm:text-[46px] lg:text-[54px] leading-[1.02] font-bold tracking-[-0.035em] max-w-[13ch]">
+            <h1 className="text-[32px] sm:text-[44px] lg:text-[52px] leading-[1.04] font-extrabold tracking-[-0.03em] max-w-[14ch]">
               {['Sell tickets.', 'Run awards.', 'Get paid fast.'].map((line) => (
                 <motion.span key={line} variants={heroItem} className="block">{line}</motion.span>
               ))}
@@ -171,8 +171,8 @@ export default function HomeEventnic() {
               Ticket sales, nominations, live voting online and by USSD, and Mobile Money payouts. Everything your event needs, in one place.
             </motion.p>
 
-            <motion.form variants={heroItem} onSubmit={submitSearch} className="mt-xl flex items-center bg-white rounded-2xl p-1.5 shadow-2xl max-w-[34rem]">
-              <span className="material-symbols-outlined !text-[22px] text-on-surface-variant ml-3" aria-hidden>search</span>
+            <motion.form variants={heroItem} onSubmit={submitSearch} className="mt-xl flex items-center bg-white rounded-full p-1.5 shadow-2xl max-w-[34rem]">
+              <span className="material-symbols-outlined !text-[22px] text-[#5f5c70] ml-3" aria-hidden>search</span>
               <input
                 type="text"
                 value={search}
@@ -185,13 +185,13 @@ export default function HomeEventnic() {
             </motion.form>
 
             <motion.div variants={heroItem} className="mt-lg flex flex-wrap items-center gap-x-lg gap-y-sm">
-              <Link to="/create-event/basic-info" className="inline-flex items-center gap-1.5 font-semibold text-gold hover:text-white">
-                Create your event, free <span className="material-symbols-outlined !text-[20px]" aria-hidden>arrow_forward</span>
+              <Link to="/create-event/basic-info" className="btn-sun !inline-flex">
+                Create your event, free
               </Link>
               <ul className="flex flex-wrap gap-x-md gap-y-1 text-[14px] text-white/75">
                 {['MoMo & card', 'USSD voting', 'QR check-in'].map((t) => (
                   <li key={t} className="flex items-center gap-1.5">
-                    <span className="material-symbols-outlined !text-[18px] text-[#3ddc97]" aria-hidden>check_circle</span>{t}
+                    <span className="material-symbols-outlined !text-[18px] text-cyan" aria-hidden>check_circle</span>{t}
                   </li>
                 ))}
               </ul>
@@ -201,11 +201,11 @@ export default function HomeEventnic() {
           {/* Floating product cards */}
           <motion.div className="hidden lg:flex flex-col gap-md" aria-hidden
             {...(reduce ? {} : { initial: { opacity: 0, x: 40 }, animate: { opacity: 1, x: 0 }, transition: { duration: 0.8, delay: 0.5, ease: [0.22, 1, 0.36, 1] } })}>
-            <motion.div className="bg-white/95 backdrop-blur text-[#16141f] rounded-2xl shadow-2xl p-md rotate-[-2deg]"
+            <motion.div className="bg-white/10 backdrop-blur-xl border border-white/20 text-white rounded-3xl shadow-2xl p-md rotate-[-2deg] [--vote-track:rgb(255_255_255/0.14)] [--vote-muted:rgb(255_255_255/0.7)]"
               {...(reduce ? {} : { animate: { y: [0, -10, 0] }, transition: { duration: 6, repeat: Infinity, ease: 'easeInOut' } })}>
               <div className="flex items-center justify-between mb-3">
                 <p className="text-[13px] font-bold">Artiste of the Year</p>
-                <span className="flex items-center gap-1 text-[11px] font-semibold text-emerald-600"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />Live</span>
+                <span className="flex items-center gap-1 text-[11px] font-semibold text-cyan"><span className="w-1.5 h-1.5 rounded-full bg-cyan animate-pulse" />Live</span>
               </div>
               <LiveVotes />
             </motion.div>
@@ -215,7 +215,7 @@ export default function HomeEventnic() {
                 <span className="material-symbols-outlined !text-[22px]">account_balance_wallet</span>
               </span>
               <div>
-                <p className="text-[13px] font-bold">Payout sent · GH₵ 4,250.00</p>
+                <p className="text-[13px] font-bold">Payout sent: GH₵ 4,250.00</p>
                 <p className="text-[12px] text-[#5f5c70]">To MTN MoMo •••• 4821</p>
               </div>
             </motion.div>
@@ -228,7 +228,7 @@ export default function HomeEventnic() {
         <div className="max-w-container-max mx-auto px-margin">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-md mb-xl">
             <div>
-              <h2 className="text-[24px] sm:text-[30px] font-bold tracking-[-0.03em] text-on-surface">For every kind of event</h2>
+              <h2 className="text-[22px] sm:text-[28px] font-bold tracking-[-0.03em] text-on-surface">For every kind of event</h2>
               <p className="text-on-surface-variant mt-1 text-[16px]">From award nights in Accra to weddings in Kumasi.</p>
             </div>
             <Link to="/explore" className="btn-outline !min-h-10 self-start sm:self-auto">Browse all events</Link>
@@ -238,18 +238,16 @@ export default function HomeEventnic() {
               <motion.div key={k.title} {...fadeUp(reduce, i * 0.08)} className={i === EVENT_KINDS.length - 1 ? 'col-span-2 lg:col-span-1' : ''}>
               <Link
                 to={`/explore?category=${encodeURIComponent(k.category)}`}
-                className={`group relative block rounded-3xl overflow-hidden bg-surface-container ${i === EVENT_KINDS.length - 1 ? 'aspect-[16/9] lg:aspect-[3/4]' : 'aspect-[3/4]'}`}
+                className={`group ${k.block} flex flex-col h-full rounded-3xl p-2.5 pb-0 overflow-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2`}
               >
-                <img src={`${IMG}/${k.img}.webp`} alt="" loading="lazy" decoding="async" width={720} height={900}
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.06]" />
-                <div className={`absolute inset-0 bg-gradient-to-t ${k.tint} via-transparent to-transparent`} />
-                <div className="absolute inset-x-0 bottom-0 p-md text-white">
-                  <h3 className="text-[16px] sm:text-[17px] font-bold leading-tight">{k.title}</h3>
-                  <p className="hidden sm:block text-[13px] text-white/85 mt-1 leading-snug">{k.body}</p>
+                <div className="px-2 pt-2 pb-3">
+                  <h3 className="font-display text-[15px] sm:text-[16px] font-bold leading-tight tracking-[-0.02em]">{k.title}</h3>
+                  <p className="hidden sm:block text-[13px] opacity-80 mt-1 leading-snug">{k.body}</p>
                 </div>
-                <span className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 text-[#16141f] flex items-center justify-center opacity-0 -translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition" aria-hidden>
-                  <span className="material-symbols-outlined !text-[20px]">arrow_outward</span>
-                </span>
+                <div className={`relative mt-auto rounded-t-[20px] overflow-hidden ${i === EVENT_KINDS.length - 1 ? 'aspect-[16/7] lg:aspect-[4/4]' : 'aspect-[4/4]'}`}>
+                  <img src={`${IMG}/${k.img}.webp`} alt="" loading="lazy" decoding="async" width={720} height={900}
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.06]" />
+                </div>
               </Link>
               </motion.div>
             ))}
@@ -262,7 +260,7 @@ export default function HomeEventnic() {
         <div className="max-w-container-max mx-auto px-margin">
           <div className="flex items-end justify-between gap-md mb-xl">
             <div>
-              <h2 className="text-[24px] sm:text-[30px] font-bold tracking-[-0.03em] text-on-surface">Upcoming events</h2>
+              <h2 className="text-[22px] sm:text-[28px] font-bold tracking-[-0.03em] text-on-surface">Upcoming events</h2>
               <p className="text-on-surface-variant mt-1">Get tickets and cast your votes before they're gone.</p>
             </div>
             <Link to="/explore" className="btn-ghost !px-3 shrink-0">
@@ -299,7 +297,7 @@ export default function HomeEventnic() {
       <section className="py-[72px] md:py-[104px] bg-surface-container-low border-y border-outline-variant">
         <div className="max-w-container-max mx-auto px-margin">
           <div className="max-w-[44rem] mb-xxl">
-            <h2 className="text-[26px] sm:text-[32px] font-bold tracking-[-0.03em] leading-[1.08] text-on-surface">Everything your event needs, on one dashboard</h2>
+            <h2 className="text-[23px] sm:text-[30px] font-bold tracking-[-0.03em] leading-[1.08] text-on-surface">Everything your event needs, on one dashboard</h2>
             <p className="text-on-surface-variant mt-md text-[16px]">Stop stitching together forms, spreadsheets and payment links. Here's what you get the moment you publish.</p>
           </div>
 
@@ -314,7 +312,7 @@ export default function HomeEventnic() {
                   <p className="mt-sm text-white/80">Fans vote online or by USSD with Mobile Money. Results update in real time, and every vote is paid for before it counts.</p>
                 </div>
                 <div className="bg-white text-[#16141f] rounded-2xl p-md shadow-xl" aria-hidden>
-                  <p className="text-[12px] font-bold uppercase tracking-wide text-[#5f5c70] mb-3">Best Newcomer · results</p>
+                  <p className="text-[13px] font-bold text-[#5f5c70] mb-3">Best newcomer results</p>
                   {([['Abena', 1240, 'bg-primary'], ['Kwesi', 980, 'bg-gold'], ['Yaa', 655, 'bg-kente-green'], ['Kojo', 410, 'bg-clay']] as const).map(([n, v, c]) => (
                     <div key={n} className="flex items-center gap-2 mb-2 last:mb-0">
                       <span className="w-14 text-[13px] font-medium">{n}</span>
@@ -344,9 +342,9 @@ export default function HomeEventnic() {
               <p className="mt-sm text-on-surface-variant text-[15px]">Tiers, attendee names and a QR code delivered the moment someone pays.</p>
               <div className="mt-lg flex items-stretch rounded-2xl overflow-hidden bg-night text-white" aria-hidden>
                 <div className="flex-1 p-3">
-                  <p className="text-[11px] uppercase tracking-wide text-white/60">VIP · Admit 1</p>
+                  <p className="text-[11px] text-white/60">VIP, admit 1</p>
                   <p className="text-[15px] font-bold leading-tight mt-1">Accra Music Night</p>
-                  <p className="text-[12px] text-white/70 mt-1">Sat 14 Mar · 7:00 PM</p>
+                  <p className="text-[12px] text-white/70 mt-1">Sat 14 Mar, 7:00 pm</p>
                 </div>
                 <div className="border-l-2 border-dashed border-white/25 p-2 flex items-center"><FakeQr /></div>
               </div>
@@ -370,7 +368,7 @@ export default function HomeEventnic() {
             </BentoCard>
 
             {/* USSD */}
-            <BentoCard className="md:col-span-2 bg-night text-white" delay={0.16}>
+            <BentoCard className="md:col-span-2 band-night text-white" delay={0.16}>
               <span className="material-symbols-outlined !text-[28px] text-gold" aria-hidden>dialpad</span>
               <h3 className="mt-sm text-[18px] font-bold tracking-[-0.01em]">Vote by USSD</h3>
               <p className="mt-sm text-white/75 text-[15px]">No smartphone or data needed. Fans dial, pick a nominee and approve with MoMo.</p>
@@ -404,8 +402,8 @@ export default function HomeEventnic() {
               <h3 className="mt-sm text-[19px] font-bold tracking-[-0.01em]">Nominations, handled</h3>
               <p className="mt-sm text-[#1a1208]/80">Open a public nomination form, review entries, and publish nominees in one click. Each nominee gets a page to share with fans.</p>
               <div className="mt-lg flex -space-x-2" aria-hidden>
-                {['#5b3fd6', '#0e8f5a', '#e0482f', '#140d33', '#ffffff'].map((c, i) => (
-                  <span key={c} className="w-10 h-10 rounded-full border-2 border-gold flex items-center justify-center text-[13px] font-bold" style={{ background: c, color: i === 4 ? '#140d33' : '#fff' }}>
+                {['#5b3fd6', '#0d8f72', '#ff3d9a', '#120b26', '#ffffff'].map((c, i) => (
+                  <span key={c} className="w-10 h-10 rounded-full border-2 border-gold flex items-center justify-center text-[13px] font-bold" style={{ background: c, color: i === 4 ? '#120b26' : '#fff' }}>
                     {'AKYEM'[i]}
                   </span>
                 ))}
@@ -425,11 +423,11 @@ export default function HomeEventnic() {
               className="hidden sm:block absolute right-0 lg:right-4 bottom-[-24px] w-[44%] aspect-square object-cover rounded-3xl border-[6px] border-background shadow-xl" />
           </div>
           <div>
-            <h2 className="text-[26px] sm:text-[32px] font-bold tracking-[-0.03em] leading-[1.08] text-on-surface">Live in minutes, paid in days</h2>
+            <h2 className="text-[23px] sm:text-[30px] font-bold tracking-[-0.03em] leading-[1.08] text-on-surface">Live in minutes, paid in days</h2>
             <ol className="mt-xl space-y-lg">
               {STEPS.map((s, i) => (
                 <motion.li key={s.title} {...fadeUp(reduce, i * 0.06)} className="flex gap-md">
-                  <span className={`w-11 h-11 rounded-2xl shrink-0 flex items-center justify-center font-extrabold text-[18px] ${['bg-primary text-white', 'bg-gold text-[#1a1208]', 'bg-kente-green text-white'][i]}`}>{i + 1}</span>
+                  <span className={`w-11 h-11 rounded-2xl shrink-0 flex items-center justify-center font-extrabold text-[18px] ${['block-violet', 'block-sun', 'block-teal'][i]} font-display}`}>{i + 1}</span>
                   <div>
                     <h3 className="text-[17px] font-bold text-on-surface">{s.title}</h3>
                     <p className="text-on-surface-variant mt-1 leading-relaxed">{s.body}</p>
@@ -458,7 +456,7 @@ export default function HomeEventnic() {
               <span className="inline-flex items-center gap-1.5 rounded-full bg-gold text-[#1a1208] px-3 py-1 text-[13px] font-bold mb-md">
                 <span className="material-symbols-outlined !text-[16px]" aria-hidden>storefront</span> Vendor marketplace
               </span>
-              <h2 className="text-[24px] sm:text-[30px] font-bold tracking-[-0.03em] text-on-surface leading-tight">Find the people who make events happen</h2>
+              <h2 className="text-[22px] sm:text-[28px] font-bold tracking-[-0.03em] text-on-surface leading-tight">Find the people who make events happen</h2>
               <p className="text-on-surface-variant mt-sm text-[16px]">
                 Photographers, caterers, decorators, venues, MCs and DJs, every vendor reviewed by our team. Message them on WhatsApp in one tap.
               </p>
@@ -473,17 +471,17 @@ export default function HomeEventnic() {
 
       {/* CTA */}
       <section className="px-margin pb-[72px] md:pb-[96px]">
-        <div className="max-w-container-max mx-auto rounded-[28px] bg-[#5b3fd6] text-white overflow-hidden relative bg-[radial-gradient(ellipse_50%_90%_at_100%_0%,rgb(245_179_1/0.28),transparent_65%)]">
+        <div className="max-w-container-max mx-auto rounded-[28px] band-night text-white overflow-hidden relative">
           <div className="grid md:grid-cols-[1fr_auto] gap-lg items-center px-lg py-xxl md:px-xxl md:py-[72px]">
             <div>
-              <h2 className="text-[26px] sm:text-[34px] font-bold tracking-[-0.03em] leading-[1.05]">Ready to pack the house?</h2>
+              <h2 className="text-[23px] sm:text-[32px] font-bold tracking-[-0.03em] leading-[1.05]">Ready to pack the house?</h2>
               <p className="text-white/85 mt-sm text-[16px] max-w-[36rem]">Create your event for free. You only pay a small fee when you sell.</p>
             </div>
             <div className="flex flex-col sm:flex-row gap-sm">
-              <Link to="/create-event/basic-info" className="inline-flex items-center justify-center h-12 px-6 rounded-xl bg-gold text-[#1a1208] font-bold hover:bg-[#ffc42e]">
+              <Link to="/create-event/basic-info" className="btn-sun !inline-flex !h-12 !px-6">
                 Get started free
               </Link>
-              <Link to="/contact" className="inline-flex items-center justify-center h-12 px-6 rounded-xl border border-white/30 text-white font-semibold hover:bg-white/10">
+              <Link to="/contact" className="inline-flex items-center justify-center h-12 px-6 rounded-full border border-white/30 text-white font-semibold hover:bg-white/10">
                 Talk to us
               </Link>
             </div>

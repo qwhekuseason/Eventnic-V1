@@ -260,7 +260,7 @@ export default function PublicNomineeVotingPage() {
                         key={b}
                         type="button"
                         onClick={() => { setQty(b); setCustom(false); }}
-                        className={`h-11 rounded-xl border text-[15px] font-semibold ${!custom && qty === b ? 'border-primary bg-primary/8 text-primary ring-2 ring-primary/15' : 'border-outline-variant text-on-surface hover:border-outline'}`}
+                        className={`h-11 rounded-full border text-[15px] font-semibold ${!custom && qty === b ? 'border-primary bg-primary/8 text-primary ring-2 ring-primary/15' : 'border-outline-variant text-on-surface hover:border-outline'}`}
                       >
                         {b}
                       </button>
@@ -268,7 +268,7 @@ export default function PublicNomineeVotingPage() {
                     <button
                       type="button"
                       onClick={() => setCustom(true)}
-                      className={`h-11 rounded-xl border text-[15px] font-semibold ${custom ? 'border-primary bg-primary/8 text-primary ring-2 ring-primary/15' : 'border-outline-variant text-on-surface hover:border-outline'}`}
+                      className={`h-11 rounded-full border text-[15px] font-semibold ${custom ? 'border-primary bg-primary/8 text-primary ring-2 ring-primary/15' : 'border-outline-variant text-on-surface hover:border-outline'}`}
                     >
                       Custom
                     </button>

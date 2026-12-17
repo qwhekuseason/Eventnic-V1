@@ -1,16 +1,16 @@
 import { useNavigate } from 'react-router-dom';
 import { eventSold, type EventRecord } from '../contexts/EventsContext';
-import { eventTypeIcon } from '../utils/eventTypes';
+import { eventTypeIcon, eventTypeBlock } from '../utils/eventTypes';
 import { isEventPast } from '../utils/eventDates';
-import { priceLabel, formatEventDate } from '../utils/eventFormat';
+import { priceLabel, formatEventDate, dateBadge } from '../utils/eventFormat';
 
 /** Soft brand-adjacent gradients for events without a cover photo. Picked by title so it's stable. */
 const COVER_GRADIENTS = [
-  'from-[#5b3fd6] to-[#140d33]',
-  'from-[#f5b301] to-[#e0482f]',
-  'from-[#0e8f5a] to-[#140d33]',
-  'from-[#e0482f] to-[#5b3fd6]',
-  'from-[#7c5cff] to-[#0e8f5a]',
+  'from-[#7a3cff] to-[#120b26]',
+  'from-[#ff3d9a] to-[#5b3fd6]',
+  'from-[#1fb89a] to-[#120b26]',
+  'from-[#ff6b4a] to-[#ff3d9a]',
+  'from-[#5b3fd6] to-[#3de8ff]',
 ];
 
 const pickGradient = (seed: string) => {
@@ -38,35 +38,40 @@ export default function EventCard({ event }: { event: EventRecord }) {
   const navigate = useNavigate();
   const ended = isEventPast(event);
   const sold = eventSold(event);
+  const badge = dateBadge(event.date);
+  const block = eventTypeBlock(event.category);
 
   return (
     <article
       onClick={() => navigate(`/event/${event.slug}`)}
-      className={`group bg-surface rounded-3xl overflow-hidden border border-outline-variant cursor-pointer flex flex-col h-full card-hover ${ended ? 'opacity-75' : ''}`}
+      className={`group bg-surface rounded-3xl overflow-hidden border border-outline-variant cursor-pointer flex flex-col h-full p-2 card-hover ${ended ? 'opacity-75' : ''}`}
     >
-      <div className="aspect-[16/9] relative overflow-hidden bg-surface-container">
-        <EventCover event={event} className={`transition-transform duration-500 group-hover:scale-[1.03] ${ended ? 'grayscale' : ''}`} />
-        <span className="absolute top-3 left-3 inline-flex items-center gap-1 bg-white/95 text-[#16141f] px-2.5 py-1 rounded-full text-[12px] font-semibold shadow-sm">
-          <span className="material-symbols-outlined !text-[14px] text-primary">{eventTypeIcon(event.category)}</span>
-          {event.category || 'Event'}
-        </span>
-        {ended && (
-          <span className="absolute top-3 right-3 bg-on-surface/80 text-surface px-2.5 py-1 rounded-lg text-[12px] font-semibold">Ended</span>
+      <div className="aspect-[16/10] relative overflow-hidden rounded-[20px] bg-surface-container">
+        <EventCover event={event} className={`transition-transform duration-500 group-hover:scale-[1.04] ${ended ? 'grayscale' : ''}`} />
+        {badge && (
+          <span className={`${block} absolute top-2.5 left-2.5 w-14 rounded-2xl py-1.5 flex flex-col items-center leading-none shadow-md`}>
+            <span className="font-display text-[22px] font-bold">{badge.day}</span>
+            <span className="text-[11px] font-bold mt-1 tracking-wide">{badge.month}</span>
+          </span>
         )}
+        <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 bg-night/70 backdrop-blur text-white px-2.5 py-1 rounded-full text-[12px] font-semibold">
+          <span className="material-symbols-outlined !text-[14px]">{eventTypeIcon(event.category)}</span>
+          {ended ? 'Ended' : event.category || 'Event'}
+        </span>
       </div>
 
-      <div className="p-md flex flex-col flex-grow gap-1.5">
-        <p className="text-[13px] font-semibold text-primary">{formatEventDate(event.date, event.time)}</p>
+      <div className="px-2.5 pt-3 pb-2 flex flex-col flex-grow gap-1">
         <h3 className="text-[16px] leading-snug font-bold text-on-surface line-clamp-2 group-hover:text-primary transition-colors">{event.title}</h3>
-        <p className="text-[14px] text-on-surface-variant flex items-center gap-1 min-w-0">
+        <p className="text-[13px] text-on-surface-variant">{formatEventDate(event.date, event.time)}</p>
+        <p className="text-[13px] text-on-surface-variant flex items-center gap-1 min-w-0">
           <span className="material-symbols-outlined !text-[16px] shrink-0">{event.locationType === 'online' ? 'videocam' : 'location_on'}</span>
-          <span className="truncate">{event.locationType === 'online' ? 'Online event' : event.location || 'Venue TBA'}</span>
+          <span className="truncate">{event.locationType === 'online' ? 'Online event' : event.location || 'Venue to be announced'}</span>
         </p>
 
-        <div className="mt-auto pt-3 flex items-center justify-between text-[13px]">
-          <span className="font-semibold text-on-surface">{ended ? 'Sales ended' : priceLabel(event)}</span>
+        <div className="mt-auto pt-3 flex items-center justify-between gap-2">
+          <span className="font-display text-[15px] font-bold text-on-surface">{ended ? 'Sales ended' : priceLabel(event)}</span>
           {sold > 0 && (
-            <span className="text-on-surface-variant flex items-center gap-1">
+            <span className="text-[12px] text-on-surface-variant flex items-center gap-1">
               <span className="material-symbols-outlined !text-[15px]">group</span>
               {sold.toLocaleString()} going
             </span>
@@ -79,8 +84,8 @@ export default function EventCard({ event }: { event: EventRecord }) {
 
 export function EventCardSkeleton() {
   return (
-    <div className="bg-surface rounded-2xl overflow-hidden border border-outline-variant">
-      <div className="skeleton !rounded-none aspect-[16/9]" />
+    <div className="bg-surface rounded-3xl overflow-hidden border border-outline-variant p-2">
+      <div className="skeleton !rounded-[20px] aspect-[16/10]" />
       <div className="p-md space-y-2.5">
         <div className="skeleton h-3.5 w-24" />
         <div className="skeleton h-5 w-4/5" />

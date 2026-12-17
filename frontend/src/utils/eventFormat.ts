@@ -13,7 +13,7 @@ export const formatEventDate = (date?: string, time?: string) => {
   const d = new Date(`${date}T${time || '12:00'}`);
   if (Number.isNaN(d.getTime())) return date;
   const day = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-  return time ? `${day} · ${time}` : day;
+  return time ? `${day}, ${time}` : day;
 };
 
 /** "Saturday, 11 July 2026", or null when the date is missing/invalid. */

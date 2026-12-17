@@ -44,7 +44,7 @@ function NomineeCard({ nominee, rank, share, closed, onVote }: { nominee: Nomine
 
       <button
         onClick={(e) => { e.stopPropagation(); onVote(); }}
-        className={`shrink-0 h-10 px-4 rounded-xl text-[14px] font-semibold ${closed ? 'border border-outline-variant text-on-surface hover:bg-surface-container-low' : 'bg-primary text-on-primary hover:bg-primary-container'}`}
+        className={`shrink-0 h-10 px-4 rounded-full text-[14px] font-semibold ${closed ? 'border border-outline-variant text-on-surface hover:bg-surface-container-low' : 'bg-primary text-on-primary hover:bg-primary-container'}`}
       >
         {closed ? 'View' : 'Vote'}
       </button>

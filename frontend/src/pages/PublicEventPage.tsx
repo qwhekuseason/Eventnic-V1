@@ -8,7 +8,7 @@ import PageSkeleton from '../components/PageSkeleton';
 import { EventCover } from '../components/EventCard';
 import { isEventPast, isVotingClosed } from '../utils/eventDates';
 import { formatLongDate, dateBadge, priceLabel } from '../utils/eventFormat';
-import { eventTypeIcon } from '../utils/eventTypes';
+import { eventTypeIcon, eventTypeBlock } from '../utils/eventTypes';
 
 const tierRemaining = (t: TicketTier) => Math.max(0, t.quantity - t.sold);
 const tierSoldOut = (t: TicketTier) => t.quantity > 0 && t.sold >= t.quantity;
@@ -195,7 +195,7 @@ export default function PublicEventPage() {
       await navigator.clipboard.writeText(url);
       toast.success('Event link copied');
     } catch {
-      toast.error('Could not copy the link');
+      toast.error('Couldn\'t copy the link. Copy it from the address bar.');
     }
   };
 
@@ -216,9 +216,9 @@ export default function PublicEventPage() {
         <div className="min-w-0">
           <div className="flex items-start gap-md">
             {badge && (
-              <div className="hidden sm:flex w-14 shrink-0 flex-col items-center rounded-xl border border-outline-variant overflow-hidden text-center">
-                <span className="w-full bg-surface-container text-[11px] font-bold text-on-surface-variant py-0.5">{badge.month}</span>
-                <span className="text-[22px] font-bold text-on-surface py-1">{badge.day}</span>
+              <div className={`${eventTypeBlock(event.category)} hidden sm:flex w-16 shrink-0 flex-col items-center rounded-2xl py-2 leading-none text-center`}>
+                <span className="font-display text-[26px] font-bold">{badge.day}</span>
+                <span className="text-[11px] font-bold mt-1 tracking-wide">{badge.month}</span>
               </div>
             )}
             <div className="min-w-0 flex-1">
@@ -226,7 +226,7 @@ export default function PublicEventPage() {
                 <span className="material-symbols-outlined !text-[16px]">{eventTypeIcon(event.category)}</span>
                 {event.category || 'Event'}
               </p>
-              <h1 className="text-[26px] sm:text-[32px] leading-[1.1] font-bold text-on-surface">{event.title}</h1>
+              <h1 className="text-[24px] sm:text-[30px] leading-[1.12] font-bold tracking-[-0.03em] text-on-surface">{event.title}</h1>
               <p className="text-on-surface-variant mt-sm flex items-center gap-2 text-[15px]">
                 <span className="w-7 h-7 rounded-full bg-primary/10 text-primary text-[13px] font-bold flex items-center justify-center">
                   {(event.organizerName || 'O').charAt(0).toUpperCase()}

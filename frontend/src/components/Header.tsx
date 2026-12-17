@@ -72,14 +72,14 @@ const Header = memo(function Header() {
     <header
       className={`fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color,box-shadow] duration-200 ${
         isScrolled || mobileMenuOpen
-          ? 'bg-surface/90 backdrop-blur-xl border-outline-variant shadow-xs'
-          : 'bg-surface/70 backdrop-blur-md border-transparent'
+          ? 'bg-night/90 backdrop-blur-xl border-white/10 shadow-lg'
+          : 'bg-night/60 backdrop-blur-md border-transparent'
       }`}
     >
       <div className="max-w-container-max mx-auto h-16 px-margin flex items-center justify-between gap-lg">
         <div className="flex items-center gap-xl min-w-0">
           <Link to="/" className="flex items-center shrink-0" aria-label="Eventnic home">
-            <Logo variant={isDark ? 'white' : 'primary'} size={30} />
+            <Logo variant="white" size={30} />
           </Link>
           <nav className="hidden lg:flex items-center gap-1" aria-label="Main">
             {navLinks.map((link) => (
@@ -87,10 +87,10 @@ const Header = memo(function Header() {
                 key={link.name}
                 to={link.path}
                 className={({ isActive }) =>
-                  `px-3 py-2 rounded-lg text-[14px] font-medium transition-colors ${
+                  `px-3.5 py-2 rounded-full text-[14px] font-medium transition-colors ${
                     isActive
-                      ? 'text-on-surface bg-surface-container'
-                      : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low'
+                      ? 'text-white bg-white/12'
+                      : 'text-white/70 hover:text-white hover:bg-white/8'
                   }`
                 }
               >
@@ -104,7 +104,7 @@ const Header = memo(function Header() {
         <div className="hidden lg:flex items-center gap-sm">
           <button
             onClick={toggleTheme}
-            className="w-9 h-9 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center"
+            className="w-10 h-10 rounded-full text-white/70 hover:text-white hover:bg-white/10 flex items-center justify-center"
             title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           >
@@ -115,12 +115,12 @@ const Header = memo(function Header() {
             <div className="relative" ref={userMenuRef}>
               <button
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
-                className="flex items-center gap-2 pl-1 pr-2 h-10 rounded-full border border-outline-variant hover:bg-surface-container-low"
+                className="flex items-center gap-2 pl-1 pr-2 h-10 rounded-full border border-white/15 hover:bg-white/10"
                 aria-expanded={userMenuOpen}
               >
                 <span className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-semibold text-sm">{initial}</span>
-                <span className="text-[14px] font-medium text-on-surface max-w-[120px] truncate">{user?.name}</span>
-                <span className="material-symbols-outlined text-on-surface-variant text-[18px]">expand_more</span>
+                <span className="text-[14px] font-medium text-white max-w-[120px] truncate">{user?.name}</span>
+                <span className="material-symbols-outlined text-white/60 text-[18px]">expand_more</span>
               </button>
 
               <AnimatePresence>
@@ -153,10 +153,10 @@ const Header = memo(function Header() {
             </div>
           ) : (
             <>
-              <Link to="/login" className="px-3 h-9 inline-flex items-center rounded-lg text-[14px] font-medium text-on-surface hover:bg-surface-container">
+              <Link to="/login" className="px-4 h-10 inline-flex items-center rounded-full text-[14px] font-medium text-white hover:bg-white/10">
                 Log in
               </Link>
-              <Link to="/signup" className="px-4 h-9 inline-flex items-center rounded-lg text-[14px] font-semibold bg-primary text-on-primary hover:bg-primary-container shadow-sm">
+              <Link to="/signup" className="px-5 h-10 inline-flex items-center rounded-full text-[14px] font-bold bg-sun text-[#2b2100] hover:bg-[#ffdc66]">
                 Get started
               </Link>
             </>
@@ -165,7 +165,7 @@ const Header = memo(function Header() {
 
         {/* Mobile toggle */}
         <button
-          className="lg:hidden w-10 h-10 -mr-2 rounded-lg text-on-surface hover:bg-surface-container flex items-center justify-center"
+          className="lg:hidden w-10 h-10 -mr-2 rounded-full text-white hover:bg-white/10 flex items-center justify-center"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={mobileMenuOpen}
@@ -222,7 +222,7 @@ const Header = memo(function Header() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-sm">
-                  <Link to="/signup" className="btn-primary">Get started — it's free</Link>
+                  <Link to="/signup" className="btn-sun">Get started free</Link>
                   <Link to="/login" className="btn-outline">Log in</Link>
                 </div>
               )}

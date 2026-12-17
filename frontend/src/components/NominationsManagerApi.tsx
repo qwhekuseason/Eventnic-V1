@@ -159,7 +159,7 @@ export default function NominationsManagerApi({ eventId }: { eventId: string }) 
           onClick={toggleOpen}
           disabled={toggling || event.status !== 'published'}
           title={event.status !== 'published' ? 'Nominations open once the event is published' : undefined}
-          className={`h-10 px-4 rounded-xl text-[14px] font-semibold shrink-0 disabled:opacity-50 ${open ? 'border border-outline-variant text-on-surface hover:bg-surface-container-low' : 'bg-primary text-on-primary hover:bg-primary-container'}`}
+          className={`h-10 px-4 rounded-full text-[14px] font-semibold shrink-0 disabled:opacity-50 ${open ? 'border border-outline-variant text-on-surface hover:bg-surface-container-low' : 'bg-primary text-on-primary hover:bg-primary-container'}`}
         >
           {toggling ? 'Saving…' : open ? 'Close nominations' : 'Open nominations'}
         </button>
