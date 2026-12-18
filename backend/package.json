@@ -11,6 +11,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node dist/db/migrate.js",
     "db:create-admin": "node dist/db/create-admin.js",
+    "db:reset-admin-password": "node dist/db/reset-admin-password.js",
     "backup:firebase": "node dist/backup/run.js",
     "dev:pg": "node scripts/dev-postgres.js"
   },
