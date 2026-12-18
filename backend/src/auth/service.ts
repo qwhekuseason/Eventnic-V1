@@ -633,6 +633,26 @@ export async function useRecoveryCode(deps: AuthDeps, userId: string, sessionId:
 }
 
 /** Seeds the first admin (CLI only). The password is prompted for, never stored in the repo. */
+/**
+ * Operator-only password reset for an existing admin, run from a terminal with database access.
+ * Clears any lockout and signs the admin out everywhere. Two-factor stays as it was.
+ */
+export async function resetAdminPassword(deps: AuthDeps, rawEmail: string, password: string): Promise<PublicUser> {
+  const email = normalizeEmail(rawEmail);
+  assertPasswordAllowed(password, email);
+  const passwordHash = await argonHash(password, ARGON);
+  return sys(deps, async (tx) => {
+    const [user] = await tx.select().from(s.users).where(eq(s.users.email, email)).limit(1);
+    if (!user || user.role !== 'ADMIN') throw new AuthError(404, 'not_found', 'No admin account uses that email.');
+    const [updated] = await tx.update(s.users)
+      .set({ passwordHash, failedLogins: 0, lockedUntil: null })
+      .where(eq(s.users.id, user.id))
+      .returning();
+    await tx.delete(s.sessions).where(eq(s.sessions.userId, user.id));
+    return toPublicUser(updated);
+  });
+}
+
 export async function createAdmin(deps: AuthDeps, rawEmail: string, name: string, password: string): Promise<PublicUser> {
   const email = normalizeEmail(rawEmail);
   assertPasswordAllowed(password, email);
