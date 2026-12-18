@@ -7,23 +7,7 @@ import { GoogleMap, Marker } from '@react-google-maps/api';
 import { compressImage } from '../utils/imageCompressor';
 import toast from 'react-hot-toast';
 import { EVENT_TYPES } from '../utils/eventTypes';
-
-function Stepper() {
-  const steps = ['Basic Info', 'Tickets', 'Schedule', 'Review'];
-  return (
-    <div className="mb-xxl max-w-3xl mx-auto">
-      <div className="flex items-center justify-between relative">
-        <div className="absolute top-1/2 left-0 w-full h-[2px] bg-surface-container-highest -z-10 -translate-y-1/2"></div>
-        {steps.map((label, i) => (
-          <div key={label} className="flex flex-col items-center gap-xs bg-background px-xs">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${i === 0 ? 'bg-primary text-on-primary shadow-md' : 'bg-surface-container-highest text-secondary'}`}>{i + 1}</div>
-            <span className={`font-label-md text-label-md ${i === 0 ? 'text-primary' : 'text-secondary'}`}>{label}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+import WizardSteps from '../components/WizardSteps';
 
 export default function CreateEventBasicInfoEventnic() {
   const navigate = useNavigate();
@@ -101,7 +85,7 @@ export default function CreateEventBasicInfoEventnic() {
 
   return (
     <main className="flex-grow max-w-container-max mx-auto px-margin pt-lg md:pt-xl pb-xxl w-full">
-      <Stepper />
+      <WizardSteps current={0} />
       <div className="max-w-4xl mx-auto">
         <div className="mb-xl flex items-center gap-md">
           <button onClick={() => navigate('/dashboard')} className="flex items-center gap-xs text-secondary hover:text-primary cursor-pointer transition-colors">
@@ -109,19 +93,19 @@ export default function CreateEventBasicInfoEventnic() {
             <span className="font-label-md text-label-md">Back to Dashboard</span>
           </button>
         </div>
-        <h1 className="font-headline-lg text-headline-lg mb-md text-on-surface">Step 1: Basic Information</h1>
+        <h1 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.025em] mb-md text-on-surface">Tell guests about your event</h1>
         <p className="text-body-lg text-secondary mb-xl">Tell us the core details about your event to get started.</p>
 
         <div className="space-y-xl">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-lg bg-surface p-xl rounded-xl border border-outline-variant shadow-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-lg bg-surface p-xl rounded-3xl border border-outline-variant">
 
             <div className="md:col-span-2 space-y-xs">
-              <label className="font-label-md text-label-md text-on-surface">Event Title</label>
-              <input value={draft.title} onChange={(e) => set({ title: e.target.value })} className="w-full h-11 px-md rounded-lg border border-outline-variant focus:ring-2 focus:ring-primary focus:ring-offset-2 outline-none transition-all text-body-md" placeholder="e.g. Annual Tech Symposium 2024" type="text" />
+              <label className="font-label-md text-label-md text-on-surface">Event title</label>
+              <input value={draft.title} onChange={(e) => set({ title: e.target.value })} className="w-full h-11 px-md rounded-lg border border-outline-variant focus:ring-2 focus:ring-primary focus:ring-offset-2 outline-none transition-all text-body-md" placeholder="Accra Music Awards 2027" type="text" />
             </div>
 
             <div className="space-y-xs">
-              <label className="font-label-md text-label-md text-on-surface">Event Type</label>
+              <label className="font-label-md text-label-md text-on-surface">Event type</label>
               <input
                 list="event-type-list"
                 value={draft.category}
@@ -136,7 +120,7 @@ export default function CreateEventBasicInfoEventnic() {
             </div>
 
             <div className="space-y-xs">
-              <label className="font-label-md text-label-md text-on-surface">Location Type</label>
+              <label className="font-label-md text-label-md text-on-surface">Location type</label>
               <select value={draft.locationType} onChange={(e) => set({ locationType: e.target.value })} className="w-full h-11 px-md rounded-lg border border-outline-variant focus:ring-2 focus:ring-primary focus:ring-offset-2 outline-none transition-all text-body-md appearance-none bg-surface">
                 <option value="physical">Physical Venue</option>
                 <option value="online">Online / Virtual</option>
@@ -145,7 +129,7 @@ export default function CreateEventBasicInfoEventnic() {
             </div>
 
             <div className="md:col-span-2 space-y-xs">
-              <label className="font-label-md text-label-md text-on-surface">{draft.locationType === 'online' ? 'Event Link / Platform' : 'Venue / Location'}</label>
+              <label className="font-label-md text-label-md text-on-surface">{draft.locationType === 'online' ? 'Event link' : 'Venue'}</label>
               {draft.locationType === 'physical' ? (
                 <>
                   <LocationInput 
@@ -168,17 +152,17 @@ export default function CreateEventBasicInfoEventnic() {
                   )}
                 </>
               ) : (
-                <input value={draft.location} onChange={(e) => set({ location: e.target.value })} className="w-full h-11 px-md rounded-lg border border-outline-variant focus:ring-2 focus:ring-primary focus:ring-offset-2 outline-none transition-all text-body-md" placeholder="e.g. Zoom / YouTube Live" type="text" />
+                <input value={draft.location} onChange={(e) => set({ location: e.target.value })} className="w-full h-11 px-md rounded-lg border border-outline-variant focus:ring-2 focus:ring-primary focus:ring-offset-2 outline-none transition-all text-body-md" placeholder="https://youtube.com/live/…" type="text" />
               )}
             </div>
 
             <div className="space-y-xs">
-              <label className="font-label-md text-label-md text-on-surface">Event Date</label>
+              <label className="font-label-md text-label-md text-on-surface">Date</label>
               <input value={draft.date} onChange={(e) => set({ date: e.target.value })} className="w-full h-11 px-md rounded-lg border border-outline-variant focus:ring-2 focus:ring-primary focus:ring-offset-2 outline-none transition-all text-body-md" type="date" />
             </div>
 
             <div className="space-y-xs">
-              <label className="font-label-md text-label-md text-on-surface">Start Time</label>
+              <label className="font-label-md text-label-md text-on-surface">Start time</label>
               <input value={draft.time} onChange={(e) => set({ time: e.target.value })} className="w-full h-11 px-md rounded-lg border border-outline-variant focus:ring-2 focus:ring-primary focus:ring-offset-2 outline-none transition-all text-body-md" type="time" />
             </div>
 
@@ -188,7 +172,7 @@ export default function CreateEventBasicInfoEventnic() {
             </div>
 
             <div className="md:col-span-2 space-y-xs">
-              <label className="font-label-md text-label-md text-on-surface">Event Cover Image</label>
+              <label className="font-label-md text-label-md text-on-surface">Cover image</label>
               <label className="relative group cursor-pointer block">
                 <input type="file" accept="image/*" onChange={onCover} className="sr-only" />
                 <div className="w-full h-[240px] rounded-xl border-2 border-dashed border-outline-variant bg-surface-container-low flex flex-col items-center justify-center gap-md hover:bg-surface-container-highest transition-all overflow-hidden">
@@ -207,7 +191,7 @@ export default function CreateEventBasicInfoEventnic() {
             {/* Speakers */}
             <div className="md:col-span-2 pt-xl border-t border-outline-variant space-y-md">
               <div>
-                <h3 className="font-headline-sm text-on-surface">Event Speakers</h3>
+                <h3 className="font-headline-sm text-on-surface">Speakers</h3>
                 <p className="text-secondary font-body-sm">Add the visionaries and leaders speaking at your event.</p>
               </div>
               <div className="space-y-sm">
@@ -236,7 +220,7 @@ export default function CreateEventBasicInfoEventnic() {
             <div className="md:col-span-2 pt-xl border-t border-outline-variant space-y-md">
               <div className="flex justify-between items-center">
                 <div>
-                  <h3 className="font-headline-sm text-on-surface">Community Voting / Awards</h3>
+                  <h3 className="font-headline-sm text-on-surface">Awards and voting</h3>
                   <p className="text-secondary font-body-sm">Paid voting for categories like "Startup of the Year". Voters need no account. Nominees see their standing by signing in with the email or phone you enter.</p>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer shrink-0 ml-sm">
@@ -249,7 +233,7 @@ export default function CreateEventBasicInfoEventnic() {
                 <div className="space-y-md">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-lg">
                     <div className="space-y-xs">
-                      <label className="font-label-md text-label-md text-on-surface">Voting Ends</label>
+                      <label className="font-label-md text-label-md text-on-surface">Voting ends</label>
                       <input
                         type="date"
                         value={draft.votingEndDate || ''}
@@ -278,7 +262,7 @@ export default function CreateEventBasicInfoEventnic() {
                         id="ussd-code"
                         value={draft.ussdCode ?? ''}
                         onChange={(e) => set({ ussdCode: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) })}
-                        placeholder="e.g. GCA24"
+                        placeholder="AMA27"
                         maxLength={8}
                         autoCapitalize="characters"
                         className="w-full md:w-1/2 h-11 px-md rounded-lg border border-outline-variant focus:ring-2 focus:ring-primary focus:ring-offset-2 outline-none transition-all text-body-md font-mono uppercase placeholder:normal-case placeholder:font-sans"

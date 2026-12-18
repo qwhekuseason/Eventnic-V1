@@ -168,15 +168,15 @@ export default function PublicNomineeVotingPage() {
         </Link>
 
         {voted !== null && (
-          <div className="mb-xl rounded-2xl border border-emerald-500/30 bg-emerald-500/8 p-lg flex flex-col sm:flex-row sm:items-center gap-md">
-            <span className="w-12 h-12 rounded-full bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
+          <div className="mb-xl rounded-3xl block-teal p-lg flex flex-col sm:flex-row sm:items-center gap-md">
+            <span className="w-12 h-12 rounded-full bg-white/40 flex items-center justify-center shrink-0">
               <span className="material-symbols-outlined" style={{ fontVariationSettings: '"FILL" 1' }}>check_circle</span>
             </span>
             <div className="flex-1">
-              <p className="font-bold text-on-surface">{voted} {voted === 1 ? 'vote' : 'votes'} counted for {nominee.name}!</p>
-              <p className="text-[14px] text-on-surface-variant">Thanks for your support. Share the link to rally more votes.</p>
+              <p className="font-bold">{voted} {voted === 1 ? 'vote' : 'votes'} counted for {nominee.name}</p>
+              <p className="text-[14px] opacity-80">Share the link to rally more votes.</p>
             </div>
-            <button onClick={shareNominee} className="btn-primary shrink-0">
+            <button onClick={shareNominee} className="shrink-0 inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full bg-night text-white font-semibold hover:bg-night-soft">
               <span className="material-symbols-outlined !text-[18px]">ios_share</span> Share
             </button>
           </div>
@@ -191,17 +191,17 @@ export default function PublicNomineeVotingPage() {
               </div>
               <div className="min-w-0">
                 <p className="text-[14px] font-semibold text-primary">{category.name}</p>
-                <h1 className="text-[24px] sm:text-[30px] font-bold text-on-surface leading-tight">{nominee.name}</h1>
+                <h1 className="text-[24px] sm:text-[30px] font-extrabold tracking-[-0.03em] text-on-surface leading-tight">{nominee.name}</h1>
                 <p className="text-[14px] text-on-surface-variant mt-1">{event.title}</p>
                 <div className="flex flex-wrap gap-2 mt-md justify-center sm:justify-start">
-                  <span className="text-[13px] font-semibold px-2.5 py-1 rounded-lg bg-surface-container text-on-surface">
-                    Code <span className="font-mono text-primary">{nomineeCode(nominee)}</span>
+                  <span className="text-[13px] font-semibold px-3 py-1.5 rounded-full block-sun">
+                    Code <span className="font-display">{nomineeCode(nominee)}</span>
                   </span>
-                  <button onClick={shareNominee} className="text-[13px] font-semibold px-2.5 py-1 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low inline-flex items-center gap-1">
+                  <button onClick={shareNominee} className="text-[13px] font-semibold px-3 py-1.5 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container-low inline-flex items-center gap-1">
                     <span className="material-symbols-outlined !text-[16px]">ios_share</span> Share
                   </button>
                   {nominee.socialLink && /^https:\/\//i.test(nominee.socialLink) && (
-                    <a href={nominee.socialLink} target="_blank" rel="noopener noreferrer nofollow" className="text-[13px] font-semibold px-2.5 py-1 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low inline-flex items-center gap-1">
+                    <a href={nominee.socialLink} target="_blank" rel="noopener noreferrer nofollow" className="text-[13px] font-semibold px-3 py-1.5 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container-low inline-flex items-center gap-1">
                       <span className="material-symbols-outlined !text-[16px]">link</span> Follow {firstName}
                     </a>
                   )}
@@ -209,16 +209,16 @@ export default function PublicNomineeVotingPage() {
               </div>
             </div>
 
-            <div className="mt-xl grid grid-cols-3 gap-sm">
+            <div className="mt-xl grid grid-cols-3 gap-2 band-night rounded-3xl p-2 text-white">
               {[
-                ['Rank', rank > 0 ? `#${rank}` : '—', `of ${sorted.length}`],
+                ['Rank', rank > 0 ? `#${rank}` : '-', `of ${sorted.length}`],
                 ['Votes', (nominee.votes || 0).toLocaleString(), 'so far'],
                 ['Share', `${share}%`, 'of category'],
               ].map(([labelText, value, sub]) => (
-                <div key={labelText} className="rounded-2xl border border-outline-variant p-md text-center">
-                  <p className="text-[12px] font-medium text-on-surface-variant">{labelText}</p>
-                  <p className="text-[24px] font-bold text-on-surface leading-tight">{value}</p>
-                  <p className="text-[12px] text-on-surface-variant">{sub}</p>
+                <div key={labelText} className="rounded-2xl bg-white/8 border border-white/10 p-md text-center">
+                  <p className="text-[12px] font-medium text-white/70">{labelText}</p>
+                  <p className="font-numeric text-[24px] sm:text-[28px] font-bold leading-tight mt-1">{value}</p>
+                  <p className="text-[12px] text-white/60">{sub}</p>
                 </div>
               ))}
             </div>
@@ -232,10 +232,10 @@ export default function PublicNomineeVotingPage() {
           </section>
 
           {/* Vote box */}
-          <aside className="md:sticky md:top-24 bg-surface rounded-2xl border border-outline-variant shadow-lg overflow-hidden">
-            <div className="px-lg pt-lg pb-md border-b border-outline-variant">
-              <h2 className="text-[18px] font-bold text-on-surface">Vote for {firstName}</h2>
-              <p className="text-[14px] text-on-surface-variant">{notPriced ? 'Voting opens soon.' : `${money(votePrice)} per vote`}</p>
+          <aside className="md:sticky md:top-24 bg-surface rounded-3xl border border-outline-variant shadow-lg overflow-hidden">
+            <div className="band-night text-white px-lg pt-lg pb-md">
+              <h2 className="text-[18px] font-bold">Vote for {firstName}</h2>
+              <p className="text-[14px] text-white/70">{notPriced ? 'Voting opens soon.' : `${money(votePrice)} per vote`}</p>
             </div>
 
             {notPriced && !votingClosed ? (
@@ -260,7 +260,8 @@ export default function PublicNomineeVotingPage() {
                         key={b}
                         type="button"
                         onClick={() => { setQty(b); setCustom(false); }}
-                        className={`h-11 rounded-full border text-[15px] font-semibold ${!custom && qty === b ? 'border-primary bg-primary/8 text-primary ring-2 ring-primary/15' : 'border-outline-variant text-on-surface hover:border-outline'}`}
+                        className={`h-11 rounded-full border text-[15px] font-semibold ${!custom && qty === b ? 'block-sun border-transparent' : 'border-outline-variant text-on-surface hover:border-outline'}`}
+                        aria-pressed={!custom && qty === b}
                       >
                         {b}
                       </button>
@@ -268,7 +269,8 @@ export default function PublicNomineeVotingPage() {
                     <button
                       type="button"
                       onClick={() => setCustom(true)}
-                      className={`h-11 rounded-full border text-[15px] font-semibold ${custom ? 'border-primary bg-primary/8 text-primary ring-2 ring-primary/15' : 'border-outline-variant text-on-surface hover:border-outline'}`}
+                      className={`h-11 rounded-full border text-[15px] font-semibold ${custom ? 'block-sun border-transparent' : 'border-outline-variant text-on-surface hover:border-outline'}`}
+                      aria-pressed={custom}
                     >
                       Custom
                     </button>
@@ -301,23 +303,23 @@ export default function PublicNomineeVotingPage() {
 
                     <dl className="space-y-2 text-[14px] pt-md border-t border-outline-variant">
                       <div className="flex justify-between"><dt className="text-on-surface-variant">{qty} × {money(votePrice)}</dt><dd className="text-on-surface tabular-nums">{money(subtotal)}</dd></div>
-                      <div className="flex justify-between"><dt className="text-on-surface-variant">Service fee</dt><dd className={`tabular-nums ${isAbsorbed ? 'text-emerald-600' : 'text-on-surface'}`}>{isAbsorbed ? 'Covered by organizer' : money(serviceFee)}</dd></div>
+                      <div className="flex justify-between"><dt className="text-on-surface-variant">Service fee</dt><dd className={`tabular-nums ${isAbsorbed ? 'text-kente-green' : 'text-on-surface'}`}>{isAbsorbed ? 'Covered by organizer' : money(serviceFee)}</dd></div>
                       <div className="flex justify-between items-baseline pt-md border-t border-outline-variant">
                         <dt className="font-semibold text-on-surface">Total</dt>
-                        <dd className="text-[22px] font-bold text-on-surface tabular-nums">{money(total)}</dd>
+                        <dd className="font-numeric text-[24px] font-bold text-on-surface">{money(total)}</dd>
                       </div>
                     </dl>
                   </div>
                 )}
 
-                <button onClick={handleVote} disabled={!canVote} className="btn-primary w-full !min-h-12 text-[16px]">
+                <button onClick={handleVote} disabled={!canVote} className="btn-sun w-full !min-h-12 text-[16px] disabled:opacity-60 disabled:cursor-not-allowed">
                   {processing ? 'Processing…' : `Pay ${money(total)}`}
                 </button>
 
                 {(
                   <p className="text-[12px] text-on-surface-variant text-center flex items-center justify-center gap-1">
                     <span className="material-symbols-outlined !text-[14px]">lock</span>
-                    Paid securely via Paystack · MoMo &amp; cards
+                    Paid securely through Paystack with MoMo or card
                   </p>
                 )}
               </div>

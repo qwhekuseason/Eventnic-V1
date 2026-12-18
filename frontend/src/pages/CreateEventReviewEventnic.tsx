@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import { useEvents } from '../contexts/EventsContext';
+import WizardSteps from '../components/WizardSteps';
 
 export default function CreateEventReviewEventnic() {
   const navigate = useNavigate();
@@ -16,15 +17,15 @@ export default function CreateEventReviewEventnic() {
 
   const handlePublish = async () => {
     if (!draft.title.trim()) {
-      toast.error('Your event needs a title. Go back to Basic Info to add one.');
+      toast.error('Your event needs a title. Go back to Event details to add one.');
       return;
     }
     if (draft.votingEnabled && !draft.votingEndDate) {
-      toast.error('Please add a voting end date before submitting this event.');
+      toast.error('Add a voting end date in Event details before submitting.');
       return;
     }
     if (draft.votingEnabled && !(Number(draft.votePrice) > 0)) {
-      toast.error('Set a price per vote in Basic Info. Votes on Eventnic are always paid.');
+      toast.error('Set a price per vote in Event details. Votes on Eventnic are always paid.');
       return;
     }
     if (draft.ussdCode && !/^[A-Z0-9]{3,8}$/.test(draft.ussdCode)) {
@@ -32,7 +33,7 @@ export default function CreateEventReviewEventnic() {
       return;
     }
     if (!agreed) {
-      toast.error('Please confirm the information is accurate before publishing.');
+      toast.error('Tick the box to confirm the details are correct.');
       return;
     }
 
@@ -40,44 +41,31 @@ export default function CreateEventReviewEventnic() {
       setIsPublishing(true);
       await createEvent(draft, 'pending', user?.email || 'unknown', user?.name || 'Organizer', Number(draft.votePrice) || user?.votePrice || 0);
       resetDraft();
-      toast.success('Event submitted! It will go live once an admin approves it.');
+      toast.success('Submitted for review. It goes live once an admin approves it.');
       navigate('/dashboard');
     } catch (error) {
       console.error('Failed to submit event:', error);
-      toast.error(error instanceof ApiError ? error.message : 'Unable to submit event. Please try again or check your network.');
+      toast.error(error instanceof ApiError ? error.message : 'Couldn\'t submit your event. Check your connection and try again.');
     } finally {
       setIsPublishing(false);
     }
   };
 
-  const steps = ['Basic Info', 'Tickets', 'Schedule', 'Review'];
-
   return (
     <main className="flex-grow pt-lg md:pt-xl pb-xxl">
       <section className="max-w-4xl mx-auto px-margin">
-        <div className="flex items-center justify-between mb-xxl relative">
-          <div className="absolute top-1/2 left-0 w-full h-[2px] bg-outline-variant -translate-y-1/2 z-0"></div>
-          <div className="absolute top-1/2 left-0 w-full h-[2px] bg-primary -translate-y-1/2 z-0"></div>
-          {steps.map((label, i) => (
-            <div key={label} className="relative z-10 flex flex-col items-center gap-sm">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${i === 3 ? 'bg-primary ring-4 ring-primary-fixed border-2 border-on-primary text-on-primary' : 'bg-primary text-on-primary'}`}>
-                {i === 3 ? '4' : <span className="material-symbols-outlined !text-[20px]" style={{ fontVariationSettings: '"FILL" 1' }}>check</span>}
-              </div>
-              <span className={`font-label-sm ${i === 3 ? 'text-primary font-bold' : 'text-secondary'}`}>{label}</span>
-            </div>
-          ))}
-        </div>
+        <WizardSteps current={3} />
 
         <div className="mb-xl">
-          <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface mb-sm">Review Your Event</h1>
+          <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface mb-sm">Review and submit</h1>
           <p className="font-body-md text-body-md text-on-surface-variant">Check all details before submitting. Your event goes live once an admin approves it.</p>
         </div>
 
         <div className="space-y-lg mb-xxl">
           {/* Basic info */}
-          <div className="bg-surface border border-outline-variant rounded-xl p-lg">
+          <div className="bg-surface border border-outline-variant rounded-3xl p-lg">
             <div className="flex justify-between items-start mb-md">
-              <h2 className="font-headline-sm text-headline-sm flex items-center gap-sm"><span className="material-symbols-outlined text-primary">info</span> Basic Info</h2>
+              <h2 className="font-headline-sm text-headline-sm flex items-center gap-sm"><span className="material-symbols-outlined text-primary">info</span> Event details</h2>
               <button onClick={() => navigate('/create-event/basic-info')} className="text-primary hover:bg-primary-fixed px-md py-sm rounded-lg transition-all flex items-center gap-xs font-label-md"><span className="material-symbols-outlined !text-[18px]">edit</span> Edit</button>
             </div>
             <div className="flex flex-col md:flex-row gap-lg">
@@ -86,28 +74,28 @@ export default function CreateEventReviewEventnic() {
               </div>
               <div className="flex-1 space-y-md">
                 <div>
-                  <label className="block font-label-sm text-on-surface-variant uppercase tracking-wider mb-xs">Event Title</label>
+                  <label className="block font-label-sm text-on-surface-variant mb-xs">Title</label>
                   <p className="font-headline-sm text-headline-sm">{draft.title || <span className="text-error">Untitled (required)</span>}</p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
                   <div>
-                    <label className="block font-label-sm text-on-surface-variant uppercase tracking-wider mb-xs">Category</label>
+                    <label className="block font-label-sm text-on-surface-variant mb-xs">Category</label>
                     <span className="inline-flex items-center px-md py-xs bg-secondary-fixed text-on-secondary-fixed font-label-sm rounded-full capitalize">{draft.category || '—'}</span>
                   </div>
                   <div>
-                    <label className="block font-label-sm text-on-surface-variant uppercase tracking-wider mb-xs">Date &amp; Location</label>
+                    <label className="block font-label-sm text-on-surface-variant mb-xs">Date and venue</label>
                     <p className="font-body-md text-body-md flex items-center gap-xs"><span className="material-symbols-outlined !text-[18px] text-primary">location_on</span>{[draft.date, draft.location].filter(Boolean).join(' • ') || '—'}</p>
                   </div>
                 </div>
                 {draft.description && (
                   <div>
-                    <label className="block font-label-sm text-on-surface-variant uppercase tracking-wider mb-xs">Description</label>
+                    <label className="block font-label-sm text-on-surface-variant mb-xs">Description</label>
                     <p className="font-body-sm text-body-sm text-on-surface-variant line-clamp-3">{draft.description}</p>
                   </div>
                 )}
                 {draft.speakers.length > 0 && (
                   <div>
-                    <label className="block font-label-sm text-on-surface-variant uppercase tracking-wider mb-xs">Speakers</label>
+                    <label className="block font-label-sm text-on-surface-variant mb-xs">Speakers</label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-md">
                       {draft.speakers.map((s) => (
                         <div key={s.id} className="flex items-center gap-md bg-surface-container rounded-xl p-md">
@@ -128,9 +116,9 @@ export default function CreateEventReviewEventnic() {
           </div>
 
           {/* Tickets */}
-          <div className="bg-surface border border-outline-variant rounded-xl p-lg">
+          <div className="bg-surface border border-outline-variant rounded-3xl p-lg">
             <div className="flex justify-between items-start mb-md">
-              <h2 className="font-headline-sm text-headline-sm flex items-center gap-sm"><span className="material-symbols-outlined text-primary">confirmation_number</span> Ticket Tiers</h2>
+              <h2 className="font-headline-sm text-headline-sm flex items-center gap-sm"><span className="material-symbols-outlined text-primary">confirmation_number</span> Tickets</h2>
               <button onClick={() => navigate('/create-event/tickets')} className="text-primary hover:bg-primary-fixed px-md py-sm rounded-lg transition-all flex items-center gap-xs font-label-md"><span className="material-symbols-outlined !text-[18px]">edit</span> Edit</button>
             </div>
             {draft.ticketTiers.length === 0 ? (
@@ -177,9 +165,9 @@ export default function CreateEventReviewEventnic() {
 
           {/* Voting */}
           {draft.votingEnabled && draft.votingCategories.length > 0 && (
-            <div className="bg-surface border border-outline-variant rounded-xl p-lg">
+            <div className="bg-surface border border-outline-variant rounded-3xl p-lg">
               <div className="flex justify-between items-start mb-md">
-                <h2 className="font-headline-sm text-headline-sm flex items-center gap-sm"><span className="material-symbols-outlined text-primary">how_to_vote</span> Community Voting</h2>
+                <h2 className="font-headline-sm text-headline-sm flex items-center gap-sm"><span className="material-symbols-outlined text-primary">how_to_vote</span> Awards and voting</h2>
                 <button onClick={() => navigate('/create-event/basic-info')} className="text-primary hover:bg-primary-fixed px-md py-sm rounded-lg transition-all flex items-center gap-xs font-label-md"><span className="material-symbols-outlined !text-[18px]">edit</span> Edit</button>
               </div>
               <div className="space-y-sm">
@@ -210,9 +198,9 @@ export default function CreateEventReviewEventnic() {
           )}
 
           {/* Schedule */}
-          <div className="bg-surface border border-outline-variant rounded-xl p-lg">
+          <div className="bg-surface border border-outline-variant rounded-3xl p-lg">
             <div className="flex justify-between items-start mb-md">
-              <h2 className="font-headline-sm text-headline-sm flex items-center gap-sm"><span className="material-symbols-outlined text-primary">calendar_month</span> Event Schedule</h2>
+              <h2 className="font-headline-sm text-headline-sm flex items-center gap-sm"><span className="material-symbols-outlined text-primary">calendar_month</span> Schedule</h2>
               <button onClick={() => navigate('/create-event/schedule')} className="text-primary hover:bg-primary-fixed px-md py-sm rounded-lg transition-all flex items-center gap-xs font-label-md"><span className="material-symbols-outlined !text-[18px]">edit</span> Edit</button>
             </div>
             {draft.agenda.length === 0 ? (
@@ -247,8 +235,8 @@ export default function CreateEventReviewEventnic() {
               <button type="button" onClick={handleBack} className="btn-outline w-full sm:w-auto">
                 <span className="material-symbols-outlined text-[20px]">arrow_back</span> Back to Schedule
               </button>
-              <button type="button" onClick={handlePublish} className="btn-primary w-full sm:w-auto px-xxl" disabled={isPublishing}>
-                {isPublishing ? 'Publishing...' : 'Publish Event'}
+              <button type="button" onClick={handlePublish} className="btn-sun w-full sm:w-auto px-xxl disabled:opacity-60" disabled={isPublishing}>
+                {isPublishing ? 'Submitting…' : 'Submit for review'}
                 <span className="material-symbols-outlined text-[20px]">rocket_launch</span>
               </button>
             </div>

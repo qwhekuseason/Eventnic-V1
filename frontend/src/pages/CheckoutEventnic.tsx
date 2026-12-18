@@ -229,9 +229,9 @@ export default function CheckoutEventnic() {
           {isVote ? 'Back to voting' : 'Back to event'}
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-sm">
-          <h1 className="text-[24px] sm:text-[28px] font-bold text-on-surface">{isVote ? 'Complete your vote' : 'Checkout'}</h1>
+          <h1 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.025em] text-on-surface">{isVote ? 'Complete your vote' : 'Checkout'}</h1>
           <span className="inline-flex items-center gap-1.5 text-[13px] text-on-surface-variant">
-            <span className="material-symbols-outlined !text-[16px] text-emerald-600">lock</span>
+            <span className="material-symbols-outlined !text-[16px] text-kente-green">lock</span>
             Secure, encrypted payment
           </span>
         </div>
@@ -240,7 +240,7 @@ export default function CheckoutEventnic() {
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-xl lg:gap-xxl items-start">
         <div className="space-y-lg">
           {/* Buyer */}
-          <section className="bg-surface rounded-2xl border border-outline-variant p-lg sm:p-xl">
+          <section className="bg-surface rounded-3xl border border-outline-variant p-lg sm:p-xl">
             <h2 className="text-[18px] font-bold text-on-surface">Your details</h2>
             <p className="text-[14px] text-on-surface-variant mb-lg">
               {isVote ? "We'll email your vote receipt here." : "Your tickets will be emailed to this address."}
@@ -269,7 +269,7 @@ export default function CheckoutEventnic() {
 
           {/* Attendees / vote */}
           {isVote ? (
-            <section className="bg-surface rounded-2xl border border-outline-variant p-lg sm:p-xl flex items-center gap-md">
+            <section className="bg-surface rounded-3xl border border-outline-variant p-lg sm:p-xl flex items-center gap-md">
               <span className="w-14 h-14 rounded-full overflow-hidden bg-primary/10 text-primary flex items-center justify-center shrink-0 font-bold text-[20px]">
                 {nominee!.imageUrl ? <img src={nominee!.imageUrl} alt={nominee!.name} className="w-full h-full object-cover" /> : nominee!.name.charAt(0)}
               </span>
@@ -280,7 +280,7 @@ export default function CheckoutEventnic() {
               </div>
             </section>
           ) : (
-            <section className="bg-surface rounded-2xl border border-outline-variant p-lg sm:p-xl">
+            <section className="bg-surface rounded-3xl border border-outline-variant p-lg sm:p-xl">
               <div className="flex flex-wrap items-start justify-between gap-sm mb-lg">
                 <div>
                   <h2 className="text-[18px] font-bold text-on-surface">Who's attending?</h2>
@@ -294,11 +294,11 @@ export default function CheckoutEventnic() {
               </div>
               <div className="space-y-md">
                 {Array.from({ length: qty }).map((_, ticketIdx) => (
-                  <div key={ticketIdx} className={admitsCount > 1 || qty > 1 ? 'rounded-xl border border-outline-variant p-md' : ''}>
+                  <div key={ticketIdx} className={admitsCount > 1 || qty > 1 ? 'rounded-2xl border border-outline-variant p-md' : ''}>
                     {(admitsCount > 1 || qty > 1) && (
                       <p className="text-[13px] font-semibold text-on-surface-variant mb-sm flex items-center gap-1">
                         <span className="material-symbols-outlined !text-[16px]">confirmation_number</span>
-                        Ticket {ticketIdx + 1}{admitsCount > 1 ? ` · admits ${admitsCount}` : ''}
+                        Ticket {ticketIdx + 1}{admitsCount > 1 ? `, admits ${admitsCount}` : ''}
                       </p>
                     )}
                     <div className="grid sm:grid-cols-2 gap-sm">
@@ -335,32 +335,40 @@ export default function CheckoutEventnic() {
 
         {/* Order summary */}
         <aside className="lg:sticky lg:top-24">
-          <div className="bg-surface rounded-2xl border border-outline-variant shadow-lg overflow-hidden">
-            <div className="flex gap-md p-lg border-b border-outline-variant">
-              <div className="w-20 h-20 rounded-xl overflow-hidden bg-surface-container shrink-0">
+          <div className="bg-surface rounded-3xl border border-outline-variant shadow-lg overflow-hidden">
+            {/* Ticket head: the event, on a night band */}
+            <div className="band-night text-white flex gap-md p-lg">
+              <div className="w-20 h-20 rounded-2xl overflow-hidden bg-white/10 shrink-0">
                 <EventCover event={event} />
               </div>
               <div className="min-w-0">
-                <p className="font-bold text-on-surface leading-snug line-clamp-2">{event.title}</p>
-                <p className="text-[13px] text-on-surface-variant mt-1">{formatEventDate(event.date, event.time)}</p>
-                <p className="text-[13px] text-on-surface-variant truncate">{event.locationType === 'online' ? 'Online event' : event.location}</p>
+                <p className="text-[12px] text-white/60">{isVote ? 'Your vote' : 'Your order'}</p>
+                <p className="font-bold leading-snug line-clamp-2">{event.title}</p>
+                <p className="text-[13px] text-white/70 mt-1">{formatEventDate(event.date, event.time)}</p>
+                <p className="text-[13px] text-white/70 truncate">{event.locationType === 'online' ? 'Online event' : event.location}</p>
               </div>
             </div>
+            {/* Tear line */}
+            <div className="relative h-0" aria-hidden>
+              <span className="absolute -left-3 -top-3 w-6 h-6 rounded-full bg-background border border-outline-variant" />
+              <span className="absolute -right-3 -top-3 w-6 h-6 rounded-full bg-background border border-outline-variant" />
+              <span className="absolute left-5 right-5 top-0 border-t-2 border-dashed border-outline-variant" />
+            </div>
 
-            <div className="p-lg space-y-md">
+            <div className="p-lg pt-xl space-y-md">
               <div className="flex items-center justify-between gap-md">
                 <div className="min-w-0">
                   <p className="font-semibold text-on-surface truncate">{isVote ? `Votes for ${nominee!.name.split(' ')[0]}` : tier!.name}</p>
                   <p className="text-[13px] text-on-surface-variant">
-                    {money(unit)} each{!isVote && remaining <= 20 ? ` · ${remaining} left` : ''}
+                    {money(unit)} each{!isVote && remaining <= 20 ? `, ${remaining} left` : ''}
                   </p>
                 </div>
-                <div className="flex items-center rounded-xl border border-outline-variant shrink-0">
-                  <button type="button" aria-label="Decrease quantity" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} className="w-9 h-9 flex items-center justify-center text-on-surface hover:bg-surface-container rounded-l-xl disabled:opacity-40">
+                <div className="flex items-center rounded-full border border-outline-variant shrink-0">
+                  <button type="button" aria-label="Decrease quantity" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} className="w-10 h-10 flex items-center justify-center text-on-surface hover:bg-surface-container rounded-l-full disabled:opacity-40">
                     <span className="material-symbols-outlined !text-[18px]">remove</span>
                   </button>
                   <span className="w-9 text-center font-semibold tabular-nums" aria-live="polite">{qty}</span>
-                  <button type="button" aria-label="Increase quantity" onClick={() => setQty((q) => Math.min(isVote ? 10000 : Math.min(remaining || 1, 50), q + 1))} disabled={!isVote && qty >= Math.min(remaining, 50)} className="w-9 h-9 flex items-center justify-center text-on-surface hover:bg-surface-container rounded-r-xl disabled:opacity-40">
+                  <button type="button" aria-label="Increase quantity" onClick={() => setQty((q) => Math.min(isVote ? 10000 : Math.min(remaining || 1, 50), q + 1))} disabled={!isVote && qty >= Math.min(remaining, 50)} className="w-10 h-10 flex items-center justify-center text-on-surface hover:bg-surface-container rounded-r-full disabled:opacity-40">
                     <span className="material-symbols-outlined !text-[18px]">add</span>
                   </button>
                 </div>
@@ -370,11 +378,11 @@ export default function CheckoutEventnic() {
                 <div className="flex justify-between"><dt className="text-on-surface-variant">Subtotal</dt><dd className="text-on-surface tabular-nums">{money(subtotal)}</dd></div>
                 <div className="flex justify-between">
                   <dt className="text-on-surface-variant">Service fee</dt>
-                  <dd className={`tabular-nums ${isAbsorbed ? 'text-emerald-600' : 'text-on-surface'}`}>{isAbsorbed ? 'Covered by organizer' : money(serviceFee)}</dd>
+                  <dd className={`tabular-nums ${isAbsorbed ? 'text-kente-green' : 'text-on-surface'}`}>{isAbsorbed ? 'Covered by organizer' : money(serviceFee)}</dd>
                 </div>
                 <div className="flex justify-between items-baseline pt-md border-t border-outline-variant">
                   <dt className="font-semibold text-on-surface">Total</dt>
-                  <dd className="text-[22px] font-bold text-on-surface tabular-nums">{money(total)}</dd>
+                  <dd className="font-numeric text-[24px] font-bold text-on-surface">{money(total)}</dd>
                 </div>
               </dl>
 
@@ -386,11 +394,11 @@ export default function CheckoutEventnic() {
               {paystackError && <p className="text-[14px] text-error bg-error-container rounded-xl px-md py-sm">{paystackError}</p>}
 
               {total > 0 ? (
-                <button onClick={payWithPaystack} disabled={!canSubmit || !paystackLoaded || submitting} className="btn-primary w-full !min-h-12 text-[16px]">
+                <button onClick={payWithPaystack} disabled={!canSubmit || !paystackLoaded || submitting} className="btn-sun w-full !min-h-12 text-[16px] disabled:opacity-60 disabled:cursor-not-allowed">
                   {!paystackLoaded ? 'Loading secure payment…' : submitting ? 'Processing…' : `Pay ${money(total)}`}
                 </button>
               ) : (
-                <button onClick={completePurchase} disabled={!canSubmit || submitting} className="btn-primary w-full !min-h-12 text-[16px]">
+                <button onClick={completePurchase} disabled={!canSubmit || submitting} className="btn-sun w-full !min-h-12 text-[16px] disabled:opacity-60 disabled:cursor-not-allowed">
                   {isVote ? 'Submit free vote' : 'Get free tickets'}
                 </button>
               )}
@@ -402,7 +410,7 @@ export default function CheckoutEventnic() {
                 <div className="pt-sm">
                   <div className="flex flex-wrap justify-center gap-1.5">
                     {['MTN MoMo', 'Telecel Cash', 'AT Money', 'Visa', 'Mastercard'].map((m) => (
-                      <span key={m} className="text-[11px] font-semibold text-on-surface-variant border border-outline-variant rounded-md px-2 py-0.5">{m}</span>
+                      <span key={m} className="text-[11px] font-semibold text-on-surface-variant border border-outline-variant rounded-full px-2.5 py-0.5">{m}</span>
                     ))}
                   </div>
                   <p className="text-[12px] text-on-surface-variant text-center mt-2 flex items-center justify-center gap-1">
