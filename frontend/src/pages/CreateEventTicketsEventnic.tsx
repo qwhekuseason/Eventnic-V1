@@ -1,25 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useEvents, uid } from '../contexts/EventsContext';
-
-function Stepper() {
-  const steps = ['Event Details', 'Ticket Types', 'Schedule', 'Review'];
-  return (
-    <nav className="mb-xxl">
-      <div className="flex items-center justify-between relative">
-        <div className="absolute top-1/2 left-0 w-full h-0.5 bg-surface-container-highest -translate-y-1/2 z-0"></div>
-        <div className="absolute top-1/2 left-0 w-1/3 h-0.5 bg-primary -translate-y-1/2 z-0 transition-all duration-500"></div>
-        {steps.map((label, i) => (
-          <div key={label} className="relative z-10 flex flex-col items-center">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${i === 0 ? 'bg-primary text-on-primary' : i === 1 ? 'bg-primary text-on-primary ring-4 ring-primary-fixed shadow-md' : 'bg-surface-container-highest text-secondary'}`}>
-              {i === 0 ? <span className="material-symbols-outlined" style={{ fontVariationSettings: '"FILL" 1' }}>check</span> : <span className="font-label-md text-label-md">{i + 1}</span>}
-            </div>
-            <span className={`mt-base font-label-md text-label-md ${i <= 1 ? 'text-primary' : 'text-secondary'}`}>{label}</span>
-          </div>
-        ))}
-      </div>
-    </nav>
-  );
-}
+import WizardSteps from '../components/WizardSteps';
 
 export default function CreateEventTicketsEventnic() {
   const navigate = useNavigate();
@@ -36,10 +17,10 @@ export default function CreateEventTicketsEventnic() {
 
   return (
     <main className="flex-grow max-w-4xl mx-auto w-full px-margin pt-lg md:pt-xl pb-xxl">
-      <Stepper />
+      <WizardSteps current={1} />
 
       <div className="mb-xl text-center md:text-left">
-        <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface mb-xs">Ticket Types &amp; Pricing</h1>
+        <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface mb-xs">Tickets and prices</h1>
         <p className="font-body-md text-body-md text-secondary">Define how attendees can join your event. Add multiple tiers and specify how many people each ticket accommodates (e.g. Single, Double, VIP Group).</p>
       </div>
 
@@ -51,14 +32,14 @@ export default function CreateEventTicketsEventnic() {
             </div>
           )}
           {tiers.map((t) => (
-            <div key={t.id} className="bg-surface border border-outline-variant rounded-xl p-lg shadow-sm hover:border-primary transition-all group">
+            <div key={t.id} className="bg-surface border border-outline-variant rounded-3xl p-lg shadow-sm hover:border-primary transition-all group">
               <div className="grid grid-cols-1 md:grid-cols-12 gap-md items-end">
                 <div className="md:col-span-4">
-                  <label className="block font-label-md text-label-md text-on-surface-variant mb-base">Ticket Name</label>
-                  <input value={t.name} onChange={(e) => updateTier(t.id, 'name', e.target.value)} className="w-full h-11 px-md rounded-lg border border-outline-variant focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all font-body-md" placeholder="e.g. Single / Double / VIP Group" type="text" />
+                  <label className="block font-label-md text-label-md text-on-surface-variant mb-base">Ticket name</label>
+                  <input value={t.name} onChange={(e) => updateTier(t.id, 'name', e.target.value)} className="w-full h-11 px-md rounded-lg border border-outline-variant focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all font-body-md" placeholder="Regular, VIP or Table for 4" type="text" />
                 </div>
                 <div className="md:col-span-3">
-                  <label className="block font-label-md text-label-md text-on-surface-variant mb-base">Admits (People)</label>
+                  <label className="block font-label-md text-label-md text-on-surface-variant mb-base">Admits (people)</label>
                   <input value={t.admitsCount ?? 1} onChange={(e) => updateTier(t.id, 'admitsCount', e.target.value)} className="w-full h-11 px-md rounded-lg border border-outline-variant focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all font-body-md" placeholder="1 (Single), 2 (Double)" type="number" min="1" />
                 </div>
                 <div className="md:col-span-2">
@@ -96,7 +77,7 @@ export default function CreateEventTicketsEventnic() {
               <span className="material-symbols-outlined">payments</span>
             </div>
             <div className="flex-1">
-              <h3 className="font-headline-sm font-bold text-on-surface mb-xs">Platform Service Fee (2.5%)</h3>
+              <h3 className="font-headline-sm font-bold text-on-surface mb-xs">Platform service fee (2.5%)</h3>
               <p className="text-secondary font-body-sm mb-md">
                 Choose who covers the 2.5% ticketing platform fee.
               </p>

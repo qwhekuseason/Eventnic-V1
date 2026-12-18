@@ -17,13 +17,13 @@ function NomineeCard({ nominee, rank, share, closed, onVote }: { nominee: Nomine
   return (
     <article
       onClick={onVote}
-      className={`group bg-surface rounded-2xl border p-md flex gap-md items-center cursor-pointer card-hover ${leader ? 'border-primary/40' : 'border-outline-variant'}`}
+      className={`group bg-surface rounded-3xl border p-md flex gap-md items-center cursor-pointer card-hover ${leader ? 'border-sun ring-2 ring-sun/40' : 'border-outline-variant'}`}
     >
       <div className="relative shrink-0">
         <div className="w-16 h-16 rounded-2xl overflow-hidden bg-primary/10 text-primary flex items-center justify-center text-[22px] font-bold">
           {nominee.imageUrl ? <img src={nominee.imageUrl} alt={nominee.name} className="w-full h-full object-cover" loading="lazy" /> : nominee.name.charAt(0)}
         </div>
-        <span className={`absolute -top-1.5 -left-1.5 min-w-6 h-6 px-1 rounded-full text-[12px] font-bold flex items-center justify-center ring-2 ring-surface ${leader ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-on-surface'}`}>
+        <span className={`absolute -top-1.5 -left-1.5 min-w-6 h-6 px-1 rounded-full text-[12px] font-bold flex items-center justify-center ring-2 ring-surface font-display ${leader ? 'block-sun' : 'bg-surface-container-high text-on-surface'}`}>
           {rank}
         </span>
       </div>
@@ -31,14 +31,14 @@ function NomineeCard({ nominee, rank, share, closed, onVote }: { nominee: Nomine
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
           <h3 className="font-semibold text-on-surface truncate group-hover:text-primary">{nominee.name}</h3>
-          {leader && <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-primary/10 text-primary shrink-0">Leading</span>}
+          {leader && <span className="text-[11px] font-bold px-2 py-0.5 rounded-full block-sun shrink-0">Leading</span>}
         </div>
         <p className="text-[12px] text-on-surface-variant">Code <span className="font-mono font-semibold text-on-surface">{nomineeCode(nominee)}</span></p>
         <div className="mt-2 flex items-center gap-2">
           <div className="flex-1 h-1.5 rounded-full bg-surface-container overflow-hidden">
-            <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${Math.max(share, (nominee.votes || 0) > 0 ? 3 : 0)}%` }} />
+            <div className={`h-full rounded-full transition-[width] duration-500 ${leader ? 'bg-sun' : 'bg-primary'}`} style={{ width: `${Math.max(share, (nominee.votes || 0) > 0 ? 3 : 0)}%` }} />
           </div>
-          <span className="text-[12px] text-on-surface-variant tabular-nums w-[88px] text-right">{(nominee.votes || 0).toLocaleString()} · {share}%</span>
+          <span className="text-[12px] text-on-surface-variant tabular-nums w-[96px] text-right"><span className="font-numeric font-bold text-[14px] text-on-surface">{(nominee.votes || 0).toLocaleString()}</span> {share}%</span>
         </div>
       </div>
 
@@ -106,35 +106,35 @@ export default function PublicVotingPage() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 {closed ? (
-                  <span className="text-[12px] font-semibold px-2 py-0.5 rounded-md bg-surface-container text-on-surface-variant">Voting closed · Final results</span>
+                  <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full bg-white/10 text-white/80">Voting closed, final results</span>
                 ) : (
-                  <span className="text-[12px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Voting open
+                  <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full bg-teal/20 text-[#8af3dc] inline-flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-teal animate-pulse" /> Voting open
                   </span>
                 )}
                 {live && !closed && (
-                  <span className="text-[12px] font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary" title="Counts update by themselves">Live</span>
+                  <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full bg-pink/20 text-[#ffb8d9]" title="Counts update by themselves">Live</span>
                 )}
-                <span className="text-[12px] font-semibold px-2 py-0.5 rounded-md bg-surface-container text-on-surface-variant">
+                <span className="text-[12px] font-bold px-2.5 py-1 rounded-full block-sun">
                   {votePrice > 0 ? `${money(votePrice)} per vote` : 'Voting opens soon'}
                 </span>
               </div>
-              <h1 className="text-[26px] sm:text-[32px] font-bold text-on-surface leading-tight">{event.title}</h1>
+              <h1 className="text-[24px] sm:text-[32px] font-extrabold tracking-[-0.03em] text-on-surface leading-tight">{event.title}</h1>
               <p className="text-on-surface-variant mt-1">
-                {categories.length} {categories.length === 1 ? 'category' : 'categories'} · {totalVotes.toLocaleString()} votes cast
+                {categories.length} {categories.length === 1 ? 'category' : 'categories'}, {totalVotes.toLocaleString()} votes cast
               </p>
             </div>
 
             {ussd && !closed && (
-              <a href={`tel:${encodeURIComponent(ussd)}`} className="flex items-center gap-md rounded-2xl border border-outline-variant bg-surface px-md py-3 shadow-sm hover:border-outline shrink-0">
-                <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+              <a href={`tel:${encodeURIComponent(ussd)}`} className="flex items-center gap-md rounded-3xl border border-white/15 bg-white/8 backdrop-blur px-md py-3 hover:bg-white/12 shrink-0 text-white">
+                <span className="w-10 h-10 rounded-2xl block-sun flex items-center justify-center">
                   <span className="material-symbols-outlined !text-[22px]">dialpad</span>
                 </span>
                 <span>
-                  <span className="block text-[12px] text-on-surface-variant">No internet? Dial to vote</span>
-                  <span className="block font-mono font-bold text-on-surface">{ussd}</span>
+                  <span className="block text-[12px] text-white/70">No internet? Dial to vote</span>
+                  <span className="block font-display text-[18px] font-bold">{ussd}</span>
                   {event.ussdCode && (
-                    <span className="block text-[12px] text-on-surface-variant">Event code <span className="font-mono font-semibold text-on-surface">{event.ussdCode}</span></span>
+                    <span className="block text-[12px] text-white/70">Event code <span className="font-semibold text-white">{event.ussdCode}</span></span>
                   )}
                 </span>
               </a>
@@ -152,7 +152,8 @@ export default function PublicVotingPage() {
                 <button
                   key={c.id}
                   onClick={() => setTab(c.id)}
-                  className={`shrink-0 h-9 px-3.5 rounded-lg text-[14px] font-medium whitespace-nowrap ${tab === c.id ? 'bg-on-surface text-surface' : 'text-on-surface-variant hover:bg-surface-container'}`}
+                  aria-pressed={tab === c.id}
+                  className={`shrink-0 h-10 px-4 rounded-full text-[14px] font-medium whitespace-nowrap ${tab === c.id ? 'bg-night text-white' : 'text-on-surface-variant hover:bg-surface-container'}`}
                 >
                   {c.name}
                 </button>
@@ -169,7 +170,7 @@ export default function PublicVotingPage() {
       {/* Categories */}
       <div className="max-w-container-max mx-auto px-margin mt-xl space-y-xxl">
         {visible.length === 0 && (
-          <p className="text-center text-on-surface-variant py-xxl">No nominees match "{search}".</p>
+          <p className="text-center text-on-surface-variant py-xxl">No nominee matches "{search}". Try their name or their code.</p>
         )}
         {visible.map((cat) => {
           const full = categories.find((c) => c.id === cat.id)!;
@@ -180,7 +181,7 @@ export default function PublicVotingPage() {
             <section key={cat.id}>
               <div className="flex items-baseline justify-between gap-md mb-md">
                 <h2 className="text-[20px] sm:text-[22px] font-bold text-on-surface">{cat.name}</h2>
-                <span className="text-[13px] text-on-surface-variant shrink-0">{full.nominees.length} nominees · {catTotal.toLocaleString()} votes</span>
+                <span className="text-[13px] text-on-surface-variant shrink-0">{full.nominees.length} nominees, {catTotal.toLocaleString()} votes</span>
               </div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-md">
                 {shown.map((nom) => (

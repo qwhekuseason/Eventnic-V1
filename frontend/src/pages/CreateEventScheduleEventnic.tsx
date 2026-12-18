@@ -2,26 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useEvents, uid } from '../contexts/EventsContext';
-
-function Stepper() {
-  const steps = ['Basic Info', 'Tickets', 'Schedule', 'Review'];
-  return (
-    <div className="mb-xxl max-w-3xl mx-auto">
-      <div className="flex items-center justify-between relative">
-        <div className="absolute top-1/2 left-0 w-full h-0.5 bg-outline-variant -translate-y-1/2 z-0"></div>
-        <div className="absolute top-1/2 left-0 w-[66%] h-0.5 bg-primary -translate-y-1/2 z-0 transition-all duration-500"></div>
-        {steps.map((label, i) => (
-          <div key={label} className="relative z-10 flex flex-col items-center">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${i < 2 ? 'bg-primary text-on-primary shadow-md' : i === 2 ? 'bg-primary text-on-primary shadow-lg ring-4 ring-primary-fixed' : 'bg-surface-container-high text-on-surface-variant'}`}>
-              {i < 2 ? <span className="material-symbols-outlined" style={{ fontVariationSettings: '"FILL" 1' }}>check</span> : i + 1}
-            </div>
-            <span className={`mt-sm font-label-sm text-label-sm ${i <= 2 ? 'text-primary' : 'text-secondary'}`}>{label}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+import WizardSteps from '../components/WizardSteps';
 
 export default function CreateEventScheduleEventnic() {
   const navigate = useNavigate();
@@ -31,7 +12,7 @@ export default function CreateEventScheduleEventnic() {
   const agenda = draft.agenda;
   const addItem = () => {
     if (!item.title.trim()) {
-      toast.success('Add a session title first.');
+      toast.error('Add a session title first.');
       return;
     }
     updateDraft({ agenda: [...agenda, { id: uid(), ...item }] });
@@ -44,35 +25,35 @@ export default function CreateEventScheduleEventnic() {
 
   return (
     <main className="flex-grow max-w-container-max mx-auto px-margin pt-lg md:pt-xl pb-xxl w-full">
-      <Stepper />
+      <WizardSteps current={2} />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-xxl">
         <div className="lg:col-span-7">
           <header className="mb-xl">
-            <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface mb-xs">Event Agenda</h1>
-            <p className="font-body-md text-body-md text-on-surface-variant">Define the timeline for your event. Clear schedules help attendees plan their experience.</p>
+            <h1 className="text-[22px] sm:text-[26px] font-bold text-on-surface mb-xs">Schedule</h1>
+            <p className="font-body-md text-body-md text-on-surface-variant">Optional. Add sessions so guests know what happens when.</p>
           </header>
-          <div className="bg-surface p-lg rounded-xl border border-outline-variant shadow-sm space-y-lg">
+          <div className="bg-surface p-lg rounded-3xl border border-outline-variant space-y-lg">
             <div className="space-y-sm">
-              <label className="block font-label-md text-label-md text-on-surface-variant">Agenda Item Title</label>
-              <input value={item.title} onChange={(e) => setItem({ ...item, title: e.target.value })} className="w-full h-11 px-md rounded-lg border border-outline focus:ring-2 focus:ring-primary focus:outline-none transition-all" placeholder="e.g. Opening Keynote" type="text" />
+              <label className="block font-label-md text-label-md text-on-surface-variant">Session title</label>
+              <input value={item.title} onChange={(e) => setItem({ ...item, title: e.target.value })} className="w-full h-11 px-md rounded-lg border border-outline focus:ring-2 focus:ring-primary focus:outline-none transition-all" placeholder="Opening performance" type="text" />
             </div>
             <div className="grid grid-cols-2 gap-lg">
               <div className="space-y-sm">
-                <label className="block font-label-md text-label-md text-on-surface-variant">Start Time</label>
+                <label className="block font-label-md text-label-md text-on-surface-variant">Start time</label>
                 <input value={item.start} onChange={(e) => setItem({ ...item, start: e.target.value })} className="w-full h-11 px-md rounded-lg border border-outline focus:ring-2 focus:ring-primary focus:outline-none transition-all" type="time" />
               </div>
               <div className="space-y-sm">
-                <label className="block font-label-md text-label-md text-on-surface-variant">End Time</label>
+                <label className="block font-label-md text-label-md text-on-surface-variant">End time</label>
                 <input value={item.end} onChange={(e) => setItem({ ...item, end: e.target.value })} className="w-full h-11 px-md rounded-lg border border-outline focus:ring-2 focus:ring-primary focus:outline-none transition-all" type="time" />
               </div>
             </div>
             <div className="space-y-sm">
               <label className="block font-label-md text-label-md text-on-surface-variant">Description</label>
-              <textarea value={item.description} onChange={(e) => setItem({ ...item, description: e.target.value })} className="w-full p-md rounded-lg border border-outline focus:ring-2 focus:ring-primary focus:outline-none transition-all resize-none" placeholder="Briefly describe what happens during this session..." rows={3}></textarea>
+              <textarea value={item.description} onChange={(e) => setItem({ ...item, description: e.target.value })} className="w-full p-md rounded-lg border border-outline focus:ring-2 focus:ring-primary focus:outline-none transition-all resize-none" placeholder="What happens in this session" rows={3}></textarea>
             </div>
             <button type="button" onClick={addItem} className="flex items-center justify-center gap-sm w-full py-md rounded-lg border-2 border-dashed border-primary text-primary font-bold hover:bg-primary-fixed transition-all group">
               <span className="material-symbols-outlined text-[20px]">add_circle</span>
-              <span className="font-label-md text-label-md">Add Session</span>
+              <span className="font-label-md text-label-md">Add session</span>
             </button>
           </div>
 
@@ -88,16 +69,16 @@ export default function CreateEventScheduleEventnic() {
 
         <div className="lg:col-span-5">
           <div className="sticky top-[100px]">
-            <div className="bg-surface-container-high p-lg rounded-xl border border-outline-variant">
+            <div className="bg-surface p-lg rounded-3xl border border-outline-variant">
               <h3 className="font-headline-sm text-headline-sm text-on-surface mb-lg flex items-center gap-sm">
                 <span className="material-symbols-outlined text-primary">calendar_today</span>
-                Schedule Preview
+                Preview
               </h3>
               <div className="space-y-md relative before:absolute before:left-[15px] before:top-2 before:bottom-2 before:w-[2px] before:bg-outline-variant">
                 {agenda.length === 0 && (
                   <div className="relative pl-xl">
                     <div className="border-2 border-dashed border-outline-variant p-md rounded-lg flex items-center justify-center text-on-surface-variant italic font-body-sm">
-                      Add sessions to build your agenda...
+                      Sessions you add appear here.
                     </div>
                   </div>
                 )}
